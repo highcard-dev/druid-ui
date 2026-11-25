@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import {
   action,
   createLibrary,
@@ -8,7 +7,6 @@ import {
 } from "@openuidev/react-lang";
 import { browserComponents } from "@druid-ui/host";
 import { z } from "zod";
-import { invaderComponents } from "./invaders";
 
 const layout = (name: string, className: string) =>
   defineComponent({
@@ -20,53 +18,15 @@ const layout = (name: string, className: string) =>
     ),
   });
 export const library = createLibrary({
-  actions: [
-    ...[
-      "CheckBrowser",
-      "Animate",
-      "StartGallery",
-      "ToggleMotion",
-      "ToggleSound",
-      "StartInvaders",
-      "PlayInvaders",
-      "RestartInvaders",
-      "PauseInvaders",
-      "SoundInvaders",
-    ].map((name) =>
-      defineAction({ name, description: name, params: z.object({}) }),
-    ),
-    defineAction({
-      name: "InputInvaders",
-      description: "Set held game controls",
-      params: z.object({
-        code: z.enum(["ArrowLeft", "ArrowRight", "Space"]),
-        pressed: z.boolean(),
-      }),
-    }),
-  ],
+  actions: ["CheckBrowser", "Animate"].map((name) =>
+    defineAction({ name, description: name, params: z.object({}) }),
+  ),
   components: [
     ...browserComponents,
-    ...invaderComponents,
     layout("Stack", "checks-stack"),
     layout("Controls", "controls"),
     layout("Scenes", "scenes"),
-    defineComponent({
-      name: "Gallery",
-      description: "A live browser API gallery",
-      props: z.object({ onStart: action(), children: z.array(z.unknown()) }),
-      component: ({ props, renderNode }) => {
-        const trigger = useTriggerAction(),
-          start = useRef({ trigger, action: props.onStart });
-        useEffect(() => {
-          void start.current.trigger(
-            "Start gallery",
-            undefined,
-            start.current.action,
-          );
-        }, []);
-        return <main className="gallery">{renderNode(props.children)}</main>;
-      },
-    }),
+    layout("Gallery", "gallery"),
     defineComponent({
       name: "Hero",
       description: "Gallery introduction",
@@ -91,13 +51,13 @@ export const library = createLibrary({
               <span>Native possibilities.</span>
             </h1>
             <p>
-              Six little experiments. One Rust guest.
+              Seven independent canvas guests.
               <br />
               Graphics, sound, and motion—without a platform in between.
             </p>
             <p className="keyboard-hint">
-              Click a scene or focus the gallery: <kbd>Space</kbd> pause / play
-              · <kbd>M</kbd> sound
+              Click a scene to focus it: <kbd>Space</kbd> pause / play · click
+              the waveform or press <kbd>M</kbd> for sound
             </p>
             <div className="hero-orbit" aria-hidden="true">
               <span />
@@ -107,40 +67,6 @@ export const library = createLibrary({
             </div>
           </div>
         </>
-      ),
-    }),
-    defineComponent({
-      name: "Metrics",
-      description: "Measured frame telemetry",
-      props: z.object({ fps: z.string(), submission: z.string() }),
-      component: ({ props }) => (
-        <div className="metrics">
-          <div>
-            <strong>
-              {props.fps}
-              <small> FPS</small>
-            </strong>
-            <span>measured, not promised</span>
-          </div>
-          <div>
-            <strong>
-              {props.submission}
-              <small> ms</small>
-            </strong>
-            <span>p95 frame submission</span>
-          </div>
-          <div>
-            <strong>
-              Rust <small>→ WIT → Browser</small>
-            </strong>
-            <span>no JSON on the rendering path</span>
-          </div>
-          <div className="metric-note">
-            <i /> No backend.
-            <br />
-            Just your browser.
-          </div>
-        </div>
       ),
     }),
     defineComponent({
@@ -199,7 +125,7 @@ export const library = createLibrary({
           <span>RUST WASM · TYPED WIT · OPENUI</span>
           <a href="?checks">Under the hood ↗</a>
           <a href="?invaders">Play Space Invaders ↗</a>
-          {props.status && <p role="status">{props.status}</p>}
+          {props.status && <p>{props.status}</p>}
         </footer>
       ),
     }),

@@ -1,4 +1,6 @@
 //! Pure simulation: no browser, WIT, clock or renderer dependencies.
+#[path = "checkpoint.rs"]
+mod checkpoint;
 pub const WIDTH: f32 = 960.;
 pub const HEIGHT: f32 = 640.;
 pub const PLAYER_Y: f32 = 566.;

@@ -1,0 +1,37 @@
+[
+  [
+    "clocks",
+    "wasi-clocks",
+    "71e486b1b44a49687dbe17d5b979d6da6112c7f2",
+    [
+      "monotonic-clock.wit",
+      "wall-clock.wit"
+    ]
+  ],
+  [
+    "random",
+    "wasi-random",
+    "bd54965b22082b3e157b2fb4bc77987c33ae7d5f",
+    [
+      "random.wit",
+      "insecure.wit",
+      "insecure-seed.wit"
+    ]
+  ],
+  [
+    "io",
+    "wasi-io",
+    "3983fe1feab6b3a3b4e5c47c8b13daaf22266f00",
+    [
+      "poll.wit"
+    ]
+  ],
+  [
+    "keyvalue",
+    "wasi-keyvalue",
+    "aa972c86e4294b97908b8d24d5950cc525ace7a6",
+    [
+      "store.wit"
+    ]
+  ]
+]

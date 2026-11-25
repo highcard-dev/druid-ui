@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 
 /** A surface and ordinary accessible controls sharing the same bounds. */
 export function BrowserViewport({
+  fill,
   surface,
   children,
 }: {
+  fill?: boolean;
   surface: ReactNode;
   children: ReactNode;
 }) {
@@ -14,7 +16,8 @@ export function BrowserViewport({
       style={{
         position: "relative",
         isolation: "isolate",
-        width: "fit-content",
+        width: fill ? "100%" : "fit-content",
+        height: fill ? "100%" : undefined,
         maxWidth: "100%",
         overflow: "hidden",
       }}

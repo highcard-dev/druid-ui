@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-wit-bindgen = "=0.63.0"
+wit-bindgen = {version="=0.63.0",features=["async-spawn"]}
 serde_json = "1.0"
 
 [profile.release]
@@ -17,3 +17,7 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[workspace]
+members=["scene-runtime", "scenes/*", "invaders"]
+resolver="2"

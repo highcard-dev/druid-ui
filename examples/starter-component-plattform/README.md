@@ -7,7 +7,7 @@ npm run build --workspace=druid-client-tools-starter
 npm run dev --workspace=druid-client-tools-starter
 ```
 
-Build emits `dist/index.wasm` and `dist/index.openui`; dev watches the Rust guest
+Build emits `dist/index.wasm` with the OpenUI document embedded; dev watches the Rust guest
 in `guest/src/lib.rs`, Cargo inputs and SDK WIT. Keep `guest/Cargo.lock`.
 There is no browser application in this example. An embedding React host loads
 these artifacts, defines the `ReadFile`, `WriteFile` (string `content` parameter),

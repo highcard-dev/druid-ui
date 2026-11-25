@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import {
   cleanup,
   fireEvent,
@@ -17,7 +18,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(source)),
+    vi.fn(async () => new Response(await componentFixture(source))),
   );
   vi.mocked(loadWasmClient).mockImplementation(emulateBehavior(createBehavior));
 });

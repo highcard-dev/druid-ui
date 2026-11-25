@@ -1,7 +1,7 @@
 # Druid OpenUI project
 
 Prefer Rust for guest behavior in `guest/src/lib.rs`; React/TypeScript remains
-the trusted rendering host. Views are authored in `.openui` documents.
+the trusted rendering host. Views are authored in `.openui` documents and embedded in the final `.wasm` artifact.
 
 - Rust implements the generated client trait. Await `host::call` for named host
   tools, and use `state` imports for JSON values. Bindings use the canonical WIT
@@ -22,3 +22,6 @@ the trusted rendering host. Views are authored in `.openui` documents.
   tooling and browser host; the browser must support JSPI.
 - After changes, build and exercise the browser flow, including a failed tool
   call. Preserve guest cancellation and host confirmation policies.
+
+- Build with `--document=<source.openui>` to produce a self-contained WASM UI.
+  Publish and watch only the `.wasm` output; separate `.openui` outputs are unsupported.

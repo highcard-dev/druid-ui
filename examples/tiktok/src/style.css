@@ -1,0 +1,87 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #070c18;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid #80edcf;
+  outline-offset: 3px;
+}
+/* The library's development inspector otherwise covers the navigation knob. */
+[data-openui-devtools-auto-mount],
+[data-openui-devtools-root] {
+  display: none;
+}
+button {
+  transition: background 0.15s;
+}
+button:hover:enabled {
+  background: #294466 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+.feed {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  color: white;
+  font-family: system-ui, sans-serif;
+}
+.feed [data-druid-scroll] {
+  height: 100dvh !important;
+}
+.feed [data-druid-overlay] > div {
+  pointer-events: none !important;
+  overflow: visible !important;
+}
+.feed nav {
+  pointer-events: auto;
+  width: max-content;
+  margin-left: auto;
+  margin-right: env(safe-area-inset-right);
+  margin-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.feed nav canvas {
+  display: block;
+}
+.feed button {
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  background: #111c2a;
+  color: white;
+  min-width: 44px;
+  height: 44px;
+}
+.feed aside {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  gap: 4px;
+}
+@media (max-height: 480px) {
+  .feed nav {
+    display: flex;
+    align-items: center;
+  }
+}
+.feed [data-druid-pointer^="chrome"] { width:max-content; margin-left:auto; pointer-events:auto; }

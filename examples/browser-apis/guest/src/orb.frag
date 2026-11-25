@@ -1,9 +1,10 @@
 #version 300 es
 precision highp float;
 uniform float time;
+uniform vec2 resolution;
 out vec4 color;
 void main() {
-    vec2 uv = (gl_FragCoord.xy - vec2(320.0, 200.0)) / 200.0;
+    vec2 uv = (gl_FragCoord.xy - resolution * 0.5) / (resolution.y * 0.5);
     vec3 bg = vec3(0.067, 0.067, 0.095);
     bg += vec3(0.06, 0.035, 0.09) * exp(-dot(uv,uv)*1.8);
     vec2 p = uv - vec2(0.0, sin(time*0.65)*0.05);

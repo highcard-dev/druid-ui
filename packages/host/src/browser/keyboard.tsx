@@ -5,6 +5,7 @@ import {
   useRef,
   type ReactNode,
   type KeyboardEvent,
+  type CSSProperties,
 } from "react";
 import type { KeyEvent } from "@druid-ui/client/types";
 import { interactive } from "./input-target";
@@ -32,9 +33,11 @@ export function BrowserKeyboard({
   codes,
   label = "Keyboard controls",
   children,
+  style,
 }: {
   id: string;
-  codes: readonly string[];
+  codes?: readonly string[];
+  style?: CSSProperties;
   label?: string;
   children: ReactNode;
 }) {
@@ -55,12 +58,18 @@ export function BrowserKeyboard({
       event.defaultPrevented ||
       event.nativeEvent.isComposing ||
       interactive(event.target) ||
-      !codes.includes(event.code)
+      (codes && !codes.includes(event.code))
     )
       return;
     // Unmodified bound keys (e.g. Space) belong to this region, not page scrolling.
     // Modified browser/OS shortcuts keep their native behavior.
-    if (!event.ctrlKey && !event.altKey && !event.metaKey)
+    if (
+      event.code !== "Tab" &&
+      !/^F\d+$/.test(event.code) &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey
+    )
       event.preventDefault();
     event.stopPropagation();
     dispatch({
@@ -79,15 +88,22 @@ export function BrowserKeyboard({
   return (
     <div
       ref={region}
+      data-druid-keyboard={id}
       role="group"
       aria-label={label}
       tabIndex={dispatch ? 0 : undefined}
       onKeyDown={(event) => key("down", event)}
       onKeyUp={(event) => key("up", event)}
-      onPointerDown={(event) => {
-        if (dispatch && !event.defaultPrevented && !interactive(event.target)) {
+      style={style}
+      onPointerDownCapture={(event) => {
+        if (
+          dispatch &&
+          !event.defaultPrevented &&
+          !interactive(event.target) &&
+          event.target instanceof Element &&
+          event.target.closest("[data-druid-keyboard]") === event.currentTarget
+        ) {
           event.currentTarget.focus({ preventScroll: true });
-          event.stopPropagation();
         }
       }}
       onBlur={(event) => {

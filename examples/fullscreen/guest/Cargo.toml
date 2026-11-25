@@ -1,0 +1,15 @@
+[package]
+name = "druid-example-fullscreen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+wit-bindgen = { version = "=0.63.0", features = ["async-spawn"] }
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

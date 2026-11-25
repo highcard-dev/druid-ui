@@ -1,0 +1,48 @@
+import type { CanvasMetrics } from "@druid-ui/client/types";
+
+/** Report CSS size and backing pixels together, including DPR-only changes. */
+export function observeCanvasSize(
+  element: HTMLElement,
+  changed: (metrics: CanvasMetrics | null) => void,
+) {
+  let last: CanvasMetrics | null = null;
+  let resolution: MediaQueryList | undefined;
+  const measure = () => {
+    const { width, height } = element.getBoundingClientRect();
+    const pixelRatio = window.devicePixelRatio || 1;
+    if (width <= 0 || height <= 0) {
+      if (last) changed(null);
+      last = null;
+    } else if (
+      width !== last?.cssWidth ||
+      height !== last.cssHeight ||
+      pixelRatio !== last.pixelRatio
+    ) {
+      last = {
+        cssWidth: width,
+        cssHeight: height,
+        backingWidth: Math.max(1, Math.round(width * pixelRatio)),
+        backingHeight: Math.max(1, Math.round(height * pixelRatio)),
+        pixelRatio,
+      };
+      changed(last);
+    }
+  };
+  const watchResolution = () => {
+    resolution?.removeEventListener("change", watchResolution);
+    resolution = window.matchMedia?.(
+      `(resolution: ${window.devicePixelRatio || 1}dppx)`,
+    );
+    resolution?.addEventListener("change", watchResolution);
+    measure();
+  };
+  const observer = new ResizeObserver(measure);
+  observer.observe(element);
+  window.addEventListener("resize", measure);
+  watchResolution();
+  return () => {
+    observer.disconnect();
+    resolution?.removeEventListener("change", watchResolution);
+    window.removeEventListener("resize", measure);
+  };
+}

@@ -15,7 +15,19 @@
       "types": "./dist/types.d.ts",
       "import": "./dist/types.js"
     },
-    "./wit": "./wit/client.wit"
+    "./wit": "./wit/client.wit",
+    "./format": {
+      "types": "./dist/format.d.ts",
+      "import": "./dist/format.js"
+    },
+    "./canvas": {
+      "types": "./dist/canvas.d.ts",
+      "import": "./dist/canvas.js"
+    },
+    "./game": {
+      "types": "./dist/game.d.ts",
+      "import": "./dist/game.js"
+    }
   },
   "files": [
     "dist",
@@ -25,7 +37,7 @@
   ],
   "scripts": {
     "prebuild": "node ../../scripts/clean-package.mjs",
-    "build": "node scripts/gen-types.mjs && esbuild src/index.ts src/types.ts --bundle --format=esm --external:druid:openui/* --outdir=dist && tsc --emitDeclarationOnly"
+    "build": "node scripts/gen-types.mjs && esbuild src/index.ts src/types.ts src/format.ts src/canvas.ts src/game.ts --bundle --format=esm --external:druid:openui/* --external:wasi:* --outdir=dist && tsc --emitDeclarationOnly"
   },
   "devDependencies": {
     "@bytecodealliance/jco-transpile": "0.20.0",

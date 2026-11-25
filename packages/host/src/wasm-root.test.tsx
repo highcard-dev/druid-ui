@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { Renderer, defineAction } from "@openuidev/react-lang";
 import { openuiLibrary } from "@openuidev/react-ui";
@@ -119,6 +120,7 @@ it("connects pointer regions to the current guest and leaves non-pointer guests 
     </WasmRoot>,
   );
   const region = await screen.findByRole("group");
+  await waitFor(() => expect(region).toHaveAttribute("tabindex", "0"));
   fireEvent.click(region, { clientX: 40, clientY: 60 });
   expect(dispatchPointer).toHaveBeenCalledWith(
     expect.objectContaining({ region: "art", kind: "click", x: 40, y: 60 }),
@@ -281,4 +283,76 @@ it("supports documents and caller-owned children without WASM", async () => {
   );
   expect(await screen.findByText("Document only")).toBeInTheDocument();
   expect(loadWasmClient).not.toHaveBeenCalled();
+});
+
+it("resets the renderer and cancels the old guest when supplied bytes change", async () => {
+  vi.mocked(loadWasmClient).mockImplementation(
+    async (_source, _signal, state) => {
+      state.setValue("$status", JSON.stringify("Initialized"));
+      return {
+        dispatch: () => state.setValue("$status", JSON.stringify("Changed")),
+      };
+    },
+  );
+  const view = (bytes: Uint8Array) => (
+    <WasmRoot library={library} response={source} wasmBytes={bytes}>
+      <Renderer.Content />
+    </WasmRoot>
+  );
+  const { rerender } = render(view(new Uint8Array([1])));
+  await screen.findByText("Initialized");
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  await screen.findByText("Changed");
+  const signal = vi.mocked(loadWasmClient).mock.calls[0]![1];
+  rerender(view(new Uint8Array([2])));
+  await screen.findByText("Initialized");
+  expect(signal.aborted).toBe(true);
+  expect(loadWasmClient).toHaveBeenCalledTimes(2);
+});
+
+it("scopes an OpenUI game's capabilities to its focused document and host limits", async () => {
+  vi.mocked(loadWasmClient).mockResolvedValue({ dispatch: vi.fn() });
+  const pads = vi.fn(() => []);
+  vi.stubGlobal("navigator", { getGamepads: pads });
+  const view = render(
+    <WasmRoot
+      wasmUrl="/game.wasm"
+      response={source}
+      library={library}
+      canvasRuntime={{
+        storageId: "example",
+        limits: { maxResources: 1, maxSaveValueBytes: 1 },
+      }}
+    >
+      <button>Parent control</button>
+      <div data-druid-canvas-root>
+        <button>Child control</button>
+      </div>
+    </WasmRoot>,
+  );
+  const button = await screen.findByText("Parent control");
+  const imports =
+    vi.mocked(loadWasmClient).mock.calls[0]![3]!.browserInterop!.imports;
+  const gamepad = imports[
+    "druid:openui/gamepad"
+  ] as typeof import("druid:openui/gamepad");
+  gamepad.snapshot();
+  expect(pads).not.toHaveBeenCalled();
+  button.focus();
+  gamepad.snapshot();
+  expect(pads).toHaveBeenCalledOnce();
+  screen.getByText("Child control").focus();
+  gamepad.snapshot();
+  expect(pads).toHaveBeenCalledOnce();
+
+  const store = imports[
+    "wasi:keyvalue/store"
+  ] as typeof import("wasi:keyvalue/store@0.2.0-draft2");
+  const bucket = store.open("default");
+  await expect(bucket.set("save", Uint8Array.of(1, 2))).rejects.toMatchObject({
+    tag: "other",
+    val: "Save value exceeds the 1 byte limit",
+  });
+  expect(() => store.open("default")).toThrow();
+  view.unmount();
 });

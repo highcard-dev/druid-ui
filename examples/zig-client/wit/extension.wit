@@ -1,0 +1,13 @@
+package example:native;
+
+interface extension {
+    /// Accept and return JSON text through a typed custom import.
+    decorate: func(json: string) -> string;
+}
+
+world native-client {
+    import druid:openui/host;
+    import druid:openui/state;
+    import extension;
+    export druid:openui/client;
+}

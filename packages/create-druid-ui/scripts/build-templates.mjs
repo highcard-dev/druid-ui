@@ -6,8 +6,13 @@ await rm(join(directory, "templates"), { recursive: true, force: true });
 const version = JSON.parse(
   await readFile(join(directory, "package.json"), "utf8"),
 ).version;
-for (const name of ["starter", "starter-client", "custom-wit"]) {
-  const example = name === "starter-client" ? "starter-component" : name;
+for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
+  const example =
+    name === "starter-client"
+      ? "starter-component"
+      : name === "game"
+        ? "starter-game"
+        : name;
   const source = fileURLToPath(
     new URL(`../../../examples/${example}/`, import.meta.url),
   );
@@ -35,8 +40,13 @@ for (const name of ["starter", "starter-client", "custom-wit"]) {
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   if (name !== "custom-wit") {
     const client = fileURLToPath(new URL("../../client/", import.meta.url));
-    await copyFile(join(client, "build-rust.sh"), join(directory, "templates", name, "build.sh"));
-    await cp(join(client, "wit"), join(directory, "templates", name, "wit"), { recursive: true });
+    await copyFile(
+      join(client, "build-rust.sh"),
+      join(directory, "templates", name, "build.sh"),
+    );
+    await cp(join(client, "wit"), join(directory, "templates", name, "wit"), {
+      recursive: true,
+    });
   }
 }
 await copyFile(join(directory, "src/AGENTS.md"), join(directory, "AGENTS.md"));

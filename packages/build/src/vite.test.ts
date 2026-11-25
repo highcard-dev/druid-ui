@@ -19,7 +19,10 @@ beforeEach(() =>
       ],
     }),
 );
-const server = () => ({ watcher: { add: vi.fn() }, ws: { send: vi.fn() } });
+const server = () => ({
+  watcher: { add: vi.fn(), on: vi.fn(), off: vi.fn() },
+  ws: { send: vi.fn() },
+});
 
 it("builds Rust guests, watches Rust/Cargo inputs, and ignores compiler outputs", async () => {
   const plugin = druidUI({
@@ -59,6 +62,19 @@ it("watches graph/WIT dependencies and ignores unrelated host changes", async ()
   await invoke(plugin.handleHotUpdate, { file: "/app/shared/helper.ts" });
   expect(buildWasm).toHaveBeenCalledTimes(3);
   expect(host.watcher.add).toHaveBeenCalledWith("/app/wit/custom.wit");
+});
+
+it("rebuilds a document beside a same-named WASM output", async () => {
+  const plugin = druidUI({
+    entry: "guest/index.ts",
+    document: "guest/index.openui",
+    outDir: "guest",
+  });
+  invoke(plugin.configResolved, { root: "/app" });
+  await invoke(plugin.configureServer, server());
+  await invoke(plugin.handleHotUpdate, { file: "/app/guest/index.openui" });
+  await invoke(plugin.handleHotUpdate, { file: "/app/guest/index.wasm" });
+  expect(buildWasm).toHaveBeenCalledTimes(2);
 });
 
 it("reports build failures without reloading and recovers on the next change", async () => {
@@ -102,5 +118,64 @@ it("serializes overlapping rebuilds and queues a final rebuild", async () => {
   expect(buildWasm).toHaveBeenCalledTimes(2);
   release();
   await Promise.all([first, second]);
+  expect(buildWasm).toHaveBeenCalledTimes(3);
+});
+
+for (const language of ["c", "zig"] as const) {
+  it(`${language}: watches native inputs and add/unlink events while ignoring outputs`, async () => {
+    const plugin = druidUI({ entry: `guest/main.${language}`, language });
+    const host = server();
+    invoke(plugin.configResolved, { root: "/app" });
+    await invoke(plugin.configureServer, host);
+    for (const file of [
+      "settings.h",
+      "helper.c",
+      "extension.wit",
+      ...(language === "zig" ? ["helper.zig"] : []),
+    ])
+      await invoke(plugin.handleHotUpdate, { file: `/app/guest/${file}` });
+    const count = vi.mocked(buildWasm).mock.calls.length;
+    for (const file of [
+      ".zig-cache/helper.zig",
+      "zig-out/helper.zig",
+      ".build-abc/helper.c",
+      ".wit-abc/generated.wit",
+      "node_modules/helper.c",
+    ])
+      await invoke(plugin.handleHotUpdate, { file: `/app/guest/${file}` });
+    expect(buildWasm).toHaveBeenCalledTimes(count);
+    const added = host.watcher.on.mock.calls.find(
+      ([event]) => event === "add",
+    )![1];
+    added(`/app/guest/new.${language}`);
+    await vi.waitFor(() => expect(buildWasm).toHaveBeenCalledTimes(count + 1));
+    const removed = host.watcher.on.mock.calls.find(
+      ([event]) => event === "unlink",
+    )![1];
+    removed(`/app/guest/new.${language}`);
+    await vi.waitFor(() => expect(buildWasm).toHaveBeenCalledTimes(count + 2));
+  });
+}
+
+it("watches newly added shared Cargo workspace modules and ignores workspace caches", async () => {
+  vi.mocked(buildWasm).mockResolvedValue({
+    file: "game.wasm",
+    dependencies: ["/app/guest/scenes/game/src/lib.rs"],
+    watchDirectories: ["/app/guest"],
+  });
+  const plugin = druidUI({
+    entry: "guest/scenes/game/Cargo.toml",
+    language: "rust",
+    worldName: "druid-canvas",
+  });
+  const host = server();
+  invoke(plugin.configResolved, { root: "/app" });
+  await invoke(plugin.configureServer, host);
+  expect(host.watcher.add).toHaveBeenCalledWith(["/app/guest"]);
+  await invoke(plugin.handleHotUpdate, { file: "/app/guest/shared/new.rs" });
+  await invoke(plugin.handleHotUpdate, { file: "/app/guest/Cargo.lock" });
+  await invoke(plugin.handleHotUpdate, {
+    file: "/app/guest/target/generated.rs",
+  });
   expect(buildWasm).toHaveBeenCalledTimes(3);
 });

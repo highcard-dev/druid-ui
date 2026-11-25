@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { audio } from "./audio";
-import { Resources } from "./resources";
+import { audio } from "../bridge/browser/audio";
+import { Resources } from "../bridge/browser/resources";
 
 afterEach(() => vi.unstubAllGlobals());
 const param = () => ({ value: 0 });

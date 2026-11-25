@@ -7,7 +7,6 @@ import {
 import { openuiLibrary } from "@openuidev/react-ui";
 import { OpenUIHost } from "@druid-ui/host";
 import { z } from "zod";
-import source from "./view.openui?url";
 import { createMemoryTools } from "./tools";
 
 // A custom React component receives the evaluated document value rather than
@@ -67,7 +66,7 @@ export function App() {
   return (
     <OpenUIHost
       library={library}
-      openUiSourceUrl={source}
+
       wasmUrl={`${import.meta.env.BASE_URL}client/index.wasm`}
       toolProvider={tools}
     />

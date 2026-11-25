@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:guest": "druid-ui-build guest/Cargo.toml public/client --rust --world-name=browser-client --name=index --document=src/view.openui",
+    "build:guest": "node scripts/build-guests.mjs",
     "dev": "vite --host 127.0.0.1",
-    "build": "npm run build:guest && tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
     "@druid-ui/host": "4.0.0-rc.2",

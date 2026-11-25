@@ -4,9 +4,12 @@ import {
   useEffect,
   useRef,
   type ReactNode,
+  type CSSProperties,
 } from "react";
 import type { PointerEvent as Input } from "@druid-ui/client/types";
 import { interactive } from "./input-target";
+
+import { ScrollContext } from "./scroll";
 
 export const PointerContext = createContext<((event: Input) => void) | null>(
   null,
@@ -29,15 +32,22 @@ export function BrowserPointer({
   id,
   events,
   label = "Pointer controls",
+  coordinateReference,
   preventContextMenu = false,
   children,
+  style,
+  focusable = true,
 }: {
   id: string;
   events: readonly Input["kind"][];
   label?: string;
+  coordinateReference?: string;
   preventContextMenu?: boolean;
   children: ReactNode;
+  style?: CSSProperties;
+  focusable?: boolean;
 }) {
+  const views = useContext(ScrollContext);
   const dispatch = useContext(PointerContext),
     region = useRef<HTMLDivElement>(null);
   const active = !!dispatch && events.length > 0;
@@ -57,7 +67,9 @@ export function BrowserPointer({
       pending.clear();
     };
     const value = (event: MouseEvent, kind: Input["kind"]): Input => {
-      const bounds = element.getBoundingClientRect();
+      const bounds = (
+        coordinateReference && views ? views.get(coordinateReference) : element
+      ).getBoundingClientRect();
       const p = event instanceof PointerEvent ? event : undefined;
       const x = event.clientX - bounds.left,
         y = event.clientY - bounds.top;
@@ -117,7 +129,7 @@ export function BrowserPointer({
       }
       flush();
       if (kind === "down") {
-        element.focus({ preventScroll: true });
+        if (focusable) element.focus({ preventScroll: true });
         element.setPointerCapture(event.pointerId);
         captured.add(event.pointerId);
         event.preventDefault();
@@ -241,15 +253,23 @@ export function BrowserPointer({
       for (const id of captured)
         if (element.hasPointerCapture(id)) element.releasePointerCapture(id);
     };
-  }, [dispatch, id, preventContextMenu, active]);
+  }, [
+    dispatch,
+    id,
+    preventContextMenu,
+    active,
+    focusable,
+    views,
+    coordinateReference,
+  ]);
   return (
     <div
       ref={region}
       data-druid-pointer={id}
       role="group"
       aria-label={label}
-      tabIndex={active ? 0 : undefined}
-      style={active ? { touchAction: "none" } : undefined}
+      tabIndex={active && focusable ? 0 : undefined}
+      style={{ ...style, ...(active ? { touchAction: "none" } : {}) }}
     >
       {children}
     </div>

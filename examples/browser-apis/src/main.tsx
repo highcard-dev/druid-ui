@@ -1,27 +1,23 @@
 import { createRoot } from "react-dom/client";
-import { Renderer } from "@openuidev/react-lang";
-import { OpenUIHost } from "@druid-ui/host";
+import { DruidUIHost } from "@druid-ui/host";
 import { library } from "./library";
-import checksDocument from "./checks.openui?url";
-import invadersDocument from "./invaders.openui?url";
 import "./style.css";
-import "./invaders.css";
 
 const checks = new URLSearchParams(window.location.search).has("checks");
 const invaders = new URLSearchParams(window.location.search).has("invaders");
 
 createRoot(document.getElementById("root")!).render(
-  <OpenUIHost
+  <DruidUIHost
     library={library}
-    openUiSourceUrl={
-      invaders
-        ? invadersDocument
-        : checks
-          ? checksDocument
-          : import.meta.env.BASE_URL + "client/index.openui"
+    canvasRuntime={{ storageId: "druid-browser-gallery-v1" }}
+    wasmUrl={
+      import.meta.env.BASE_URL +
+      `client/${invaders ? "invaders" : checks ? "checks" : "index"}.wasm`
     }
-    wasmUrl={import.meta.env.BASE_URL + "client/index.wasm"}
-  >
-    <Renderer.Content />
-  </OpenUIHost>,
+    canvas={{
+      label:
+        "Space Invaders. Arrows or A/D move, Space fires, P pauses, R restarts, M toggles sound. Touch controls are drawn at the bottom.",
+      style: { height: "90dvh", minHeight: 360 },
+    }}
+  />,
 );

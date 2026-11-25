@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "browser-client", generate_all });
 use druid::openui::{animation, audio, canvas, state, video, webgl, webgpu};
 mod gallery;
-mod invaders;
+mod render;
 
 struct BrowserClient;
 fn rectangle(color: &str, x: f32) -> canvas::DrawCommand {
@@ -206,39 +206,9 @@ async fn animate() -> Result<Value, String> {
 }
 impl exports::druid::openui::client::Guest for BrowserClient {
     async fn init() {
-        if state::get_value("$mode").as_deref() == Some("\"invaders\"") {
-            if let Err(error) = invaders::init() {
-                invaders::report(error);
-            }
-            return;
-        }
-        if state::get_value("$mode").as_deref() == Some("\"gallery\"") {
-            if let Err(error) = gallery::init().await {
-                state::set_value("$report", &json!(error).to_string());
-            }
-            return;
-        }
         state::set_value("$report", "\"Ready — Rust browser imports initialized\"");
     }
     async fn handle_action(action: String, params: String) {
-        if state::get_value("$mode").as_deref() == Some("\"invaders\"") {
-            if let Err(error) = invaders::action(&action, &params).await {
-                invaders::report(error);
-            }
-            return;
-        }
-        let gallery_result = match action.as_str() {
-            "StartGallery" => Some(gallery::start().await),
-            "ToggleMotion" => Some(gallery::toggle_motion().await),
-            "ToggleSound" => Some(gallery::toggle_sound().await),
-            _ => None,
-        };
-        if let Some(result) = gallery_result {
-            if let Err(error) = result {
-                state::set_value("$report", &json!(error).to_string());
-            }
-            return;
-        }
         if action == "Animate" {
             state::set_value("$report", "\"Measuring animation…\"");
             let report = result(animate().await);
@@ -263,39 +233,6 @@ impl exports::druid::openui::client::Guest for BrowserClient {
         state::set_value("$report", &json!(report.to_string()).to_string());
     }
 }
-impl exports::druid::openui::keyboard::Guest for BrowserClient {
-    async fn handle_event(event: exports::druid::openui::keyboard::KeyEvent) {
-        if event.region == "invaders" {
-            if let Err(error) = invaders::key(event).await {
-                invaders::report(error);
-            }
-            return;
-        }
-        use exports::druid::openui::keyboard::EventKind;
-        // Repeats and release/blur events are available for games, but these
-        // toggles should fire only once per unmodified key press.
-        if event.region != "gallery"
-            || event.kind != EventKind::Down
-            || event.repeat
-            || event.control
-            || event.alt
-            || event.meta
-        {
-            return;
-        }
-        let result = match event.code.as_str() {
-            "Space" => gallery::toggle_motion().await,
-            "KeyM" => gallery::toggle_sound().await,
-            _ => return,
-        };
-        if let Err(error) = result {
-            state::set_value("$report", &json!(error).to_string());
-        }
-    }
-}
-impl exports::druid::openui::pointer::Guest for BrowserClient {
-    async fn handle_event(event: exports::druid::openui::pointer::PointerEvent) {
-        gallery::pointer(event);
-    }
-}
+impl exports::druid::openui::keyboard::Guest for BrowserClient { async fn handle_event(_:exports::druid::openui::keyboard::KeyEvent){} }
+impl exports::druid::openui::pointer::Guest for BrowserClient { async fn handle_event(_:exports::druid::openui::pointer::PointerEvent){} }
 export!(BrowserClient);

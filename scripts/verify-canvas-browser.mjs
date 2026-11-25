@@ -1,0 +1,302 @@
+import assert from "node:assert/strict";
+import {
+  installCanvasTrace,
+  drawn as canvasDrawn,
+  clearCanvasTrace,
+  until,
+  browserLaunchArgs,
+  canvasLabelPoint,
+} from "./browser-game-test-utils.mjs";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+// Exercise shipped artifacts, including worker/JCO/JSPI, rather than mocked guests.
+export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
+  await installCanvasTrace(page);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.__audioResumes = 0;
+    if (new URLSearchParams(location.search).has("nogpu"))
+      Object.defineProperty(navigator, "gpu", { value: undefined });
+    if (window.AudioContext) {
+      const resume = AudioContext.prototype.resume;
+      AudioContext.prototype.resume = function () {
+        window.__audioResumes++;
+        return resume.call(this);
+      };
+    }
+  });
+  const drawn = (text) => canvasDrawn(page, text);
+  const requests = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto(game);
+  await drawn("BREAKOUT");
+  assert.equal(await page.locator("canvas").count(), 1);
+  assert.equal(await page.getByRole("status").count(), 0);
+  assert.equal(
+    requests.filter((url) => url.endsWith("/client/game.wasm")).length,
+    1,
+  );
+  const dimensions = await page.locator("canvas").evaluate((c) => ({
+    w: c.width,
+    h: c.height,
+    cw: c.getBoundingClientRect().width,
+    ch: c.getBoundingClientRect().height,
+    dpr: devicePixelRatio,
+  }));
+  assert.equal(dimensions.w, Math.round(dimensions.cw * dimensions.dpr));
+  assert.equal(dimensions.h, Math.round(dimensions.ch * dimensions.dpr));
+  await page.locator("canvas").click();
+  await page.keyboard.press("p");
+  await drawn("PAUSED");
+  await page.keyboard.press("r");
+  await drawn("TAP OR SPACE");
+  await page.keyboard.press("m");
+  await drawn("SOUND ON");
+  assert.equal(await page.evaluate(() => window.__audioResumes), 1);
+  const before = await page.locator("canvas").evaluate((c) => c.toDataURL());
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("ArrowRight");
+  assert.notEqual(
+    await page.locator("canvas").evaluate((c) => c.toDataURL()),
+    before,
+  );
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.waitForFunction(() => {
+    const c = document.querySelector("canvas");
+    return (
+      c.width === Math.round(c.getBoundingClientRect().width * devicePixelRatio)
+    );
+  });
+  const box = await page.locator("canvas").boundingBox();
+  await page.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height * 0.5);
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: box.x + box.width * 0.6, y: box.y + box.height * 0.5 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await touch.detach();
+  const pause = await canvasLabelPoint(page, "PAUSE");
+  await clearCanvasTrace(page);
+  await page.touchscreen.tap(pause.x, pause.y);
+  await drawn("PAUSED");
+  const restart = await canvasLabelPoint(page, "RESTART");
+  await clearCanvasTrace(page);
+  await page.touchscreen.tap(restart.x, restart.y);
+  await drawn("TAP OR SPACE");
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page
+      .locator("[data-druid-keyboard]")
+      .evaluate((e) => e === document.activeElement),
+    false,
+  );
+  console.log(
+    "PASS browser Breakout: real canvas lifecycle, DPR, resize, keyboard/touch, audio, Tab",
+  );
+
+  await page.goto(embedding);
+  await drawn("BREAKOUT");
+  assert.equal(await page.locator("[data-druid-viewport]").count(), 1);
+  assert.equal(await page.locator("[data-druid-overlay]").count(), 1);
+  assert.equal(await page.locator("[data-druid-canvas-app]").count(), 1);
+  assert.equal(await page.getByRole("alert").count(), 0);
+  await page.locator("canvas").click();
+  await page.keyboard.press("p");
+  await drawn("PAUSED");
+  console.log(
+    "PASS browser embedding: separate child artifact, click-through overlay and focused child input",
+  );
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(gallery);
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("[data-druid-canvas-app] canvas").length === 7,
+  );
+  await page.waitForFunction(() => !document.querySelector('[role="status"]'));
+  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(await page.locator("article.scene").count(), 6);
+  const orbit = page.locator('[data-druid-canvas-app="orbit"] canvas');
+  const first = await orbit.evaluate((c) => c.toDataURL());
+  await page.waitForTimeout(100);
+  assert.notEqual(await orbit.evaluate((c) => c.toDataURL()), first);
+  await page.locator('[data-druid-canvas-app="audio"] canvas').click();
+  await page.waitForFunction(() => window.__audioResumes > 0);
+  await until(async () => {
+    const frames = await Promise.all(
+      page
+        .workers()
+        .map((worker) =>
+          worker
+            .evaluate(
+              () =>
+                Array.from(globalThis.__videoContexts ?? []).some((ctx) =>
+                  ctx
+                    .getImageData(
+                      Math.floor(ctx.canvas.width / 2),
+                      Math.floor(ctx.canvas.height / 2),
+                      1,
+                      1,
+                    )
+                    .data.some((value) => value !== 0),
+                ),
+            )
+            .catch(() => false),
+        ),
+    );
+    return frames.filter(Boolean).length >= 2;
+  }, "native and decoded video frames in separate workers");
+  console.log(
+    "PASS browser gallery: seven independent guests, canvas video, waveform audio and animation",
+  );
+
+  await page.goto(gallery + "?nogpu");
+  await drawn("WebGPU adapter unavailable");
+  assert.equal(await page.locator("[data-druid-canvas-app] canvas").count(), 7);
+  assert.equal(await page.getByRole("alert").count(), 0);
+  console.log(
+    "PASS browser unavailable GPU: local diagnostic with sibling guests intact",
+  );
+
+  await page.goto(gallery + "?invaders");
+  await drawn("SCORE");
+  await page.locator("canvas").click();
+  await page.keyboard.press("p");
+  await drawn("PRESS P TO RESUME");
+  await page.keyboard.press("r");
+  await page.keyboard.press("m");
+  await page.waitForFunction(() => window.__audioResumes > 0);
+  const left = await canvasLabelPoint(page, "← LEFT");
+  const fire = await canvasLabelPoint(page, "FIRE");
+  const fingers = await page.context().newCDPSession(page);
+  await fingers.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      { ...left, id: 1 },
+      { ...fire, id: 2 },
+    ],
+  });
+  await page.waitForTimeout(120);
+  await fingers.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await fingers.detach();
+  await clearCanvasTrace(page);
+  await page.keyboard.press("p");
+  await drawn("PRESS P TO RESUME");
+  assert.equal(await page.getByRole("alert").count(), 0);
+  console.log(
+    "PASS browser Invaders: canvas lifecycle, pause/restart and sound",
+  );
+
+  await page.goto(gallery + "?checks");
+  await page.getByRole("button", { name: "Run browser API checks" }).click();
+  await page.waitForFunction(() =>
+    document.body.innerText.includes('"canvas"'),
+  );
+  const report = await page
+    .locator("p")
+    .evaluateAll((elements) =>
+      JSON.parse(
+        elements.find(
+          (e) =>
+            e.textContent.startsWith("{") && e.textContent.includes('"canvas"'),
+        ).textContent,
+      ),
+    );
+  for (const name of ["canvas", "webgl", "audio", "video", "animation"])
+    assert.equal(
+      report[name].pass,
+      true,
+      `${name}: ${JSON.stringify(report[name])}`,
+    );
+  if (!report.webgpu.pass)
+    assert.match(
+      report.webgpu.error,
+      /unavailable|unsupported|not supported|not enabled/i,
+    );
+  assert.equal(await page.locator("[data-druid-canvas-app]").count(), 0);
+  assert.equal(await page.locator("canvas").count(), 4);
+  assert.deepEqual(errors, []);
+  console.log("PASS browser diagnostics: existing OpenUI/inline Canvas path");
+}
+
+export async function serve(directory, headers = {}) {
+  const root = resolve(directory);
+  const server = createServer(async (req, res) => {
+    try {
+      const path = resolve(
+        root,
+        "." + decodeURIComponent(new URL(req.url, "http://local").pathname),
+      );
+      if (path !== root && !path.startsWith(root + sep)) {
+        res.writeHead(403).end();
+        return;
+      }
+      const file =
+        path === root || new URL(req.url, "http://local").pathname.endsWith("/")
+          ? resolve(path, "index.html")
+          : path;
+      const data = await readFile(file);
+      const mime =
+        {
+          ".html": "text/html",
+          ".js": "text/javascript",
+          ".wasm": "application/wasm",
+          ".css": "text/css",
+          ".webm": "video/webm",
+        }[extname(file)] ?? "application/octet-stream";
+      res.writeHead(200, { "Content-Type": mime, ...headers });
+      res.end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  const { chromium } = await import("playwright");
+  const hosts = await Promise.all(
+    ["starter-game", "browser-apis", "canvas-embedding"].map((name) =>
+      serve(`examples/${name}/dist`),
+    ),
+  );
+  const browser = await chromium.launch({
+    ...(process.env.CHROME_PATH
+      ? { executablePath: process.env.CHROME_PATH }
+      : {}),
+    args: browserLaunchArgs(),
+  });
+  try {
+    const page = await browser.newPage({
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    });
+    page.setDefaultTimeout(45000);
+    await verifyCanvasBrowser(page, {
+      game: hosts[0].url,
+      gallery: hosts[1].url,
+      embedding: hosts[2].url,
+    });
+  } finally {
+    await browser.close();
+    await Promise.all(hosts.map((host) => host.close()));
+  }
+}

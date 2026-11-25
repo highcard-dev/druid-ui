@@ -1,9 +1,12 @@
+import { ScrollContext, ScrollViews } from "./scroll";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createLibrary, Renderer } from "@openuidev/react-lang";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   browserComponents,
+  ScrollView,
   Canvas,
+  CanvasApp,
   Video,
   Keyboard,
   Pointer,
@@ -13,7 +16,7 @@ import {
 import { PointerContext } from "./pointer";
 import { KeyboardContext } from "./keyboard";
 import { BrowserSurfacesContext } from "./surfaces";
-import { createBrowserInterop } from "./index";
+import { createBrowserInterop } from "../bridge/browser/index";
 
 afterEach(cleanup);
 const library = createLibrary({ components: browserComponents });
@@ -22,7 +25,9 @@ const document =
 
 it("exports one shared catalog and documents functional props without arbitrary styling", () => {
   expect(browserComponents).toEqual([
+    ScrollView,
     Canvas,
+    CanvasApp,
     Video,
     Keyboard,
     Pointer,
@@ -31,7 +36,9 @@ it("exports one shared catalog and documents functional props without arbitrary 
   ]);
   const schema = library.toJSONSchema();
   expect(Object.keys(schema.properties ?? {})).toEqual([
+    "ScrollView",
     "Canvas",
+    "CanvasApp",
     "Video",
     "Keyboard",
     "Pointer",
@@ -43,7 +50,9 @@ it("exports one shared catalog and documents functional props without arbitrary 
     exclusiveMinimum: 0,
   });
   for (const name of [
+    "ScrollView",
     "Canvas",
+    "CanvasApp",
     "Video",
     "Keyboard",
     "Pointer",
@@ -156,4 +165,32 @@ it("mounts shared surfaces and delivers typed keyboard events in a running host"
     expect.objectContaining({ kind: "down", region: "game", code: "Space" }),
   );
   controller.abort();
+});
+
+it("measures and scrolls only the ScrollViews of the calling document", () => {
+  const first = new ScrollViews(),
+    other = new ScrollViews();
+  const view = render(
+    <ScrollContext.Provider value={first}>
+      <Renderer.Root
+        library={library}
+        response={'root = ScrollView("notes","horizontal",[Video("clip")])'}
+      >
+        <Renderer.Content />
+      </Renderer.Root>
+    </ScrollContext.Provider>,
+  );
+  const node = view.container.querySelector("[data-druid-scroll]")!;
+  Object.defineProperties(node, {
+    clientWidth: { value: 200 },
+    scrollWidth: { value: 600 },
+  });
+  expect(first.scrollTo("notes", 120, 0)).toMatchObject({
+    x: 120,
+    width: 200,
+    contentWidth: 600,
+  });
+  expect(() => other.metrics("notes")).toThrow("Unknown ScrollView");
+  view.unmount();
+  expect(() => first.metrics("notes")).toThrow("Unknown ScrollView");
 });

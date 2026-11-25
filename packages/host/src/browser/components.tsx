@@ -3,8 +3,26 @@ import { z } from "zod";
 import { BrowserCanvas, BrowserVideo } from "./surfaces";
 import { BrowserKeyboard } from "./keyboard";
 import { BrowserPointer, pointerEvents } from "./pointer";
+import { BrowserCanvasApp } from "../canvas-app";
 import { BrowserViewport, BrowserOverlay } from "./viewport";
 
+import { BrowserScrollView } from "./scroll";
+export const ScrollView = defineComponent({
+  name: "ScrollView",
+  description:
+    "An instance-local scroll container. Paged children fill the viewport.",
+  props: z.object({
+    id: z.string(),
+    axis: z.enum(["horizontal", "vertical"]),
+    children: z.array(z.unknown()),
+    paged: z.boolean().optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <BrowserScrollView {...props}>
+      {props.children.map((child) => renderNode(child))}
+    </BrowserScrollView>
+  ),
+});
 export const Canvas = defineComponent({
   name: "Canvas",
   description:
@@ -21,6 +39,23 @@ export const Canvas = defineComponent({
       label={props.label ?? `${props.id} illustration`}
     />
   ),
+});
+
+export const CanvasApp = defineComponent({
+  name: "CanvasApp",
+  description:
+    "An independently hosted canvas-only WASM application. Layout width/height default to 640x360. Relative URLs resolve against the parent WASM. Each app has its own state and resources; overlays do not send commands to it.",
+  props: z.object({
+    id: z.string(),
+    wasmUrl: z.string(),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    label: z.string().optional(),
+    fill: z.boolean().optional(),
+    activity: z.enum(["inactive", "standby", "active"]).optional(),
+    statusAction: z.string().optional(),
+  }),
+  component: ({ props }) => <BrowserCanvasApp {...props} />,
 });
 
 export const Video = defineComponent({
@@ -58,6 +93,7 @@ export const Pointer = defineComponent({
     children: z.array(z.unknown()),
     label: z.string().optional(),
     preventContextMenu: z.boolean().optional(),
+    coordinateReference: z.string().optional(),
   }),
   component: ({ props, renderNode }) => (
     <BrowserPointer {...props}>{renderNode(props.children)}</BrowserPointer>
@@ -68,9 +104,13 @@ export const Viewport = defineComponent({
   name: "Viewport",
   description:
     "A drawing surface with in-viewport UI. Surface determines its dimensions; compose Overlay children for accessible game HUDs and menus. No clipping or positioning outside this viewport.",
-  props: z.object({ surface: z.unknown(), children: z.array(z.unknown()) }),
+  props: z.object({
+    surface: z.unknown(),
+    children: z.array(z.unknown()),
+    fill: z.boolean().optional(),
+  }),
   component: ({ props, renderNode }) => (
-    <BrowserViewport surface={renderNode(props.surface)}>
+    <BrowserViewport fill={props.fill} surface={renderNode(props.surface)}>
       {renderNode(props.children)}
     </BrowserViewport>
   ),
@@ -92,7 +132,9 @@ export const Overlay = defineComponent({
 
 /** Shared OpenUI definitions: register once in any host library. */
 export const browserComponents = [
+  ScrollView,
   Canvas,
+  CanvasApp,
   Video,
   Keyboard,
   Pointer,

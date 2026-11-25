@@ -1,0 +1,243 @@
+# Canvas games and browser capabilities
+
+A canvas artifact owns its simulation, drawing and input. The React host owns
+layout, activity, permissions, device-local save identity and browser resources.
+An OpenUI artifact can still embed independent games with `CanvasApp`; inline
+`Canvas` drawing and the existing OpenUI lifecycle are unchanged.
+
+## Build a game
+
+```ts
+import { druidUI } from "@druid-ui/build/vite";
+
+druidUI({
+  entry: "guest/Cargo.toml",
+  language: "rust",
+  worldName: "druid-game",
+  name: "game",
+});
+```
+
+Select the same world in `wit_bindgen::generate!`. Rust games implement
+`canvas-client`, `keyboard`, `pointer` and `game-session`. The new world imports
+portable WASI services and the Druid fullscreen/gamepad interfaces. Custom worlds
+can import these capabilities individually, including in OpenUI guests.
+
+The existing `druid-canvas` world is still supported and needs no checkpoint
+export. No OpenUI document belongs in either canvas artifact.
+
+```tsx
+<DruidUIHost
+  wasmUrl="/client/game.wasm"
+  canvas={{ label: "My game", style: { height: "70dvh" } }}
+  canvasRuntime={{ storageId: "my-game:v1", muted: true }}
+  onCanvasStatusChange={(status) => console.log(status)}
+/>
+```
+
+Allocate a nonzero height. The host measures CSS dimensions before `init`, then
+the worker sets backing pixels using DPR. Resize callbacks are serialized and
+coalesced. The guest uses CSS coordinates for pointer input and backing pixels
+for drawing. The starter keeps its fixed-step simulation coordinates separate
+from a responsive CSS-pixel layout for the play area, HUD and touch controls.
+
+TypeScript guests can use `createGameClient` from `@druid-ui/client/game` and
+export its `canvasClient`, `keyboard`, `pointer` and `gameSession` interfaces.
+Keep the guest entry's exported names aligned with its selected world.
+
+## WASI contracts and their status
+
+| Capability        | Imported contract                                | Browser implementation                              |
+| ----------------- | ------------------------------------------------ | --------------------------------------------------- |
+| Wall-clock time   | `wasi:clocks/wall-clock@0.2.8`                   | Unix seconds/nanoseconds from `Date.now()`          |
+| Elapsed time      | `wasi:clocks/monotonic-clock@0.2.8`              | Nanoseconds from `performance.now()`                |
+| Timers            | Monotonic subscriptions and `wasi:io/poll@0.2.8` | Cancellable timeouts; polling suspends through JSPI |
+| Secure randomness | `wasi:random/random@0.2.8`                       | Web Crypto, with bounded chunking                   |
+| Gameplay seed     | `wasi:random/insecure-seed@0.2.8`                | A Web Crypto seed scoped to the instance            |
+| Local saves       | `wasi:keyvalue/store@0.2.0-draft2`               | Transactional IndexedDB                             |
+
+Clocks and randomness are Phase 3 WASI proposals; key-value storage is Phase 2,
+not a finalized storage standard. See the [official proposal inventory](https://github.com/WebAssembly/WASI/blob/main/docs/Proposals.md).
+Vendored definitions, immutable upstream revisions and licenses live in the
+client package's `wit/deps` directory.
+
+Animation still uses `druid:openui/animation.next-frame`: a timer is not a
+presentation frame. Dropping a timer's pollable or disposing the session cancels
+its timeout. Long deadlines are split into browser-sized timeout chunks.
+
+Secure random output is always fresh Web Crypto output. Deterministic replay is
+an explicit guest PRNG seeded separately; it never replaces the secure import.
+
+Rust, TypeScript, C and Zig share these contracts. The interoperability fixture
+executes real components with delayed resource methods, timer waits, concurrent
+async exports, host rejection and cancellation. Native pins are wit-bindgen
+0.63.0, WASI SDK 34 and Zig 0.17.1. TypeScript's QuickJS runtime additionally
+imports compatible WASI 0.2.12 interfaces internally. Requested portable services
+remain live; unrelated runtime filesystem, CLI and stream interfaces are denied.
+No filesystem, sockets or process capabilities are granted.
+
+## Save identity and durability
+
+The host supplies a stable `storageId`; the guest may open only the `default`
+bucket. Without a host identity, opening saves returns `access-denied`. Games
+cannot choose another game's identity or enumerate other scopes.
+
+Feed catalogue identities stay stable when artifact URLs change. Embedded
+`CanvasApp` children receive separate identities derived from their parent's
+scope, child ID and resolved artifact origin/path. Query-string versions do not
+change that child identity; changing the artifact path does.
+
+Each write is acknowledged after its IndexedDB transaction commits. Default
+limits are 5 MiB per game, 1 MiB per value and 4 KiB per key. Quota, browser
+storage denial and missing IndexedDB return errors, never a pretend save to
+memory. Games should continue playing while showing the failure.
+
+Use a versioned payload and reject unknown/corrupt formats. Save important
+changes regularly. `game-session.suspend(reason)` gives the guest up to 500 ms
+for a final checkpoint, but closing a tab or terminating a process may prevent
+that last write. Browser eviction or clearing site data removes local saves.
+There are no accounts, cloud saves or public provider adapters in this API.
+
+## Execution, activity and cleanup
+
+Canvas execution defaults to a dedicated worker. Drawing uses OffscreenCanvas;
+WebGL and WebGPU stay worker-local. HTML video playback, Web Audio and approved
+tools/HTTP calls stay on the page behind bounded, cancellable RPC. WebCodecs
+decoding draws worker-local frames. No SharedArrayBuffer or cross-origin
+isolation headers are required.
+
+`canvasRuntime.active: false` or a hidden document stops input/animation and mutes media
+immediately, requests a bounded checkpoint, then terminates the worker. Returning
+creates a fresh instance that restores its checkpoint. Feed guests finish
+teardown before the next guest starts. Page blur clears keyboard/pointer state;
+gamepad snapshots are neutral outside the active focus region.
+
+Status notifications are `loading`, `ready`, `inactive` and `error`. A trap,
+failed import, failed fetch or unresponsive guest stays local to that host.
+The feed keeps its retry and navigation controls outside guest execution.
+
+Defaults: 32 MiB downloaded WASM, 64 MiB prepared-artifact cache, 128 outstanding
+RPC calls, 16 MiB RPC messages and 256 host resource handles. Worker sessions
+split handle capacity between worker drawing/WASI and page media. Override
+budgets with `canvasRuntime.limits`. A visible-page watchdog terminates a worker
+after two seconds without an event-loop heartbeat; asynchronous host waits keep
+heartbeats running. Startup has a separate ten-second responsiveness allowance.
+These bounds protect page responsiveness; they are not process-level memory or
+GPU isolation.
+
+Existing trusted integrations can explicitly select
+`canvasRuntime.execution: "main-thread"`. This is never an automatic fallback.
+Legacy OpenUI execution remains on its existing path. Value-based custom WIT
+imports use RPC and their original per-session factory signal; custom resource
+constructors require the trusted compatibility backend. Host JavaScript and
+custom import implementations remain trusted code.
+
+## Fullscreen, sound and controllers
+
+`useFullscreen(elementRef)` returns `supported`, `active`, `request`, `exit` and
+`error`. Bind buttons directly to its callbacks, and pass the same target as
+`canvasRuntime.fullscreenTarget` to include surrounding overlays. This preserves
+browser user activation. Guest `fullscreen.request()` uses the same target but
+may be rejected when no transient activation remains; show that result rather
+than pretending fullscreen succeeded. Browser exits update guest-visible state.
+
+The feed starts muted. Its sound control unlocks existing audio contexts
+directly from the trusted click, then removes the host master mute. Guest mute
+settings still apply. Inactive guests cannot retain audible video or audio.
+
+`gamepad.snapshot()` supplies normalized axes/buttons and connection metadata.
+The host samples it on presentation frames and clears it on disconnect or focus
+loss. `deadzone` from `@druid-ui/client/game` helps normalize analog controls.
+Keep keyboard/touch alternatives. Controller exposure is subject to browser
+privacy and activation rules; haptics are not included.
+
+## React CanvasFeed
+
+```tsx
+<CanvasFeed
+  items={[
+    {
+      id: "breakout",
+      title: "Breakout",
+      wasmUrl: "/games/breakout.wasm",
+      storageId: "breakout:v1",
+    },
+    {
+      id: "invaders",
+      title: "Space Invaders",
+      wasmUrl: "/games/invaders.wasm",
+      storageId: "invaders:v1",
+    },
+  ]}
+/>
+```
+
+Games are interactive immediately. Their canvas owns gameplay gestures. Swipe
+the floating knob upward for the next game or downward for the previous game,
+use its buttons, or use arrows/PageUp/PageDown while
+feed controls have focus. Each card carries its own host-owned knob. The card and knob move together
+one-to-one during dragging; release settles the whole card forward or back.
+The outgoing guest stays mounted until settling finishes. Wheel/trackpad navigation belongs to the knob and
+noninteractive chrome; game wheel input, Tab and browser shortcuts stay intact.
+
+In the React `CanvasFeed`, only the active card mounts a guest. Other cards can show a supplied poster. Preparation for
+the next game may be prefetched; the bounded cache stores bytes/bindings, never
+live workers. Reload invalidates the artifact. Failed cards can be retried or
+skipped. Downloads use credentialless browser fetch by default; an explicit
+`fetchCanvasResource` controls that policy. Parent authenticated fetch functions
+are never inherited automatically. Remote artifacts need appropriate CORS and
+reload/versioned URLs when their content changes.
+
+## Finding and extending the implementation
+
+[`packages/host/src/bridge/README.md`](../packages/host/src/bridge/README.md) maps the boundary. Component preparation,
+WIT adapters, resource ownership and worker RPC live under `bridge/`; React host,
+canvas and feed components stay outside it. Add adapters there, not inside
+`DruidUIHost`. Keep lifecycle detection independent of individual capabilities.
+
+Run `npm test`, `npm run test:games`, `npm run test:game-interop`,
+`npm run test:game:browser`, existing canvas browser verification, example builds
+and packed-package verification. The examples index links focused walkthroughs.
+
+Browser checks use Chrome's native GPU backend on macOS. Linux CI uses
+SwiftShader; set `DRUID_SOFTWARE_GPU=1` to force it elsewhere. On macOS, concurrent
+worker WebGL initialization can stall inside SwiftShader's context creation;
+the watchdog still terminates that worker rather than changing execution modes.
+
+### Scrolling from an OpenUI guest
+
+A document can declare an ordinary scrolling region, for example
+`ScrollView("notes", "vertical", [Text("First note"), Text("Second note")])`
+in a library that registers Text and the browser components. With an allocated
+height the browser scrolls the content normally. Import `druid:openui/scroll`
+in a custom world or select `scrolling-client` to read `metrics("notes")` and
+call `scroll-to("notes", x, y)`. Both methods return CSS-pixel dimensions,
+content extent and the actual clamped offset. IDs resolve within one guest.
+A fourth argument of `true` gives each child one viewport and lets the guest
+drive scrolling. A Pointer region can name a ScrollView as its final coordinate
+reference so a captured drag retains stationary coordinates while its UI moves.
+
+For example, a Rust reader can advance one screen from its Next action.
+Read the dimensions when handling the action, after the document has mounted.
+
+```rust
+let view = scroll::metrics("notes")?;
+let actual = scroll::scroll_to("notes", view.x, view.y + view.height)?;
+let at_end = actual.y + actual.height >= actual.content_height;
+```
+
+### Child activity
+
+`CanvasApp(id, url, width, height, label, fill, activity, statusAction)` accepts
+optional trailing arguments. Fill uses the allocated container. An omitted
+activity mounts normally. An explicit activity of `inactive`, `standby`, or
+`active` releases, prepares, or runs a child. The named action receives
+`{id, status}` with loading, standby-ready, ready, inactive or error.
+
+On cross-origin isolated pages up to two neighboring games can draw directly
+into their own canvases and park their workers after a few animation frames.
+The host blocks media, tools, external requests and persistent writes during
+standby. Selection wakes the original worker and enables normal capabilities.
+A failed standby can start fresh on selection. Without shared memory (or when
+the standby budget is full), the host prepares the component and defers guest
+execution until selection. The embedding document can supply its own background.

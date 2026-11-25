@@ -1,0 +1,406 @@
+import type {
+  CanvasMetrics,
+  GamepadState,
+  FullscreenStatus,
+} from "@druid-ui/client/types";
+import { createBrowserInterop } from "./browser";
+import { MediaFocus } from "./capabilities/media-focus";
+import { createToolSession } from "../tools";
+import {
+  loadCanvasClient,
+  type CanvasWasmClient,
+  type PreparedWasm,
+} from "./component";
+import type { RuntimeEnvironment } from "../runtime-environment";
+import { RpcPeer } from "./worker/rpc";
+import { createAnimation } from "./capabilities/animation";
+
+/** The embedding document promotes the same worker and canvas on selection. */
+export interface CanvasStandby {
+  parked(activate: () => void): void;
+}
+
+export interface CanvasRuntimeLimits {
+  maxArtifactBytes?: number;
+  maxCacheBytes?: number;
+  maxCalls?: number;
+  maxMessageBytes?: number;
+  maxResources?: number;
+  watchdogMs?: number;
+  maxSaveBytes?: number;
+  maxSaveValueBytes?: number;
+}
+export interface CanvasRuntimeOptions {
+  execution?: "worker" | "main-thread";
+  active?: boolean;
+  /** @internal Owned by the embedding document. */
+  standby?: CanvasStandby;
+  muted?: boolean;
+  storageId?: string;
+  childStorageId?: (id: string, artifactUrl: string) => string | undefined;
+  fullscreenTarget?: { readonly current: HTMLElement | null };
+  limits?: CanvasRuntimeLimits;
+  controls?: { current: { unlockAudio(): Promise<unknown> } | null };
+  /** @internal Serialize feed guests through their entire teardown. */
+  group?: object;
+}
+const sessionGroups = new WeakMap<object, Promise<void>>();
+export type CanvasStatus = "loading" | "ready" | "inactive" | "error";
+export interface CanvasBridgeSession extends Omit<CanvasWasmClient, "init"> {
+  setMuted(muted: boolean): void;
+  unlockAudio(): Promise<unknown>;
+  dispose(reason?: "inactive" | "hidden" | "reload" | "dispose"): Promise<void>;
+}
+
+/** One public session boundary hides worker transport and browser ownership. */
+export async function startCanvasSession(
+  canvas: HTMLCanvasElement,
+  prepared: PreparedWasm,
+  metrics: CanvasMetrics,
+  environment: RuntimeEnvironment,
+  options: CanvasRuntimeOptions,
+  signal: AbortSignal,
+  onError: (error: unknown) => void,
+): Promise<CanvasBridgeSession> {
+  let speculative = !!options.standby;
+  let pendingSize: CanvasMetrics | undefined;
+  let muted = options.muted ?? false;
+  let release = () => {};
+  if (options.group) {
+    const previous = sessionGroups.get(options.group);
+    const disposed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    sessionGroups.set(options.group, disposed);
+    await previous;
+    if (signal.aborted) {
+      release();
+      signal.throwIfAborted();
+    }
+  }
+  signal.throwIfAborted();
+  const controller = new AbortController();
+  const animation = createAnimation(controller.signal);
+  const media = new MediaFocus(speculative || muted);
+  const focused = () =>
+    document.hasFocus() &&
+    !!canvas
+      .closest("[data-druid-canvas-root]")
+      ?.contains(document.activeElement);
+  const browser = createBrowserInterop(
+    controller.signal,
+    environment.confirmHttpRequest,
+    {
+      storageId: options.storageId,
+      maxBytes: options.limits?.maxSaveBytes,
+      maxValueBytes: options.limits?.maxSaveValueBytes,
+      maxResources:
+        options.execution === "main-thread"
+          ? options.limits?.maxResources
+          : Math.floor((options.limits?.maxResources ?? 256) / 2),
+      media,
+      animation,
+      canvas: options.execution === "main-thread" ? canvas : undefined,
+      focused,
+      fullscreenTarget: () =>
+        options.fullscreenTarget?.current ??
+        canvas.closest<HTMLElement>("[data-druid-canvas-root]"),
+    },
+  );
+  let custom: Record<string, Record<string, unknown>> = {};
+  const tools = createToolSession(
+    controller.signal,
+    () => environment.toolProvider ?? {},
+  );
+  let client: CanvasWasmClient;
+  let cleanup = () => {};
+  let quiesce = () => {};
+  let stopping = false;
+  let closed: Promise<void> | undefined;
+  const dispose = (
+    reason: "inactive" | "hidden" | "reload" | "dispose" = "dispose",
+  ) =>
+    (closed ??= (async () => {
+      stopping = true;
+      media.setMuted(true);
+      animation.pause();
+      quiesce();
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          speculative ? undefined : client?.suspend?.(reason),
+          new Promise((resolve) => {
+            deadline = setTimeout(resolve, 500);
+          }),
+        ]);
+      } catch {
+        /* Checkpoints are best effort; committed saves remain valid. */
+      } finally {
+        clearTimeout(deadline);
+        controller.abort();
+        cleanup();
+        media.dispose();
+        release();
+      }
+    })());
+  const visibility = () => {
+    if (document.hidden) void dispose("hidden");
+  };
+  document.addEventListener("visibilitychange", visibility);
+  const abort = () => {
+    void dispose(document.hidden ? "hidden" : "dispose");
+  };
+  cleanup = () => {
+    document.removeEventListener("visibilitychange", visibility);
+    signal.removeEventListener("abort", abort);
+  };
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    if (speculative && environment.additionalImports)
+      throw new Error("Guests with custom capabilities require activation");
+    if (speculative && options.execution === "main-thread")
+      throw new Error("Canvas standby requires worker execution");
+    custom =
+      typeof environment.additionalImports === "function"
+        ? environment.additionalImports(controller.signal)
+        : (environment.additionalImports ?? {});
+    if (options.execution === "main-thread") {
+      const handle = browser.surfaces.canvas(
+        "canvas",
+        metrics.backingWidth,
+        metrics.backingHeight,
+      );
+      Object.assign(canvas.style, {
+        width: "100%",
+        height: "100%",
+        maxWidth: "none",
+      });
+      client = await loadCanvasClient(prepared, controller.signal, {
+        browserInterop: browser,
+        additionalImports: custom,
+        session: tools,
+        onError,
+      });
+      await client.init(handle);
+      const resize = client.resize;
+      client.resize = (size) => {
+        if (canvas.width !== size.backingWidth) canvas.width = size.backingWidth;
+        if (canvas.height !== size.backingHeight) canvas.height = size.backingHeight;
+        return resize(size);
+      };
+    } else {
+      if (!canvas.transferControlToOffscreen)
+        throw new Error(
+          "Worker canvas execution requires OffscreenCanvas; choose the trusted main-thread backend explicitly if appropriate",
+        );
+      for (const [name, methods] of Object.entries(custom)) {
+        if (name.startsWith("druid:openui/") || name.startsWith("wasi:"))
+          throw new Error(`Reserved WIT import: ${name}`);
+        for (const fn of Object.values(methods)) {
+          if (
+            typeof fn !== "function" ||
+            (fn.prototype &&
+              Object.getOwnPropertyNames(fn.prototype).some(
+                (name) => name !== "constructor",
+              ))
+          )
+            throw new Error(
+              "Custom resource imports require the trusted main-thread backend",
+            );
+        }
+      }
+      if (
+        speculative &&
+        (!globalThis.crossOriginIsolated ||
+          typeof SharedArrayBuffer === "undefined")
+      )
+        throw new Error("Canvas standby requires cross-origin isolation");
+      const worker = new Worker(
+        new URL("./worker/execution.worker.ts", import.meta.url),
+        { type: "module" },
+      );
+      quiesce = () => worker.postMessage({ kind: "deactivate" });
+      const rpc = new RpcPeer(
+        worker,
+        controller.signal,
+        async ([namespace, method], args) => {
+          if (stopping) throw new Error("Canvas session disposed");
+          if (
+            speculative &&
+            !(
+              namespace === "druid:openui/animation" ||
+              (namespace === "druid:openui/host" && method === "log")
+            )
+          )
+            throw new Error("Capability unavailable before activation");
+          if (namespace === "internal" && method === "video-frame")
+            return browser.videoFrame!(args[0] as number);
+          if (namespace === "druid:openui/host") {
+            if (method === "log") {
+              console.info("[Druid WASM]", args[0]);
+              return;
+            }
+            if (method === "call")
+              return tools.call(args[0] as string, args[1] as string);
+          }
+          const object = Object.hasOwn(custom, namespace)
+            ? custom[namespace]
+            : browser.imports[namespace];
+          if (
+            !object ||
+            !Object.hasOwn(object, method) ||
+            typeof object[method] !== "function"
+          )
+            throw new Error(`Unknown host import: ${namespace}#${method}`);
+          return (object[method] as (...args: unknown[]) => unknown)(...args);
+        },
+        {
+          maxCalls: options.limits?.maxCalls ?? 128,
+          maxMessageBytes: options.limits?.maxMessageBytes ?? 16 * 1024 * 1024,
+        },
+      );
+      let parked = false;
+      const park =
+        speculative &&
+        globalThis.crossOriginIsolated &&
+        typeof SharedArrayBuffer !== "undefined"
+          ? new Int32Array(new SharedArrayBuffer(4))
+          : undefined;
+      let standbyDeadline: ReturnType<typeof setTimeout> | undefined;
+      if (speculative) {
+        standbyDeadline = setTimeout(
+          () => onError(new Error("Canvas standby timed out")),
+          5000,
+        );
+      }
+      let heartbeat = performance.now();
+      let started = false;
+      const receive = (event: MessageEvent) => {
+        if (event.data?.kind === "parked") {
+          if (!speculative || stopping || !park || !options.standby) return;
+          clearTimeout(standbyDeadline);
+          parked = true;
+          options.standby.parked(() => {
+            if (!parked || stopping) return;
+            speculative = parked = false;
+            media.setMuted(muted);
+            heartbeat = performance.now();
+            Atomics.store(park, 0, 1);
+            Atomics.notify(park, 0);
+            if (pendingSize) void client.resize(pendingSize).catch(onError);
+            pendingSize = undefined;
+          });
+        } else if (event.data?.kind === "heartbeat") {
+          started = true;
+          heartbeat = performance.now();
+        } else if (event.data?.kind === "runtime-error")
+          onError(new Error(event.data.message));
+      };
+      worker.addEventListener("message", receive);
+      worker.addEventListener("error", (event) =>
+        onError(new Error(event.message || "Canvas worker failed")),
+      );
+      const watchdog = setInterval(() => {
+        if (
+          !parked &&
+          !document.hidden &&
+          performance.now() - heartbeat >
+            (started ? (options.limits?.watchdogMs ?? 2000) : 10000)
+        ) {
+          worker.terminate();
+          controller.abort();
+          onError(new Error("Canvas worker stopped responding"));
+        }
+      }, 250);
+      let frame = 0;
+      const snapshot = () => {
+        if (controller.signal.aborted || stopping) return;
+        if (!speculative)
+          worker.postMessage({
+            kind: "browser-state",
+            gamepads: browser.imports["druid:openui/gamepad"].snapshot(),
+            fullscreen: browser.imports["druid:openui/fullscreen"].state(),
+          } satisfies BrowserState);
+        frame = requestAnimationFrame(snapshot);
+      };
+      frame = requestAnimationFrame(snapshot);
+      const releaseListeners = cleanup;
+      cleanup = () => {
+        releaseListeners();
+        clearTimeout(standbyDeadline);
+        clearInterval(watchdog);
+        cancelAnimationFrame(frame);
+        worker.removeEventListener("message", receive);
+        worker.terminate();
+      };
+      const offscreen = canvas.transferControlToOffscreen();
+      worker.postMessage(
+        {
+          kind: "boot",
+          prepared: { files: prepared.files, mode: prepared.mode, imports: prepared.imports },
+          metrics,
+          canvas: offscreen,
+          remote: Object.fromEntries(
+            Object.entries(custom).map(([name, methods]) => [
+              name,
+              Object.keys(methods),
+            ]),
+          ),
+          options: {
+            storageId: options.storageId,
+            limits: options.limits,
+            speculative,
+            park,
+          },
+        },
+        [offscreen],
+      );
+      client = {
+        init: () => rpc.call(["init"]),
+        resize: (value) => rpc.call(["resize"], [value]),
+        dispatchKey: (value) => {
+          void rpc.call(["keyboard"], [value]).catch(onError);
+        },
+        dispatchPointer: (value) => {
+          void rpc.call(["pointer"], [value]).catch(onError);
+        },
+        suspend: (reason) => rpc.call(["suspend"], [reason]),
+      };
+      await client.init(1);
+      if (speculative) worker.postMessage({ kind: "park" });
+    }
+    signal.throwIfAborted();
+    return {
+      ...client,
+      resize: async (size) => {
+        if (stopping) return;
+        if (speculative) pendingSize = size;
+        else await client.resize(size);
+      },
+      dispatchKey: (event) => {
+        if (!stopping && !speculative) client.dispatchKey?.(event);
+      },
+      dispatchPointer: (event) => {
+        if (!stopping && !speculative) client.dispatchPointer?.(event);
+      },
+      setMuted: (value) => {
+        muted = value;
+        media.setMuted(stopping || speculative || value);
+      },
+      unlockAudio: () => media.unlock(),
+      dispose,
+    };
+  } catch (error) {
+    controller.abort();
+    cleanup();
+    media.dispose();
+    release();
+    throw error;
+  }
+}
+
+export interface BrowserState {
+  kind: "browser-state";
+  gamepads: GamepadState[];
+  fullscreen: FullscreenStatus;
+}

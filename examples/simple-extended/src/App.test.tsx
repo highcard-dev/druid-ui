@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import {
   cleanup,
   fireEvent,
@@ -22,7 +23,7 @@ beforeEach(() => {
         return Response.json({ message: "Fetched through the host" });
       if (url.endsWith("/data/missing.json"))
         return new Response("Not found", { status: 404 });
-      return new Response(source);
+      return new Response(await componentFixture(source));
     }),
   );
   vi.mocked(loadWasmClient).mockImplementation(emulateBehavior(createBehavior));
