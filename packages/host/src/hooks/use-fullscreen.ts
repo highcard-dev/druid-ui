@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState, type RefObject } from "react";
-import { createFullscreen } from "./bridge/capabilities/fullscreen";
+import { createFullscreen } from "../bridge/capabilities/fullscreen";
 
 /** Bind buttons directly to request/exit so browser user activation is retained. */
 export function useFullscreen(target: RefObject<HTMLElement | null>) {

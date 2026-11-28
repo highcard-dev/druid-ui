@@ -4,6 +4,8 @@ export interface BuildOptions {
   language?: "typescript" | "rust" | "c" | "zig";
   document?: string;
   outDir?: string;
+  /** Stage outside a served directory, on the same filesystem as outDir for atomic publication. */
+  stagingDir?: string;
   name?: string;
   witFiles?: string[];
   worldName?: string;

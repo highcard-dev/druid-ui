@@ -54,9 +54,9 @@ export function OpenUIHost<L extends Library<any>>({
     });
     return () => controller.abort();
   }, [wasmUrl, reloadKey]);
-  if (error) return <p role="alert">Could not load UI: {error}</p>;
+  if (error) return <p data-druid-error>Could not load UI: {error}</p>;
   if (!loaded || loaded.url !== wasmUrl || loaded.reloadKey !== reloadKey)
-    return <p role="status">Loading OpenUI and WASM…</p>;
+    return <p data-druid-status>Loading OpenUI and WASM…</p>;
   return (
     <WasmRoot
       key={JSON.stringify([wasmUrl, reloadKey])}

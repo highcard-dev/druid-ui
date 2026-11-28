@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DruidUIHost } from "./druid-ui-host";
-import { BrowserCanvasApp } from "./canvas-app";
+import { BrowserCanvasApp } from "./components/canvas-app";
 import { RuntimeEnvironmentContext, fetchCanvas } from "./runtime-environment";
 import { loadCanvasClient, prepareWasm } from "./wasm";
 import { componentFixture } from "../../../tests/component";
@@ -122,10 +122,12 @@ it("mounts and measures a document-free canvas before init, without an OpenUI re
       pixelRatio: 2,
     }),
   );
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(document.querySelector("[data-druid-status]")).toBeNull();
   expect(document.querySelectorAll("canvas")).toHaveLength(1);
   expect(prepareWasm).toHaveBeenCalledTimes(1);
-  const region = screen.getByRole("group", { name: "Game" });
+  const region = document.querySelector<HTMLElement>(
+    "[data-druid-keyboard=canvas]",
+  )!;
   region.focus();
   const space = new KeyboardEvent("keydown", {
     code: "Space",
@@ -204,14 +206,14 @@ it("defers zero-size init and coalesces resize/DPR changes without overlapping c
 it("restarts a failed canvas session when its runtime configuration changes", async () => {
   vi.mocked(loadCanvasClient).mockRejectedValueOnce(new Error("init failed"));
   const { rerender } = render(<DruidUIHost wasmUrl="/game.wasm" />);
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "init failed",
-  );
+  expect(
+    await screen.findByText("Could not load canvas: init failed"),
+  ).toBeInTheDocument();
   rerender(
     <DruidUIHost wasmUrl="/game.wasm" canvasRuntime={{ storageId: "retry" }} />,
   );
   await waitFor(() => expect(loadCanvasClient).toHaveBeenCalledTimes(2));
-  expect(screen.queryByRole("alert")).toBeNull();
+  expect(document.querySelector("[data-druid-error]")).toBeNull();
   expect(document.querySelectorAll("canvas")).toHaveLength(1);
 });
 
@@ -248,7 +250,7 @@ it("resolves independent children against the parent artifact and isolates failu
       <BrowserCanvasApp id="bad" wasmUrl="./broken.wasm" />
     </RuntimeEnvironmentContext.Provider>,
   );
-  await screen.findByRole("alert");
+  await screen.findByText("Could not load UI: bad child");
   await waitFor(() => expect(loadCanvasClient).toHaveBeenCalledTimes(1));
   expect(vi.mocked(prepareWasm).mock.calls.map((args) => args[0])).toEqual([
     "https://assets.test/releases/game.wasm",
@@ -280,9 +282,9 @@ it("requires canvas children and uses the explicit child fetch override", async 
       <BrowserCanvasApp id="bad" wasmUrl="/ui.wasm" />
     </RuntimeEnvironmentContext.Provider>,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "CanvasApp requires a canvas guest",
-  );
+  expect(
+    await screen.findByText("CanvasApp requires a canvas guest", { exact: false }),
+  ).toBeInTheDocument();
   expect(vi.mocked(prepareWasm).mock.calls[0]![2]).toBe(fetcher);
   expect(loadCanvasClient).not.toHaveBeenCalled();
 });
@@ -337,9 +339,9 @@ it("rejects an embedded document in canvas mode before creating a guest", async 
     files: [],
   });
   render(<DruidUIHost wasmUrl="/invalid.wasm" />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Canvas guests must not contain an OpenUI document",
-  );
+  expect(
+    await screen.findByText("Canvas guests must not contain an OpenUI document", { exact: false }),
+  ).toBeInTheDocument();
   expect(loadCanvasClient).not.toHaveBeenCalled();
   expect(document.querySelector("canvas")).toBeNull();
 });
@@ -351,17 +353,17 @@ it("requires a document and library only for OpenUI artifacts", async () => {
     files: [],
   });
   const { rerender } = render(<DruidUIHost wasmUrl="/bare.wasm" />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Missing embedded OpenUI document",
-  );
+  expect(
+    await screen.findByText("Missing embedded OpenUI document", { exact: false }),
+  ).toBeInTheDocument();
   vi.mocked(prepareWasm).mockResolvedValueOnce({
     bytes: await componentFixture('root = Text("valid")'),
     mode: "openui",
     files: [],
   });
   rerender(<DruidUIHost wasmUrl="/document.wasm" />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "An OpenUI library is required",
-  );
+  expect(
+    await screen.findByText("An OpenUI library is required", { exact: false }),
+  ).toBeInTheDocument();
   expect(loadCanvasClient).not.toHaveBeenCalled();
 });

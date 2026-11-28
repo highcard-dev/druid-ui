@@ -1,5 +1,6 @@
+import { defineComponent } from "@openuidev/react-lang";
+import { z } from "zod";
 import {
-  createContext,
   useContext,
   useEffect,
   useRef,
@@ -7,34 +8,36 @@ import {
   type CSSProperties,
 } from "react";
 import type { PointerEvent as Input } from "@druid-ui/client/types";
-import { interactive } from "./input-target";
+import { interactive } from "../browser/input-target";
 
-import { ScrollContext } from "./scroll";
+import { ScrollContext } from "../browser/scroll";
+import { PointerContext, pointerEvents } from "../browser/pointer";
 
-export const PointerContext = createContext<((event: Input) => void) | null>(
-  null,
-);
-export const pointerEvents = [
-  "down",
-  "up",
-  "move",
-  "enter",
-  "leave",
-  "click",
-  "double-click",
-  "wheel",
-  "cancel",
-  "blur",
-] as const;
+export const Pointer = defineComponent({
+  name: "Pointer",
+  description:
+    "A region-scoped pointer listener. Events are typed mouse/pen/touch input to the guest's pointer.handle-event, with region-relative CSS coordinates. Moves coalesce once per pointer/frame; down/up and wheel are immediate. Captures drags, ignores native controls and stays inert without a pointer-enabled guest. Cancel/blur release held state regardless of selected events.",
+  props: z.object({
+    id: z.string(),
+    events: z.array(z.enum(pointerEvents)),
+    children: z.array(z.unknown()),
+    label: z.string().optional(),
+    preventContextMenu: z.boolean().optional(),
+    coordinateReference: z.string().optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <BrowserPointer {...props}>{renderNode(props.children)}</BrowserPointer>
+  ),
+});
 
 /** Opt-in, instance-local pointer scope; never watches the rest of the page. */
 export function BrowserPointer({
   id,
   events,
-  label = "Pointer controls",
   coordinateReference,
   preventContextMenu = false,
   children,
+  label,
   style,
   focusable = true,
 }: {
@@ -265,9 +268,9 @@ export function BrowserPointer({
   return (
     <div
       ref={region}
-      data-druid-pointer={id}
-      role="group"
+      role={label ? "group" : undefined}
       aria-label={label}
+      data-druid-pointer={id}
       tabIndex={active && focusable ? 0 : undefined}
       style={{ ...style, ...(active ? { touchAction: "none" } : {}) }}
     >

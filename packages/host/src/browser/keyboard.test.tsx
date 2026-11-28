@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { BrowserKeyboard, KeyboardContext } from "./keyboard";
-import { BrowserPointer, PointerContext } from "./pointer";
+import { BrowserKeyboard } from "../components/keyboard";
+import { KeyboardContext } from "./keyboard";
+import { BrowserPointer } from "../components/pointer";
+import { PointerContext } from "./pointer";
 
 afterEach(cleanup);
 
@@ -13,20 +15,20 @@ it("delivers game keys from the focused nested pointer scope", () => {
         <BrowserKeyboard
           id="gunter3"
           codes={["KeyW", "KeyD", "KeyT"]}
-          label="Game keys"
         >
           <BrowserPointer
             id="gunter3"
             events={["down", "click"]}
-            label="Game pointer"
           >
-            <canvas aria-label="Game scene" />
+            <canvas />
           </BrowserPointer>
         </BrowserKeyboard>
       </PointerContext.Provider>
     </KeyboardContext.Provider>,
   );
-  const pointer = screen.getByRole("group", { name: "Game pointer" });
+  const pointer = document.querySelector<HTMLElement>(
+    "[data-druid-pointer=gunter3]",
+  )!;
   pointer.focus();
   expect(document.activeElement).toBe(pointer);
   for (const code of ["KeyW", "KeyD", "KeyT"]) {
@@ -56,9 +58,9 @@ function setup() {
   const view = render(
     <KeyboardContext.Provider value={dispatch}>
       <BrowserKeyboard id="game" codes={["Space", "KeyM"]}>
-        <canvas aria-label="scene" />
+        <canvas />
         <span tabIndex={0}>Focus pad</span>
-        <input aria-label="Text" />
+        <input />
         <button>Play</button>
         <a href="#">Link</a>
         <div tabIndex={0} contentEditable suppressContentEditableWarning>
@@ -68,7 +70,9 @@ function setup() {
       <button>Outside</button>
     </KeyboardContext.Provider>,
   );
-  const region = screen.getByRole("group");
+  const region = view.container.querySelector<HTMLElement>(
+    "[data-druid-keyboard=game]",
+  )!;
   region.focus();
   return { dispatch, region, ...view };
 }
@@ -119,7 +123,7 @@ it("does not consume unbound keys, composing input or modified browser shortcuts
 it("leaves typing, links and native controls alone, including clicks and Space", () => {
   const { dispatch, region } = setup();
   for (const element of [
-    screen.getByLabelText("Text"),
+    screen.getByRole("textbox"),
     screen.getByText("Play"),
     screen.getByText("Link"),
     screen.getByText("Editable"),
@@ -131,7 +135,7 @@ it("leaves typing, links and native controls alone, including clicks and Space",
     expect(fireEvent.keyDown(element, { key: " ", code: "Space" })).toBe(true);
     expect(dispatch).not.toHaveBeenCalled();
   }
-  fireEvent.pointerDown(screen.getByLabelText("scene"));
+  fireEvent.pointerDown(region.querySelector("canvas")!);
   expect(document.activeElement).toBe(region);
 });
 
@@ -139,7 +143,7 @@ it("reports leaving the region or browser window, not moving within the region",
   const { dispatch, region, unmount } = setup();
   screen.getByText("Focus pad").focus();
   expect(dispatch).not.toHaveBeenCalled();
-  screen.getByLabelText("Text").focus();
+  screen.getByRole("textbox").focus();
   expect(dispatch).toHaveBeenLastCalledWith(
     expect.objectContaining({ kind: "blur" }),
   );
@@ -171,9 +175,9 @@ it("does not capture global keystrokes or route a nested region to its parent", 
     inner = vi.fn();
   render(
     <KeyboardContext.Provider value={outer}>
-      <BrowserKeyboard id="outer" codes={["Space"]} label="Outer">
+      <BrowserKeyboard id="outer" codes={["Space"]}>
         <KeyboardContext.Provider value={inner}>
-          <BrowserKeyboard id="inner" codes={["Space"]} label="Inner">
+          <BrowserKeyboard id="inner" codes={["Space"]}>
             Scene
           </BrowserKeyboard>
         </KeyboardContext.Provider>
@@ -185,7 +189,7 @@ it("does not capture global keystrokes or route a nested region to its parent", 
   expect(inner).not.toHaveBeenCalled();
   fireEvent.pointerDown(screen.getByText("Scene"));
   expect(document.activeElement).toBe(
-    screen.getByRole("group", { name: "Inner" }),
+    document.querySelector("[data-druid-keyboard=inner]"),
   );
   fireEvent.keyDown(screen.getByText("Scene"), { code: "Space" });
   expect(inner).toHaveBeenCalledOnce();
@@ -198,7 +202,7 @@ it("is inert without a guest keyboard export, including isolated layout previews
       Preview
     </BrowserKeyboard>,
   );
-  const region = screen.getByRole("group");
+  const region = screen.getByText("Preview");
   expect(region).not.toHaveAttribute("tabindex");
   expect(fireEvent.keyDown(region, { code: "Space" })).toBe(true);
 });

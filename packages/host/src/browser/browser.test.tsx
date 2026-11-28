@@ -2,11 +2,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createBrowserInterop } from "../bridge/browser/index";
 import { Resources } from "../bridge/browser/resources";
-import {
-  BrowserCanvas,
-  BrowserSurfacesContext,
-  BrowserVideo,
-} from "./surfaces";
+import { BrowserCanvas } from "../components/canvas";
+import { BrowserSurfacesContext } from "./surfaces";
+import { BrowserVideo } from "../components/video";
 
 afterEach(() => {
   cleanup();
@@ -288,7 +286,7 @@ it("keeps surface IDs instance-local and mounts a surface created during guest i
       <BrowserCanvas id="view" label="Plot" />
     </BrowserSurfacesContext.Provider>,
   );
-  expect(screen.getByLabelText("Plot", { selector: "canvas" })).toBe(element);
+  expect(document.querySelector("canvas")).toBe(element);
   expect(element.width).toBe(10);
   unmount();
   controller.abort();

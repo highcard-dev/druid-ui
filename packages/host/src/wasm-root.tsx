@@ -307,8 +307,8 @@ function WasmProvider({
     runtime?.limits?.maxSaveValueBytes,
     runtime?.limits?.maxResources,
   ]);
-  if (error) return <p role="alert">Could not load UI: {error}</p>;
-  if (!ready) return <p role="status">Loading OpenUI and WASM…</p>;
+  if (error) return <p data-druid-error>Could not load UI: {error}</p>;
+  if (!ready) return <p data-druid-status>Loading OpenUI and WASM…</p>;
   return (
     <RuntimeEnvironmentContext.Provider
       value={{

@@ -50,23 +50,6 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await installCanvasTrace(page);
-  await page.addInitScript(() => {
-    window.__audioContexts = [];
-    window.__masterGains = [];
-    const Original = AudioContext;
-    window.AudioContext = class extends Original {
-      constructor(...args) {
-        super(...args);
-        window.__audioContexts.push(this);
-      }
-    };
-    const connect = AudioNode.prototype.connect;
-    AudioNode.prototype.connect = function (...args) {
-      if (this instanceof GainNode && args[0] instanceof AudioDestinationNode)
-        window.__masterGains.push(this);
-      return connect.apply(this, args);
-    };
-  });
   await page.route("**/__bridge-fixture.js", (route) =>
     route.fulfill({
       contentType: "text/javascript",
@@ -77,22 +60,7 @@ try {
   const screenshot = async (name) => {
     if (!screenshots) return;
     await mkdir(`examples/${name}/docs`, { recursive: true });
-    if (name === "tiktok") {
-      const previous = page.viewportSize();
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.waitForFunction(() => {
-        const canvas = document.querySelector(
-            "[data-activity=active] [data-druid-canvas-root] canvas",
-          ),
-          bounds = canvas.getBoundingClientRect();
-        return (
-          bounds.width === innerWidth &&
-          canvas.width === Math.round(innerWidth * devicePixelRatio)
-        );
-      });
-      await page.screenshot({ path: "examples/tiktok/docs/mobile.jpg" });
-      await page.setViewportSize(previous);
-    } else await page.screenshot({ path: `examples/${name}/docs/preview.png` });
+    await page.screenshot({ path: `examples/${name}/docs/preview.png` });
   };
   await page.goto(url("persistence"));
   await drawn(page, "LOCAL / LIGHTS OUT");
@@ -250,223 +218,21 @@ try {
     "PASS browser clocks/random: wall and monotonic clocks, timer control, native input and explicit deterministic replay",
   );
 
-  await page.goto(url("tiktok"));
-  await drawn(page, "BREAKOUT");
-  assert.equal(
-    await page
-      .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-      .count(),
-    1,
+  // The host must remain responsive even when a guest blocks during init.
+  await page.route("**/client/game.wasm", async (route) =>
+    route.fulfill({
+      contentType: "application/wasm",
+      body: await readFile(hanging.file),
+    }),
   );
-  await page
-    .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-    .click();
-  await page.keyboard.press("m");
-  await drawn(page, "SOUND ON");
-  assert(
-    await page.evaluate(
-      () =>
-        window.__masterGains.length > 0 &&
-        window.__masterGains.every((gain) => gain.gain.value === 0),
-    ),
+  await page.goto(url("fullscreen"));
+  await page.locator("[data-druid-error]").waitFor({ timeout: 10000 });
+  assert.match(
+    await page.locator("[data-druid-error]").innerText(),
+    /stopped responding/,
   );
-  await page.getByRole("button", { name: "Enable sound" }).click();
-  await until(
-    () =>
-      page.evaluate(() =>
-        window.__masterGains.some((gain) => gain.gain.value === 1),
-      ),
-    "trusted audio unlock and master mute release",
-  );
-  await page
-    .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-    .click();
-  await page.keyboard.press("p");
-  await drawn(page, "PAUSED");
-  await page.getByRole("button", { name: "Next game" }).click();
-  await drawn(page, "WAVE");
-  await until(
-    () =>
-      page.evaluate(() =>
-        window.__audioContexts.every((context) => context.state === "closed"),
-      ),
-    "inactive guest audio disposal",
-  );
-  await page.getByRole("button", { name: "Previous game" }).click();
-  await drawn(page, "PAUSED");
-  assert.equal(
-    await page
-      .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-      .count(),
-    1,
-  );
-  await page.getByRole("button", { name: "Reload game" }).click();
-  await drawn(page, "PAUSED");
-  await screenshot("tiktok");
-  await page
-    .getByRole("group", { name: "Game navigation knob", exact: true })
-    .focus();
-  await page.keyboard.press("End");
-  await page.locator("[data-druid-canvas-app=arena][data-activity=active]").waitFor();
-  await drawn(page, "ORBIT / ARENA");
-  await page.goto(url("tiktok") + "?broken");
-  await drawn(page, "BREAKOUT");
-  await page.getByRole("button", { name: "Next game" }).click();
-  await page.getByRole("alert").waitFor();
-  await page.getByRole("button", { name: "Next game" }).click();
-  await page.locator("[data-druid-canvas-app=arena][data-activity=active]").waitFor();
-  await drawn(page, "ORBIT / ARENA");
-  assert.equal(
-    await page
-      .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-      .count(),
-    1,
-  );
-  console.log(
-    "PASS browser feed: independent guests, checkpoint restoration, reload, accessible knob, local failure and skip",
-  );
-
-  await page.goto(url("tiktok"));
-  await drawn(page, "BREAKOUT");
-  const canvas = await page
-    .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-    .boundingBox();
-  const touch = await context.newCDPSession(page);
-  const gesture = async (x, from, to) => {
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x, y: from }],
-    });
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x, y: to }],
-    });
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-  };
-  await gesture(
-    canvas.x + canvas.width / 2,
-    canvas.y + canvas.height * 0.7,
-    canvas.y + canvas.height * 0.3,
-  );
-  assert.equal(
-    await page.getByRole("button", { name: "Previous game" }).isDisabled(),
-    true,
-  );
-  const rail = await page
-    .getByRole("group", { name: "Game navigation knob", exact: true })
-    .boundingBox();
-  await gesture(
-    rail.x + rail.width / 2,
-    rail.y + rail.height / 2,
-    rail.y + rail.height / 2 - 100,
-  );
-  await drawn(page, "WAVE");
-  assert.equal(
-    await page
-      .getByRole("group", { name: "Game navigation knob", exact: true })
-      .evaluate((e) => e.style.transform),
-    "",
-  );
-  assert.equal(await page.getByRole("slider").count(), 0);
-  await touch.detach();
-  await page
-    .getByRole("group", { name: "Game navigation knob", exact: true })
-    .hover();
-  await page.mouse.wheel(0, 600);
-  await page.locator("[data-druid-canvas-app=arena][data-activity=active]").waitFor();
-  await drawn(page, "ORBIT / ARENA");
-  await page.evaluate(() => {
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      value: true,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await until(
-    async () =>
-      (await page
-        .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-        .count()) === 0,
-    "hidden guest unmount",
-  );
-  await until(
-    () =>
-      page
-        .workers()
-        .every((worker) => !worker.url().includes("execution.worker")),
-    "hidden guest worker disposal",
-  );
-  await page.evaluate(() => {
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      value: false,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await page.locator("[data-druid-canvas-app=arena][data-activity=active]").waitFor();
-  await drawn(page, "ORBIT / ARENA");
-  console.log(
-    "PASS browser feed input/lifetime: game swipe ownership, card-attached knob, wheel navigation, visibility teardown and restoration",
-  );
-
-  const hangBytes = await readFile(hanging.file);
-  for (const size of [
-    { width: 320, height: 568 },
-    { width: 390, height: 844 },
-    { width: 844, height: 390 },
-  ]) {
-    await page.setViewportSize(size);
-    await page
-      .getByRole("group", { name: "Game navigation knob", exact: true })
-      .focus();
-    await page.keyboard.press("Home");
-    for (const title of ["BREAKOUT", "WAVE", "ORBIT / ARENA"]) {
-      await drawn(page, title);
-      await until(async () => {
-        if (
-          (await page
-            .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-            .count()) !== 1
-        )
-          return false;
-        const box = await page
-          .locator("[data-activity=active] [data-druid-canvas-root] canvas")
-          .boundingBox();
-        return (
-          Math.abs(box.x) < 1 &&
-          Math.abs(box.y) < 1 &&
-          Math.abs(box.width - size.width) < 1 &&
-          Math.abs(box.height - size.height) < 1
-        );
-      }, `edge-to-edge ${title} at ${size.width}x${size.height}`);
-      if (title !== "ORBIT / ARENA")
-        await page.getByRole("button", { name: "Next game" }).click();
-    }
-  }
-  await page.setViewportSize({ width: 1280, height: 900 });
-  console.log(
-    "PASS browser mobile: all three real WASM guests fill portrait and landscape viewports",
-  );
-
-  await page.route("**/client/invaders.wasm", (route) =>
-    route.fulfill({ contentType: "application/wasm", body: hangBytes }),
-  );
-  await page.goto(url("tiktok"));
-  await drawn(page, "BREAKOUT");
-  const started = Date.now();
-  await page.getByRole("button", { name: "Next game" }).click();
-  await page.getByRole("alert").waitFor({ timeout: 8000 });
-  assert.match(await page.getByRole("alert").innerText(), /stopped responding/);
-  assert(Date.now() - started < 8000, "Watchdog terminates a blocked init");
-  await page.getByRole("button", { name: "Next game" }).click();
-  await page.locator("[data-druid-canvas-app=arena][data-activity=active]").waitFor();
-  await drawn(page, "ORBIT / ARENA");
-  console.log(
-    "PASS browser isolation: a real infinite-loop WASM init is terminated while feed controls stay responsive",
-  );
+  await page.unroute("**/client/game.wasm");
+  console.log("PASS browser watchdog: terminated blocked WASM initialization");
 
   const denied = await context.newPage();
   await installCanvasTrace(denied);
@@ -483,9 +249,9 @@ try {
   await denied.goto(url("fullscreen"));
   await drawn(denied, "DISPLAY / FULLSCREEN");
   await denied.getByRole("button", { name: "Fullscreen", exact: true }).click();
-  await denied.getByRole("alert").waitFor();
+  await denied.locator("[data-druid-error]").waitFor();
   assert.match(
-    await denied.getByRole("alert").innerText(),
+    await denied.locator("[data-druid-error]").innerText(),
     /permission denied/,
   );
   await denied.close();

@@ -29,8 +29,7 @@ Serve the output over HTTP(S); do not open index.html through file://. Vite uses
 The arena fills the allocated canvas in portrait and landscape. HUD text and
 pause/restart touch targets keep their CSS-pixel sizes; the play area adapts
 without changing saved simulation coordinates. Drag inside the play area on a
-touchscreen to move and fire automatically. The feed's floating knob retains its
-own gestures outside those game controls.
+touchscreen to move and fire automatically.
 
 Focus the canvas. Left stick moves, right stick aims and fires; A also fires. Keyboard: WASD/arrows move, mouse aims, Space fires, P pauses, R restarts. Touch-drag moves and fires upward.
 

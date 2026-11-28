@@ -29,6 +29,7 @@ it("builds Rust guests, watches Rust/Cargo inputs, and ignores compiler outputs"
     entry: "guest/Cargo.toml",
     language: "rust",
     name: "index",
+    stagingDir: ".cache/guests",
   });
   const host = server();
   vi.mocked(buildWasm).mockResolvedValue({
@@ -40,6 +41,7 @@ it("builds Rust guests, watches Rust/Cargo inputs, and ignores compiler outputs"
   expect(buildWasm).toHaveBeenCalledWith(
     expect.objectContaining({
       entry: "/app/guest/Cargo.toml",
+      stagingDir: "/app/.cache/guests",
       language: "rust",
     }),
   );

@@ -8,13 +8,13 @@ import type { OpenUIHostProps } from "./openui-host";
 import { WasmRoot } from "./wasm-root";
 import { prepareWasm, type PreparedWasm } from "./wasm";
 import { CanvasSession, type CanvasPresentation } from "./canvas-host";
-import { usePageVisible } from "./browser/page-visible";
+import { usePageVisible } from "./hooks/use-page-visible";
 import { RuntimeEnvironmentContext } from "./runtime-environment";
 import type { CanvasStatus } from "./bridge/session";
 
 export type DruidUIHostProps<L extends Library<any> = Library<any>> = Omit<
   OpenUIHostProps<L>,
-  "library"
+  "library" | "prepared"
 > & {
   library?: L;
   canvas?: CanvasPresentation;
@@ -35,7 +35,6 @@ export function DruidUIHost<L extends Library<any>>({
   canvas,
   canvasRuntime = {},
   onCanvasStatusChange,
-  prepared: cached,
   library,
   transformDocument,
   children,
@@ -74,15 +73,16 @@ export function DruidUIHost<L extends Library<any>>({
     setError(undefined);
     status.current?.("loading");
     void (async () => {
-      const prepared =
-        cached ??
-        (await (preparationCache?.load(wasmUrl, controller.signal) ??
-          prepareWasm(
-            wasmUrl,
-            controller.signal,
-            latest.current.fetchResource,
-            canvasRuntime.limits?.maxArtifactBytes,
-          )));
+      const prepared = await (preparationCache?.load(
+        wasmUrl,
+        controller.signal,
+      ) ??
+        prepareWasm(
+          wasmUrl,
+          controller.signal,
+          latest.current.fetchResource,
+          canvasRuntime.limits?.maxArtifactBytes,
+        ));
       if (canvasOnly && prepared.mode !== "canvas")
         throw new Error("CanvasApp requires a canvas guest");
       let document: string | undefined;
@@ -108,12 +108,11 @@ export function DruidUIHost<L extends Library<any>>({
     canvasOnly,
     inherited?.signal,
     preparationCache,
-    cached,
     canvasRuntime.limits?.maxArtifactBytes,
   ]);
-  if (error) return <p role="alert">Could not load UI: {error}</p>;
+  if (error) return <p data-druid-error>Could not load UI: {error}</p>;
   if (!loaded || loaded.url !== wasmUrl || loaded.key !== reloadKey)
-    return parentHandlesLoading ? null : <p role="status">Loading UI…</p>;
+    return parentHandlesLoading ? null : <p data-druid-status>Loading UI…</p>;
   const environment = {
     sourceUrl: wasmUrl,
     signal: inherited?.signal,
@@ -126,7 +125,7 @@ export function DruidUIHost<L extends Library<any>>({
   if (loaded.prepared.mode === "canvas") {
     if (!active)
       return parentHandlesLoading ? null : (
-        <div role="status" style={{ width: "100%", height: "100%" }}>
+        <div data-druid-status style={{ width: "100%", height: "100%" }}>
           Canvas inactive
         </div>
       );
@@ -147,7 +146,9 @@ export function DruidUIHost<L extends Library<any>>({
     );
   }
   if (!library)
-    return <p role="alert">An OpenUI library is required for this artifact</p>;
+    return (
+      <p data-druid-error>An OpenUI library is required for this artifact</p>
+    );
   return (
     <WasmRoot
       {...props}

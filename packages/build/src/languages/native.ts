@@ -150,7 +150,7 @@ export async function linkNative(
     dependencies: await projectSources(dirname(context.entry), {
       entry: context.entry,
       language,
-      outDir: dirname(context.stagingDir),
+      outDir: context.outDir,
     }),
   };
 }

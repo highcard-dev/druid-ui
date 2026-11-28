@@ -1,5 +1,6 @@
+import { defineComponent } from "@openuidev/react-lang";
+import { z } from "zod";
 import {
-  createContext,
   useContext,
   useEffect,
   useRef,
@@ -8,11 +9,25 @@ import {
   type CSSProperties,
 } from "react";
 import type { KeyEvent } from "@druid-ui/client/types";
-import { interactive } from "./input-target";
+import { interactive } from "../browser/input-target";
+import { KeyboardContext } from "../browser/keyboard";
 
-export const KeyboardContext = createContext<
-  ((event: KeyEvent) => void) | null
->(null);
+export const Keyboard = defineComponent({
+  name: "Keyboard",
+  description:
+    "A focus-scoped keyboard region. Send only the listed physical codes to the guest's exported keyboard.handle-event. Native controls and typing remain unaffected. Inert without a running keyboard-enabled guest.",
+  props: z.object({
+    id: z.string(),
+    codes: z.array(z.string()),
+    children: z.array(z.unknown()),
+    label: z.string().optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <BrowserKeyboard {...props}>
+      {renderNode(props.children)}
+    </BrowserKeyboard>
+  ),
+});
 
 const blurEvent = (region: string, timestamp: number): KeyEvent => ({
   region,
@@ -31,8 +46,8 @@ const blurEvent = (region: string, timestamp: number): KeyEvent => ({
 export function BrowserKeyboard({
   id,
   codes,
-  label = "Keyboard controls",
   children,
+  label,
   style,
 }: {
   id: string;
@@ -88,9 +103,9 @@ export function BrowserKeyboard({
   return (
     <div
       ref={region}
-      data-druid-keyboard={id}
-      role="group"
+      role={label ? "group" : undefined}
       aria-label={label}
+      data-druid-keyboard={id}
       tabIndex={dispatch ? 0 : undefined}
       onKeyDown={(event) => key("down", event)}
       onKeyUp={(event) => key("up", event)}

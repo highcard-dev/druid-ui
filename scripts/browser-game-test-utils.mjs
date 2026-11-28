@@ -67,7 +67,7 @@ export async function until(test, description, timeout = 30000) {
 }
 export async function drawn(page, value) {
   await until(async () => {
-    const errors = await page.getByRole("alert").allTextContents();
+    const errors = await page.locator("[data-druid-error]").allTextContents();
     assert.deepEqual(
       errors,
       [],

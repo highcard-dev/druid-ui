@@ -2,7 +2,7 @@
 import { testDirectory } from "../test/directory";
 import { readOpenUiDocument } from "@druid-ui/client/format";
 import { expect, it } from "vitest";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { generate, $init } from "@bytecodealliance/jco-transpile/component";
 import { buildWasm, genTypes } from "./index";
@@ -22,12 +22,16 @@ it("builds the additive game world without trapping explicitly requested WASI im
     export const {canvasClient,keyboard,pointer,gameSession}=app;
   `,
   );
-  const result = await buildWasm({
+  const options = {
     entry,
-    outDir,
+    outDir: join(outDir, "public"),
+    stagingDir: join(outDir, "scratch"),
     worldName: "druid-game",
     name: "game",
-  });
+  };
+  const result = await buildWasm(options);
+  expect(await readdir(options.outDir)).toEqual(["game.wasm"]);
+  expect(await readdir(options.stagingDir)).toEqual([]);
   const contract = await componentWit(await readFile(result.file));
   expect(contract).toContain("export druid:openui/canvas-client;");
   expect(contract).toContain("export druid:openui/game-session;");
@@ -37,9 +41,8 @@ it("builds the additive game world without trapping explicitly requested WASI im
   );
   const original = await readFile(result.file);
   await writeFile(entry, "invalid source !!!");
-  await expect(
-    buildWasm({ entry, outDir, worldName: "druid-game", name: "game" }),
-  ).rejects.toThrow();
+  await expect(buildWasm(options)).rejects.toThrow();
+  expect(await readdir(options.stagingDir)).toEqual([]);
   expect(await readFile(result.file)).toEqual(original);
 }, 120000);
 

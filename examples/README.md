@@ -7,7 +7,6 @@ the supported QuickJS guest path. React hosts remain TypeScript in both cases.
 
 | Example                                                    | Demonstrates                                                                  | Workspace                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
-| [tiktok](tiktok) | One active worker guest, swipe rail/knob, saves, mute and recovery | `druid-tiktok-example` |
 | [persistence](persistence) | Scoped IndexedDB through the draft WASI key-value store | `druid-persistence-example` |
 | [fullscreen](fullscreen) | Trusted fullscreen controls, live state and responsive rendering | `druid-fullscreen-example` |
 | [gamepad](gamepad) | Twin-stick arena with controller, keyboard/touch and checkpoints | `druid-gamepad-example` |

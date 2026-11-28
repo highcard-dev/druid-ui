@@ -15,6 +15,7 @@ export function druidUI(options: BuildOptions): Plugin {
     entry: resolve(root, options.entry),
     document: options.document ? resolve(root, options.document) : undefined,
     outDir: resolve(root, options.outDir ?? "public/client"),
+    stagingDir: options.stagingDir ? resolve(root, options.stagingDir) : undefined,
     witFiles: options.witFiles?.map((file) => resolve(root, file)),
   });
   const rebuild = (): Promise<void> => {

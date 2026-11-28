@@ -1,10 +1,29 @@
+import { defineComponent } from "@openuidev/react-lang";
+import { z } from "zod";
 import { useContext, useRef } from "react";
-import { DruidUIHost } from "./druid-ui-host";
-import { RuntimeEnvironmentContext, fetchCanvas } from "./runtime-environment";
-import { dimensions } from "./bridge/browser/resources";
+import { DruidUIHost } from "../druid-ui-host";
+import { RuntimeEnvironmentContext, fetchCanvas } from "../runtime-environment";
+import { dimensions } from "../bridge/browser/resources";
 
-import { EmbeddedCanvas, type ChildActivity } from "./embedded-canvas";
-import type { CanvasRuntimeOptions, CanvasStatus } from "./bridge/session";
+import { EmbeddedCanvas, type ChildActivity } from "../embedded-canvas";
+import type { CanvasRuntimeOptions, CanvasStatus } from "../bridge/session";
+
+export const CanvasApp = defineComponent({
+  name: "CanvasApp",
+  description:
+    "An independently hosted canvas-only WASM application. Layout width/height default to 640x360. Relative URLs resolve against the parent WASM. Each app has its own state and resources; overlays do not send commands to it.",
+  props: z.object({
+    id: z.string(),
+    wasmUrl: z.string(),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    label: z.string().optional(),
+    fill: z.boolean().optional(),
+    activity: z.enum(["inactive", "standby", "active"]).optional(),
+    statusAction: z.string().optional(),
+  }),
+  component: ({ props }) => <BrowserCanvasApp {...props} />,
+});
 
 export interface BrowserCanvasAppProps {
   id: string;
@@ -24,7 +43,6 @@ export function BrowserCanvasApp({
   fill,
   activity,
   statusAction,
-  label = `${id} canvas application`,
 }: BrowserCanvasAppProps) {
   const group = useRef({});
   const environment = useContext(RuntimeEnvironmentContext);
@@ -45,7 +63,7 @@ export function BrowserCanvasApp({
     error = String(cause);
   }
   if (!environment) return <span>Canvas app unavailable in this preview</span>;
-  if (!url) return <p role="alert">Invalid canvas app URL: {error}</p>;
+  if (!url) return <p data-druid-error>Invalid canvas app URL: {error}</p>;
   const render = (
     key: number,
     options: Partial<CanvasRuntimeOptions>,
@@ -60,7 +78,6 @@ export function BrowserCanvasApp({
       toolProvider={environment.toolProvider}
       additionalImports={environment.additionalImports}
       confirmHttpRequest={environment.confirmHttpRequest}
-      canvas={{ label }}
       parentHandlesLoading={!!activity}
       canvasRuntime={{
         ...environment.canvasRuntime,
@@ -87,7 +104,6 @@ export function BrowserCanvasApp({
     <div
       data-druid-canvas-app={id}
       data-activity={activity}
-      aria-hidden={activity && activity !== "active" ? true : undefined}
       inert={!!activity && activity !== "active"}
       style={
         fill

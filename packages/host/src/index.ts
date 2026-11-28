@@ -1,17 +1,12 @@
 export { DruidUIHost, type DruidUIHostProps } from "./druid-ui-host";
-export { useFullscreen } from "./use-fullscreen";
-export {
-  CanvasFeed,
-  type CanvasFeedProps,
-  type CanvasFeedItem,
-} from "./canvas-feed";
+export { useFullscreen } from "./hooks/use-fullscreen";
 export type {
   CanvasRuntimeOptions,
   CanvasRuntimeLimits,
   CanvasStatus,
 } from "./bridge/session";
 export type { CanvasPresentation } from "./canvas-host";
-export { BrowserCanvasApp } from "./canvas-app";
+export { BrowserCanvasApp } from "./components/canvas-app";
 export { WasmRoot, type WasmRootProps } from "./wasm-root";
 export { OpenUIHost, type OpenUIHostProps } from "./openui-host";
 export type { ResourceFetcher, AdditionalImports } from "./wasm";
@@ -25,9 +20,10 @@ export {
   type HttpRequest,
   type ConfirmHttpRequest,
 } from "./bridge/browser/http";
-export { BrowserCanvas, BrowserVideo } from "./browser/surfaces";
-export { BrowserKeyboard } from "./browser/keyboard";
-export { BrowserPointer } from "./browser/pointer";
+export { BrowserCanvas } from "./components/canvas";
+export { BrowserVideo } from "./components/video";
+export { BrowserKeyboard } from "./components/keyboard";
+export { BrowserPointer } from "./components/pointer";
 export {
   Canvas,
   CanvasApp,
@@ -38,4 +34,4 @@ export {
   Viewport,
   Overlay,
   browserComponents,
-} from "./browser/components";
+} from "./components";

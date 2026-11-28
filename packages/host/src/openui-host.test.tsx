@@ -65,7 +65,7 @@ it("renders the embedded document and accepts an updated source", async () => {
       wasmUrl="/first.wasm"
     />,
   );
-  expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  expect(screen.getByText("Loading OpenUI and WASM…")).toBeInTheDocument();
   expect(await screen.findByText("First document")).toBeInTheDocument();
   expect(fetch).toHaveBeenCalledWith("/first.wasm", {
     signal: expect.any(AbortSignal),
@@ -116,9 +116,9 @@ it("shows HTTP errors instead of rendering an error page as OpenUI", async () =>
       wasmUrl="/client.wasm"
     />,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "WASM request failed (404)",
-  );
+  expect(
+    await screen.findByText("WASM request failed (404)", { exact: false }),
+  ).toBeInTheDocument();
   expect(loadWasmClient).not.toHaveBeenCalled();
 });
 
@@ -131,7 +131,9 @@ it("surfaces WASM loading failures", async () => {
       wasmUrl="/bad.wasm"
     />,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent("Invalid WASM");
+  expect(
+    await screen.findByText("Invalid WASM", { exact: false }),
+  ).toBeInTheDocument();
 });
 
 it("ignores late responses after URLs change and aborts on unmount", async () => {
@@ -221,9 +223,9 @@ it("reports a missing embedded document before starting the guest", async () => 
       onRuntimeError={onRuntimeError}
     />,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Missing embedded OpenUI document",
-  );
+  expect(
+    await screen.findByText("Missing embedded OpenUI document", { exact: false }),
+  ).toBeInTheDocument();
   expect(onRuntimeError).toHaveBeenCalledTimes(1);
   expect(loadWasmClient).not.toHaveBeenCalled();
 });

@@ -11,7 +11,7 @@ beforeEach(() => {
   });
 });
 
-it("reuses preparation, evicts by bytes and invalidates explicit reloads", async () => {
+it("reuses preparation and evicts by bytes", async () => {
   const cache = new CanvasPreparationCache(undefined, 20);
   const signal = new AbortController().signal;
   await cache.load("a", signal);
@@ -20,9 +20,6 @@ it("reuses preparation, evicts by bytes and invalidates explicit reloads", async
   await cache.load("b", signal);
   await cache.load("a", signal);
   expect(prepareWasm).toHaveBeenCalledTimes(3);
-  cache.invalidate("a");
-  await cache.load("a", signal);
-  expect(prepareWasm).toHaveBeenCalledTimes(4);
   cache.dispose();
 });
 
@@ -45,9 +42,8 @@ it("cancels shared work only after every consumer leaves and recovers after fail
   expect(vi.mocked(prepareWasm).mock.calls[0]![1].aborted).toBe(false);
   resolve({ mode: "canvas", bytes: new Uint8Array(16), files: [] });
   await b;
-  cache.invalidate("game");
   vi.mocked(prepareWasm).mockRejectedValueOnce(new Error("bad fetch"));
-  await expect(cache.load("game", second.signal)).rejects.toThrow("bad fetch");
-  await cache.load("game", second.signal);
+  await expect(cache.load("other", second.signal)).rejects.toThrow("bad fetch");
+  await cache.load("other", second.signal);
   cache.dispose();
 });

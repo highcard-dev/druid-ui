@@ -39,7 +39,7 @@ export class CanvasPreparationCache {
       )
         .then((prepared) => {
           if (prepared.mode !== "canvas")
-            throw new Error("CanvasFeed requires a canvas guest");
+            throw new Error("CanvasApp requires a canvas guest");
           value.settled = true;
           value.bytes =
             prepared.bytes.byteLength +
@@ -57,7 +57,7 @@ export class CanvasPreparationCache {
       entry = value;
       this.entries.set(url, value);
     }
-    // Insertion order is LRU order; a feed owns its fetch policy and cache.
+    // Insertion order tracks least recently used entries.
     this.entries.delete(url);
     this.entries.set(url, entry);
     entry.users++;
@@ -103,10 +103,6 @@ export class CanvasPreparationCache {
       total -= entry.bytes;
       this.entries.delete(url);
     }
-  }
-  invalidate(url: string) {
-    this.entries.get(url)?.controller.abort();
-    this.entries.delete(url);
   }
   dispose() {
     for (const entry of this.entries.values()) entry.controller.abort();

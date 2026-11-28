@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CanvasMetrics } from "@druid-ui/client/types";
 import { observeCanvasSize } from "./browser/canvas-size";
-import { BrowserKeyboard, KeyboardContext } from "./browser/keyboard";
-import {
-  BrowserPointer,
-  PointerContext,
-  pointerEvents,
-} from "./browser/pointer";
+import { BrowserKeyboard } from "./components/keyboard";
+import { KeyboardContext } from "./browser/keyboard";
+import { BrowserPointer } from "./components/pointer";
+import { PointerContext, pointerEvents } from "./browser/pointer";
 import {
   startCanvasSession,
   type CanvasBridgeSession,
@@ -65,10 +63,6 @@ export function CanvasSession({
     latest.current.onStatusChange?.("loading");
     const element = mount.current!;
     const canvas = document.createElement("canvas");
-    canvas.setAttribute(
-      "aria-label",
-      presentation.label ?? "Canvas application",
-    );
     Object.assign(canvas.style, {
       width: "100%",
       height: "100%",
@@ -136,11 +130,6 @@ export function CanvasSession({
   useEffect(() => {
     client?.setMuted(runtime.muted ?? false);
   }, [client, runtime.muted]);
-  useEffect(() => {
-    mount.current
-      ?.querySelector("canvas")
-      ?.setAttribute("aria-label", presentation.label ?? "Canvas application");
-  }, [presentation.label, prepared]);
   const fill = { width: "100%", height: "100%" };
   return (
     <div
@@ -148,9 +137,9 @@ export function CanvasSession({
       className={presentation.className}
       style={{ ...fill, position: "relative", ...presentation.style }}
     >
-      {error && <p role="alert">Could not load canvas: {error}</p>}
+      {error && <p data-druid-error>Could not load canvas: {error}</p>}
       {!error && !client && !parentHandlesLoading && (
-        <span role="status" style={{ position: "absolute" }}>
+        <span data-druid-status style={{ position: "absolute" }}>
           Loading canvas…
         </span>
       )}
@@ -158,7 +147,6 @@ export function CanvasSession({
         <PointerContext.Provider value={client?.dispatchPointer ?? null}>
           <BrowserKeyboard
             id="canvas"
-            label={presentation.label ?? "Canvas application"}
             style={error ? { display: "none" } : fill}
           >
             <BrowserPointer

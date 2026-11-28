@@ -32,7 +32,9 @@ export async function buildWasm(options: BuildOptions): Promise<BuildResult> {
   if (!/^[a-zA-Z0-9_-]+$/.test(name))
     throw new Error("Artifact name must be a filename without a path");
   await mkdir(outDir, { recursive: true });
-  const staging = await mkdtemp(join(outDir, ".build-"));
+  const stagingRoot = options.stagingDir ? resolve(options.stagingDir) : outDir;
+  if (stagingRoot !== outDir) await mkdir(stagingRoot, { recursive: true });
+  const staging = await mkdtemp(join(stagingRoot, ".build-"));
   try {
     const builder = builders[options.language ?? "typescript"];
     if (!builder)
@@ -43,6 +45,7 @@ export async function buildWasm(options: BuildOptions): Promise<BuildResult> {
         builder.build({
           entry,
           stagingDir: staging,
+          outDir,
           name,
           witDir,
           worldName: options.worldName ?? "openui-client",

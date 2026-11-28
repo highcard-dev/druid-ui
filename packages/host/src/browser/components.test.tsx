@@ -12,7 +12,7 @@ import {
   Pointer,
   Viewport,
   Overlay,
-} from "./components";
+} from "../components";
 import { PointerContext } from "./pointer";
 import { KeyboardContext } from "./keyboard";
 import { BrowserSurfacesContext } from "./surfaces";
@@ -98,6 +98,16 @@ it("composes accessible in-viewport controls without replacing or covering the s
   );
 });
 
+it("fits an end-aligned overlay to its controls while ordinary overlays span the viewport", () => {
+  const source =
+    'root = Viewport(Video("surface"), [Overlay("bottom", [Video("wide")]), Overlay("bottom", [Video("compact")], true, "end")])';
+  const view = render(<Renderer library={library} response={source} />);
+  const [wide, compact] = view.container.querySelectorAll("[data-druid-overlay]");
+  expect(wide.firstElementChild).toHaveStyle({ width: "100%" });
+  expect(compact).toHaveStyle({ alignItems: "flex-end", pointerEvents: "none" });
+  expect(compact.firstElementChild).toHaveStyle({ width: "fit-content", pointerEvents: "auto" });
+});
+
 it("registers typed pointer listeners through a real OpenUI document", () => {
   vi.stubGlobal("PointerEvent", class extends MouseEvent {});
   const dispatch = vi.fn();
@@ -134,7 +144,9 @@ it("renders real documents inertly without WASM or browser network requests", ()
     screen.getByText("Video unavailable in this preview"),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("group", { name: "Game controls" }),
+    globalThis.document.querySelector<HTMLElement>(
+      "[data-druid-keyboard=game]",
+    )!,
   ).not.toHaveAttribute("tabindex");
   expect(globalThis.document.querySelector("video")).toBeNull();
 });
@@ -152,13 +164,15 @@ it("mounts shared surfaces and delivers typed keyboard events in a running host"
       </KeyboardContext.Provider>
     </BrowserSurfacesContext.Provider>,
   );
-  const canvas = screen.getByLabelText("Game scene", { selector: "canvas" });
+  const canvas = globalThis.document.querySelector("canvas");
   expect(canvas).toHaveAttribute("width", "320");
   expect(canvas).toHaveAttribute("height", "180");
   expect(
-    screen.getByLabelText("Clip", { selector: "video" }),
+    globalThis.document.querySelector("video"),
   ).not.toHaveAttribute("src");
-  const region = screen.getByRole("group", { name: "Game controls" });
+  const region = globalThis.document.querySelector<HTMLElement>(
+    "[data-druid-keyboard=game]",
+  )!;
   region.focus();
   fireEvent.keyDown(region, { code: "Space", key: " " });
   expect(dispatch).toHaveBeenCalledWith(

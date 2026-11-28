@@ -83,7 +83,7 @@ import { DruidUIHost } from "@druid-ui/host";
 
 <DruidUIHost
   wasmUrl="/game.wasm"
-  canvas={{ label: "Breakout", className: "game", style: { height: "80dvh" } }}
+  canvas={{ className: "game", style: { height: "80dvh" } }}
 />;
 ```
 
@@ -130,10 +130,9 @@ the explicit trusted `main-thread` option preserves legacy integrations.
 [The runtime guide](docs/canvas-runtime.md) explains the contracts, limits,
 save identities, lifecycle and bridge organization.
 
-The [TikTok example](examples/tiktok) uses a parent Rust OpenUI guest to draw
-its controls, scroll a generic `ScrollView`, and activate independent canvas
-guests. On isolated hosts, neighboring games draw into their own canvases and park until selected. The React
-`CanvasFeed` remains available. See the focused [persistence](examples/persistence),
+OpenUI guests can scroll a `ScrollView` and activate independent canvas guests.
+On isolated hosts, adjacent guests can draw and park until selected.
+See the focused [persistence](examples/persistence),
 [fullscreen](examples/fullscreen), [gamepad](examples/gamepad) and
 [clocks/randomness](examples/clocks-randomness) examples, each with a walkthrough
 and real-browser screenshot.
@@ -216,7 +215,7 @@ Only the focused region receives keys. Native controls/editable fields are left
 alone, and modified browser shortcuts are not cancelled. Regions are inert in
 isolated previews or guests without the keyboard export.
 
-For mouse/pen/touch input, compose `Pointer("scene", ["move", "down", "up", "wheel"], [Canvas("scene", 640, 400)], "Scene controls")`.
+For mouse/pen/touch input, compose `Pointer("scene", ["move", "down", "up", "wheel"], [Canvas("scene", 640, 400)])`.
 Guests export `pointer.handle-event` from `pointer.wit` (included in `browser-client`).
 The host also exports `BrowserPointer` for React composition. Coordinates/dimensions
 are region-relative CSS pixels: map `x * backingWidth / width` into a canvas.

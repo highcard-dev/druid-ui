@@ -73,7 +73,7 @@ async function compileRust(entry: string, wit: string) {
 }
 
 export const rustBuilder: LanguageBuilder = {
-  async build({ entry, witDir, stagingDir }) {
+  async build({ entry, witDir, outDir }) {
     const { component, inputs } = await compileRust(entry, witDir);
     const { stdout } = await execute("cargo", [
       "locate-project",
@@ -91,7 +91,7 @@ export const rustBuilder: LanguageBuilder = {
           ...(await projectSources(root, {
             entry,
             language: "rust",
-            outDir: dirname(stagingDir),
+            outDir,
           })),
           ...inputs.filter((file) => !file.startsWith(witDir + sep)),
         ]),

@@ -119,6 +119,5 @@ jobs:
         run: npm run test:game-interop
       - name: Verify live standby and deferred activation
         run: |
-          npm run build --workspace=druid-tiktok-example
           npx playwright install --with-deps chromium
           node scripts/verify-standby-browser.mjs c zig

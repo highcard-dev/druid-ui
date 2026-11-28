@@ -32,11 +32,10 @@ function CapabilityExample({
           )}
         </nav>
       </header>
-      {fullscreen.error && <p role="alert">{fullscreen.error}</p>}
+      {fullscreen.error && <p data-druid-error>{fullscreen.error}</p>}
       <div className="stage">
         <DruidUIHost
           wasmUrl={`${import.meta.env.BASE_URL}client/game.wasm`}
-          canvas={{ label: title }}
           canvasRuntime={{
             storageId: restricted ? undefined : storageId,
             fullscreenTarget: root,

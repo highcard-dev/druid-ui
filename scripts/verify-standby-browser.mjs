@@ -5,49 +5,16 @@ import { buildWasm } from "@druid-ui/build";
 import { serve } from "./verify-canvas-browser.mjs";
 import { browserLaunchArgs } from "./browser-game-test-utils.mjs";
 
-async function verifyRecovery(page, url, bytes) {
-  let heal = false,
-    release;
-  const delayed = new Promise((resolve) => {
-    release = resolve;
-  });
-  await page.route(/\/invaders\.wasm(?:\?|$)/, async (route) => {
-    if (!heal) return route.fulfill({ status: 404 });
-    await delayed;
-    // Navigation can abort the original request while its response is in flight.
-    await route
-      .fulfill({ body: bytes, contentType: "application/wasm" })
-      .catch(() => {});
-  });
-  await page.goto(url);
-  const next = page.getByRole("button", { name: "Next game" });
-  await next.click();
-  await page.getByRole("alert").waitFor();
-  heal = true;
-  await page.getByRole("button", { name: "Reload game" }).click();
-  await page.getByRole("alert").waitFor({ state: "hidden" });
-  const waiting = page.locator(
-    "[data-druid-canvas-app=invaders][data-activity=active]",
-  );
-  await waiting.waitFor();
-  assert.deepEqual(await waiting.getByRole("status").allTextContents(), []);
-  assert.equal(
-    await waiting.evaluate((card) => getComputedStyle(card).backgroundImage),
-    "none",
-  );
-  await next.click();
-  await page
-    .locator("[data-druid-canvas-app=arena][data-activity=active]")
-    .waitFor();
-  release();
-  await page.getByRole("button", { name: "Previous game" }).click();
-  await page
-    .locator(
-      "[data-druid-canvas-app=invaders][data-activity=active] [data-druid-keyboard=canvas][tabindex]",
-    )
-    .waitFor();
-  assert.equal(await page.getByRole("alert").count(), 0);
-}
+import { build } from "vite";
+import { resolve } from "node:path";
+
+const hostDir = resolve(".verification/standby-browser/host");
+await build({
+  root: "tests/fixtures/standby/browser",
+  configFile: false,
+  worker: { format: "es" },
+  build: { outDir: hostDir, emptyOutDir: true },
+});
 const languages = process.argv.slice(2);
 const guests = new Map();
 for (const language of languages.length
@@ -56,7 +23,15 @@ for (const language of languages.length
   const entry = { typescript: "ts", c: "c", zig: "zig" }[language];
   const file =
     language === "rust"
-      ? "examples/tiktok/dist/client/invaders.wasm"
+      ? (
+          await buildWasm({
+            entry: "examples/starter-game/guest/Cargo.toml",
+            language: "rust",
+            worldName: "druid-game",
+            name: "rust",
+            outDir: ".verification/standby-browser",
+          })
+        ).file
       : (
           await buildWasm({
             entry: "tests/fixtures/standby/main." + entry,
@@ -85,7 +60,7 @@ const browser = await chromium.launch({
 try {
   for (const isolated of [false, true]) {
     const server = await serve(
-      "examples/tiktok/dist",
+      hostDir,
       isolated
         ? {
             "Cross-Origin-Opener-Policy": "same-origin",
@@ -151,7 +126,7 @@ try {
               };
           });
           let downloads = 0;
-          await page.route(/\/invaders\.wasm(?:\?|$)/, (route) => {
+          await page.route(/\/child\.wasm(?:\?|$)/, (route) => {
             downloads++;
             return route.fulfill({
               body: bytes,
@@ -163,15 +138,19 @@ try {
             await page.evaluate(() => crossOriginIsolated),
             isolated,
           );
-          const child = page.locator("[data-druid-canvas-app=invaders]");
+          const child = page.locator("[data-druid-canvas-app=child]");
           const live = child.locator("[data-druid-canvas-root] canvas");
           let original;
           if (isolated) {
-            await page.waitForFunction(() =>
-              window.parked.includes("invaders"),
-            );
+            await page.waitForFunction(() => window.parked.includes("child"));
             original = await live.elementHandle();
             assert(original);
+            await page.waitForFunction(() => {
+              const c = document.querySelector(
+                "[data-druid-canvas-root] canvas",
+              );
+              return c?.width === innerWidth && c.height === innerHeight;
+            });
             const pixels = await live.evaluate(async (c) => {
               const image = new Image();
               image.src = c.toDataURL();
@@ -189,7 +168,7 @@ try {
             await page.waitForFunction(() =>
               performance
                 .getEntriesByType("resource")
-                .some((e) => e.name.endsWith("/invaders.wasm")),
+                .some((e) => e.name.endsWith("/child.wasm")),
             );
             assert.equal(await live.count(), 0);
           }
@@ -199,31 +178,7 @@ try {
             // A legitimately parked worker must survive longer than the watchdog.
             await page.waitForTimeout(2400);
           }
-          // The two cards and their distinct controls travel under the same finger.
-          const knob = page.locator("[data-druid-pointer=knob0]");
-          const before = await knob.boundingBox();
-          await page.mouse.move(before.x + 20, before.y + 20);
-          await page.mouse.down();
-          await page.mouse.move(before.x + 20, before.y - 80, { steps: 6 });
-          await page.waitForFunction(
-            () =>
-              Math.abs(
-                document.querySelector("[data-druid-scroll]").scrollTop - 100,
-              ) < 1,
-          );
-          assert.equal(
-            Math.round(before.y - (await knob.boundingBox()).y),
-            100,
-          );
-          assert.equal(Math.round((await child.boundingBox()).y), 744);
-          // Cross the distance threshold regardless of the machine's drag speed.
-          await page.mouse.move(before.x + 20, before.y - 180);
-          await page.mouse.up();
-          await page.waitForFunction(
-            () =>
-              document.querySelector("[data-druid-canvas-app=invaders]")
-                ?.dataset.activity === "active",
-          );
+          await page.getByRole("button", { name: "Activate" }).click();
           await child
             .locator("[data-druid-keyboard=canvas][tabindex]")
             .waitFor();
@@ -231,97 +186,23 @@ try {
             assert(
               await live.evaluate((c, previous) => c === previous, original),
             );
-          assert.equal(await child.getByRole("status").count(), 0);
+          assert.equal(await child.locator("[data-druid-status]").count(), 0);
           assert.equal(
             await page.evaluate(
-              () => window.starts.filter((x) => x === "invaders").length,
+              () => window.starts.filter((x) => x === "child").length,
             ),
             1,
           );
           assert.equal(downloads, 1);
-          assert.equal(await page.locator("[role=alert]").count(), 0);
+          assert.equal(await page.locator("[data-druid-error]").count(), 0);
           await child.locator("[data-druid-keyboard=canvas]").press("k");
           await page.waitForFunction(() =>
-            window.inputReplies.includes("invaders"),
+            window.inputReplies.includes("child"),
           );
-          if (language === "rust") {
-            if (isolated)
-              await page.waitForFunction(() =>
-                ["breakout", "arena"].every((id) => window.parked.includes(id)),
-              );
-            // Reverse direction, then cancel a captured drag past the snap threshold.
-            const handle = page.locator("[data-druid-pointer=knob1]");
-            const box = await handle.boundingBox(),
-              x = box.x + 20,
-              y = box.y + 20;
-            await handle.evaluate((node) =>
-              node.addEventListener(
-                "pointerdown",
-                (event) => {
-                  node.dataset.captured = String(event.pointerId);
-                },
-                { once: true },
-              ),
-            );
-            await page.mouse.move(x, y);
-            await page.mouse.down();
-            await page.mouse.move(x, y - 120, { steps: 5 });
-            await page.mouse.move(x, y - 60, { steps: 5 });
-            await page.waitForFunction(
-              () =>
-                document.querySelector("[data-druid-scroll]").scrollTop === 904,
-            );
-            await handle.evaluate((node) =>
-              node.releasePointerCapture(Number(node.dataset.captured)),
-            );
-            await page.mouse.up();
-            await page.waitForFunction(
-              () =>
-                document.querySelector("[data-druid-scroll]").scrollTop === 844,
-            );
-            await page.setViewportSize({ width: 844, height: 390 });
-            await page.waitForFunction(
-              () =>
-                document.querySelector("[data-druid-scroll]").scrollTop === 390,
-            );
-            assert.equal(Math.round((await child.boundingBox()).height), 390);
-            // Returning to a prepared card should reuse its artifact; an explicit reload should fetch it again.
-            await page.getByRole("button", { name: "Next game" }).click();
-            await page
-              .locator("[data-druid-canvas-app=arena][data-activity=active]")
-              .waitFor();
-            await page.getByRole("button", { name: "Previous game" }).click();
-            await page
-              .locator(
-                "[data-druid-canvas-app=invaders][data-activity=active] [data-druid-keyboard=canvas][tabindex]",
-              )
-              .waitFor();
-            assert.equal(downloads, 1);
-            const reloaded = page.waitForRequest((request) =>
-              request.url().includes("/invaders.wasm?reload="),
-            );
-            await page.getByRole("button", { name: "Reload game" }).click();
-            await reloaded;
-            await child
-              .locator("[data-druid-keyboard=canvas][tabindex]")
-              .waitFor();
-            assert.equal(downloads, 2);
-          }
-          if (!isolated && language === "rust") {
-            const recovery = await browser.newPage({
-              viewport: { width: 390, height: 844 },
-            });
-            try {
-              await verifyRecovery(recovery, server.url, bytes);
-            } finally {
-              await recovery.close();
-            }
-          }
           console.log(
             "PASS",
             language,
             isolated ? "park/wake" : "prepare/start",
-            "and 1:1 drag",
           );
         } finally {
           await page.close();

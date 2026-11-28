@@ -35,7 +35,7 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await page.goto(game);
   await drawn("BREAKOUT");
   assert.equal(await page.locator("canvas").count(), 1);
-  assert.equal(await page.getByRole("status").count(), 0);
+  assert.equal(await page.locator("[data-druid-status]").count(), 0);
   assert.equal(
     requests.filter((url) => url.endsWith("/client/game.wasm")).length,
     1,
@@ -108,7 +108,7 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   assert.equal(await page.locator("[data-druid-viewport]").count(), 1);
   assert.equal(await page.locator("[data-druid-overlay]").count(), 1);
   assert.equal(await page.locator("[data-druid-canvas-app]").count(), 1);
-  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(await page.locator("[data-druid-error]").count(), 0);
   await page.locator("canvas").click();
   await page.keyboard.press("p");
   await drawn("PAUSED");
@@ -122,8 +122,10 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
     () =>
       document.querySelectorAll("[data-druid-canvas-app] canvas").length === 7,
   );
-  await page.waitForFunction(() => !document.querySelector('[role="status"]'));
-  assert.equal(await page.getByRole("alert").count(), 0);
+  await page.waitForFunction(
+    () => !document.querySelector("[data-druid-status]"),
+  );
+  assert.equal(await page.locator("[data-druid-error]").count(), 0);
   assert.equal(await page.locator("article.scene").count(), 6);
   const orbit = page.locator('[data-druid-canvas-app="orbit"] canvas');
   const first = await orbit.evaluate((c) => c.toDataURL());
@@ -162,7 +164,7 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await page.goto(gallery + "?nogpu");
   await drawn("WebGPU adapter unavailable");
   assert.equal(await page.locator("[data-druid-canvas-app] canvas").count(), 7);
-  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(await page.locator("[data-druid-error]").count(), 0);
   console.log(
     "PASS browser unavailable GPU: local diagnostic with sibling guests intact",
   );
@@ -194,7 +196,7 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await clearCanvasTrace(page);
   await page.keyboard.press("p");
   await drawn("PRESS P TO RESUME");
-  assert.equal(await page.getByRole("alert").count(), 0);
+  assert.equal(await page.locator("[data-druid-error]").count(), 0);
   console.log(
     "PASS browser Invaders: canvas lifecycle, pause/restart and sound",
   );

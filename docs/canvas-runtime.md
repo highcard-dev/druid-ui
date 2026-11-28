@@ -29,7 +29,7 @@ export. No OpenUI document belongs in either canvas artifact.
 ```tsx
 <DruidUIHost
   wasmUrl="/client/game.wasm"
-  canvas={{ label: "My game", style: { height: "70dvh" } }}
+  canvas={{ style: { height: "70dvh" } }}
   canvasRuntime={{ storageId: "my-game:v1", muted: true }}
   onCanvasStatusChange={(status) => console.log(status)}
 />
@@ -82,10 +82,11 @@ The host supplies a stable `storageId`; the guest may open only the `default`
 bucket. Without a host identity, opening saves returns `access-denied`. Games
 cannot choose another game's identity or enumerate other scopes.
 
-Feed catalogue identities stay stable when artifact URLs change. Embedded
+Embedded
 `CanvasApp` children receive separate identities derived from their parent's
 scope, child ID and resolved artifact origin/path. Query-string versions do not
-change that child identity; changing the artifact path does.
+change that child identity. To preserve saves across path changes, the host can
+provide a stable scope through `canvasRuntime.childStorageId`.
 
 Each write is acknowledged after its IndexedDB transaction commits. Default
 limits are 5 MiB per game, 1 MiB per value and 4 KiB per key. Quota, browser
@@ -108,13 +109,11 @@ isolation headers are required.
 
 `canvasRuntime.active: false` or a hidden document stops input/animation and mutes media
 immediately, requests a bounded checkpoint, then terminates the worker. Returning
-creates a fresh instance that restores its checkpoint. Feed guests finish
-teardown before the next guest starts. Page blur clears keyboard/pointer state;
+creates a fresh instance that restores its checkpoint. Page blur clears keyboard/pointer state;
 gamepad snapshots are neutral outside the active focus region.
 
 Status notifications are `loading`, `ready`, `inactive` and `error`. A trap,
 failed import, failed fetch or unresponsive guest stays local to that host.
-The feed keeps its retry and navigation controls outside guest execution.
 
 Defaults: 32 MiB downloaded WASM, 64 MiB prepared-artifact cache, 128 outstanding
 RPC calls, 16 MiB RPC messages and 256 host resource handles. Worker sessions
@@ -141,9 +140,9 @@ browser user activation. Guest `fullscreen.request()` uses the same target but
 may be rejected when no transient activation remains; show that result rather
 than pretending fullscreen succeeded. Browser exits update guest-visible state.
 
-The feed starts muted. Its sound control unlocks existing audio contexts
-directly from the trusted click, then removes the host master mute. Guest mute
-settings still apply. Inactive guests cannot retain audible video or audio.
+Hosts can mute guests with `canvasRuntime.muted` and call
+`controls.current?.unlockAudio()` from a trusted click. Guest mute settings
+still apply. Inactive guests cannot retain audible video or audio.
 
 `gamepad.snapshot()` supplies normalized axes/buttons and connection metadata.
 The host samples it on presentation frames and clears it on disconnect or focus
@@ -151,49 +150,11 @@ loss. `deadzone` from `@druid-ui/client/game` helps normalize analog controls.
 Keep keyboard/touch alternatives. Controller exposure is subject to browser
 privacy and activation rules; haptics are not included.
 
-## React CanvasFeed
-
-```tsx
-<CanvasFeed
-  items={[
-    {
-      id: "breakout",
-      title: "Breakout",
-      wasmUrl: "/games/breakout.wasm",
-      storageId: "breakout:v1",
-    },
-    {
-      id: "invaders",
-      title: "Space Invaders",
-      wasmUrl: "/games/invaders.wasm",
-      storageId: "invaders:v1",
-    },
-  ]}
-/>
-```
-
-Games are interactive immediately. Their canvas owns gameplay gestures. Swipe
-the floating knob upward for the next game or downward for the previous game,
-use its buttons, or use arrows/PageUp/PageDown while
-feed controls have focus. Each card carries its own host-owned knob. The card and knob move together
-one-to-one during dragging; release settles the whole card forward or back.
-The outgoing guest stays mounted until settling finishes. Wheel/trackpad navigation belongs to the knob and
-noninteractive chrome; game wheel input, Tab and browser shortcuts stay intact.
-
-In the React `CanvasFeed`, only the active card mounts a guest. Other cards can show a supplied poster. Preparation for
-the next game may be prefetched; the bounded cache stores bytes/bindings, never
-live workers. Reload invalidates the artifact. Failed cards can be retried or
-skipped. Downloads use credentialless browser fetch by default; an explicit
-`fetchCanvasResource` controls that policy. Parent authenticated fetch functions
-are never inherited automatically. Remote artifacts need appropriate CORS and
-reload/versioned URLs when their content changes.
-
 ## Finding and extending the implementation
 
 [`packages/host/src/bridge/README.md`](../packages/host/src/bridge/README.md) maps the boundary. Component preparation,
-WIT adapters, resource ownership and worker RPC live under `bridge/`; React host,
-canvas and feed components stay outside it. Add adapters there, not inside
-`DruidUIHost`. Keep lifecycle detection independent of individual capabilities.
+WIT adapters, resource ownership and worker RPC live under `bridge/`. Each OpenUI definition and its React renderer share a file in
+`packages/host/src/components/`. Keep lifecycle detection independent of individual capabilities.
 
 Run `npm test`, `npm run test:games`, `npm run test:game-interop`,
 `npm run test:game:browser`, existing canvas browser verification, example builds
@@ -229,10 +190,11 @@ let at_end = actual.y + actual.height >= actual.content_height;
 ### Child activity
 
 `CanvasApp(id, url, width, height, label, fill, activity, statusAction)` accepts
-optional trailing arguments. Fill uses the allocated container. An omitted
-activity mounts normally. An explicit activity of `inactive`, `standby`, or
-`active` releases, prepares, or runs a child. The named action receives
-`{id, status}` with loading, standby-ready, ready, inactive or error.
+optional trailing arguments. The host accepts `label` for compatibility. Fill
+uses the allocated container. An omitted activity mounts normally. An explicit
+activity of `inactive`, `standby`, or `active` releases, prepares, or runs a child.
+The named action receives `{id, status}` with loading, standby-ready, ready,
+inactive or error.
 
 On cross-origin isolated pages up to two neighboring games can draw directly
 into their own canvases and park their workers after a few animation frames.

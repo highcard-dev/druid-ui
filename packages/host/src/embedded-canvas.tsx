@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { CanvasRuntimeOptions, CanvasStatus } from "./bridge/session";
 
 import { observeCanvasSize } from "./browser/canvas-size";
-import { usePageVisible } from "./browser/page-visible";
+import { usePageVisible } from "./hooks/use-page-visible";
 import type { CanvasMetrics } from "@druid-ui/client/types";
 
 export type ChildActivity = "active" | "standby" | "inactive";

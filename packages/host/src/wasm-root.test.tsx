@@ -12,8 +12,8 @@ import { z } from "zod";
 import { afterEach, expect, it, vi } from "vitest";
 import { WasmRoot } from "./wasm-root";
 import { loadWasmClient } from "./wasm";
-import { BrowserKeyboard } from "./browser/keyboard";
-import { BrowserPointer } from "./browser/pointer";
+import { BrowserKeyboard } from "./components/keyboard";
+import { BrowserPointer } from "./components/pointer";
 
 vi.mock("./wasm", () => ({ loadWasmClient: vi.fn() }));
 afterEach(() => {
@@ -91,7 +91,7 @@ it("connects keyboard regions to the current guest and removes them on unmount",
       <Renderer.Content />
     </WasmRoot>,
   );
-  const region = await screen.findByRole("group");
+  const region = await screen.findByText("Keyboard scene");
   region.focus();
   fireEvent.keyDown(region, { key: " ", code: "Space" });
   expect(dispatchKey).toHaveBeenCalledWith(
@@ -119,7 +119,7 @@ it("connects pointer regions to the current guest and leaves non-pointer guests 
       </BrowserPointer>
     </WasmRoot>,
   );
-  const region = await screen.findByRole("group");
+  const region = await screen.findByText("Art");
   await waitFor(() => expect(region).toHaveAttribute("tabindex", "0"));
   fireEvent.click(region, { clientX: 40, clientY: 60 });
   expect(dispatchPointer).toHaveBeenCalledWith(
@@ -133,7 +133,7 @@ it("connects pointer regions to the current guest and leaves non-pointer guests 
       </BrowserPointer>
     </WasmRoot>,
   );
-  const inert = await screen.findByRole("group");
+  const inert = await screen.findByText("Art");
   expect(inert).not.toHaveAttribute("tabindex");
   dispatchPointer.mockClear();
   fireEvent.click(inert);
@@ -164,7 +164,7 @@ it("owns loading, action dispatch and reactive state without an external client 
       <Renderer.Content />
     </WasmRoot>,
   );
-  expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  expect(screen.getByText("Loading OpenUI and WASM…")).toBeInTheDocument();
   expect(await screen.findByText("Waiting")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Update" }));
   expect(await screen.findByText("Updated by WASM")).toBeInTheDocument();

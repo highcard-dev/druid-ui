@@ -1,6 +1,7 @@
 export interface LanguageBuildContext {
   entry: string;
   stagingDir: string;
+  outDir: string;
   name: string;
   witDir: string;
   worldName: string;

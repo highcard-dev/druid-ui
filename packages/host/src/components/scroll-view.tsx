@@ -1,50 +1,26 @@
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-} from "react";
+import { defineComponent } from "@openuidev/react-lang";
+import { z } from "zod";
+import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { ScrollContext } from "../browser/scroll";
 
-export class ScrollViews {
-  private views = new Map<string, HTMLDivElement>();
-  register(id: string, node: HTMLDivElement) {
-    if (this.views.has(id)) throw new Error(`Duplicate ScrollView: ${id}`);
-    this.views.set(id, node);
-    return () => {
-      this.views.delete(id);
-    };
-  }
-  get(id: string) {
-    const node = this.views.get(id);
-    if (!node) throw new Error(`Unknown ScrollView: ${id}`);
-    return node;
-  }
-  metrics = (id: string) => {
-    const node = this.get(id);
-    return {
-      width: node.clientWidth,
-      height: node.clientHeight,
-      contentWidth: node.scrollWidth,
-      contentHeight: node.scrollHeight,
-      x: node.scrollLeft,
-      y: node.scrollTop,
-      reducedMotion:
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-        false,
-    };
-  };
-  scrollTo = (id: string, x: number, y: number) => {
-    if (!Number.isFinite(x) || !Number.isFinite(y))
-      throw new Error("Invalid scroll position");
-    const node = this.get(id);
-    node.scrollLeft = x;
-    node.scrollTop = y;
-    return this.metrics(id);
-  };
-}
-export const ScrollContext = createContext<ScrollViews | null>(null);
-export function BrowserScrollView({
+export const ScrollView = defineComponent({
+  name: "ScrollView",
+  description:
+    "An instance-local scroll container. Paged children fill the viewport.",
+  props: z.object({
+    id: z.string(),
+    axis: z.enum(["horizontal", "vertical"]),
+    children: z.array(z.unknown()),
+    paged: z.boolean().optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <BrowserScrollView {...props}>
+      {props.children.map((child) => renderNode(child))}
+    </BrowserScrollView>
+  ),
+});
+
+function BrowserScrollView({
   id,
   axis,
   paged,
