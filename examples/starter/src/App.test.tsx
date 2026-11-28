@@ -40,7 +40,7 @@ describe("OpenUI demo", () => {
     expect(
       screen.getByRole("spinbutton", { name: "Player limit" }),
     ).toHaveValue(20);
-    expect(screen.getByLabelText("Saved settings")).toHaveTextContent(
+    expect(screen.getByTestId("saved-settings")).toHaveTextContent(
       "No settings saved yet.",
     );
     expect(dispatch).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe("OpenUI demo", () => {
 
     expect(await screen.findByText("Saved locally")).toBeInTheDocument();
     expect(
-      JSON.parse(screen.getByLabelText("Saved settings").textContent!),
+      JSON.parse(screen.getByTestId("saved-settings").textContent!),
     ).toEqual({
       serverName: "Friends server",
       players: 32,
@@ -78,7 +78,7 @@ describe("OpenUI demo", () => {
 
   it("dispatches the custom action with current values without saving", async () => {
     render(<App />);
-    expect(screen.getByLabelText("Preview settings")).toHaveTextContent(
+    expect(screen.getByTestId("preview-settings")).toHaveTextContent(
       "No preview requested yet.",
     );
     fireEvent.change(
@@ -92,14 +92,14 @@ describe("OpenUI demo", () => {
 
     await waitFor(() =>
       expect(
-        JSON.parse(screen.getByLabelText("Preview settings").textContent!),
+        JSON.parse(screen.getByTestId("preview-settings").textContent!),
       ).toEqual({
         serverName: "Preview server",
         players: "12",
         difficulty: "normal",
       }),
     );
-    expect(screen.getByLabelText("Saved settings")).toHaveTextContent(
+    expect(screen.getByTestId("saved-settings")).toHaveTextContent(
       "No settings saved yet.",
     );
 
@@ -114,7 +114,7 @@ describe("OpenUI demo", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Preview settings" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("Preview settings")).toHaveTextContent(
+      expect(screen.getByTestId("preview-settings")).toHaveTextContent(
         "Updated preview",
       ),
     );
@@ -129,7 +129,7 @@ describe("OpenUI demo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
 
     expect(await screen.findByText("Could not save")).toBeInTheDocument();
-    expect(screen.getByLabelText("Saved settings")).toHaveTextContent(
+    expect(screen.getByTestId("saved-settings")).toHaveTextContent(
       "No settings saved yet.",
     );
   });
@@ -155,7 +155,7 @@ describe("OpenUI demo", () => {
     expect(
       await screen.findByText("Previewing WASM server"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Saved settings")).toHaveTextContent(
+    expect(screen.getByTestId("saved-settings")).toHaveTextContent(
       "No settings saved yet.",
     );
     expect(loadWasmClient).toHaveBeenCalledTimes(1);
