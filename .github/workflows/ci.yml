@@ -53,12 +53,71 @@ jobs:
         run: npm test
 
       - name: Build examples
-        run: npm run build:examples
+        run: npm run build:examples -- --exclude-native
 
       - name: Verify Rust guest interoperability
         if: matrix.node-version == 24
         run: npm run test:rust
 
+      - name: Verify deterministic game simulations
+        run: npm run test:games
+
+      - name: Verify portable WASI async interoperability
+        if: matrix.node-version == 24
+        run: npm run test:game-interop -- rust typescript
+
+      - name: Verify real canvas gameplay, embedding and gallery
+        if: matrix.node-version == 24
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:canvas:browser
+          npm run test:game:browser
+          node scripts/verify-standby-browser.mjs rust typescript
+
       - name: Verify packed packages and generated projects
         if: matrix.node-version == 24
         run: npm run verify:packages
+
+  native-guests:
+    runs-on: ubuntu-latest
+    env:
+      DRUID_TEST_NATIVE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install pinned native toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$PWD/.verification/native-tools"
+          mkdir -p "$tools/wit" "$tools/zig" "$tools/sdk"
+          curl -fL --retry 3 https://github.com/bytecodealliance/wit-bindgen/releases/download/v0.63.0/wit-bindgen-0.63.0-x86_64-linux.tar.gz -o "$tools/wit.tar.gz"
+          curl -fL --retry 3 https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz -o "$tools/zig.tar.xz"
+          curl -fL --retry 3 https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz -o "$tools/sdk.tar.gz"
+          tar -xf "$tools/wit.tar.gz" --strip-components=1 -C "$tools/wit"
+          tar -xf "$tools/zig.tar.xz" --strip-components=1 -C "$tools/zig"
+          tar -xf "$tools/sdk.tar.gz" --strip-components=1 -C "$tools/sdk"
+          echo "$tools/wit" >> "$GITHUB_PATH"
+          echo "$tools/zig" >> "$GITHUB_PATH"
+          echo "WASI_SDK_PATH=$tools/sdk" >> "$GITHUB_ENV"
+          echo "ZIG_GLOBAL_CACHE_DIR=$tools/zig-cache" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - name: Verify real native async execution and watch recovery
+        run: npx vitest run packages/build/src/native.test.ts packages/build/src/vite.test.ts packages/build/src/cmd/options.test.ts
+      - name: Build native browser examples
+        run: |
+          npm run build --workspace=druid-c-example
+          npm run build --workspace=druid-zig-example
+      - name: Verify all four game capability language paths
+        run: npm run test:game-interop
+      - name: Verify live standby and deferred activation
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/verify-standby-browser.mjs c zig

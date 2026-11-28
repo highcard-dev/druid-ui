@@ -2,8 +2,8 @@
 
 Rust WASM calls browser capabilities through separate typed WIT interfaces. No
 Druid daemon, account, deployment, network proxy or JSON tool provider is used.
-The host supplies these imports by default; select `browser-client` when building
-a guest, or import only the interfaces needed in a custom world.
+The host supplies these imports by default. Visual guests use `druid-canvas`;
+the `?checks` diagnostics keep `browser-client` and its inline canvases.
 
 The default page is a live, responsive illustrated gallery:
 
@@ -12,21 +12,23 @@ The default page is a live, responsive illustrated gallery:
 - WebGPU: 16,384 stars positioned by a compute shader and rendered as instances.
 - Audio: a four-note Rust PCM synthesizer with a matching waveform drawing.
 - Video: locally generated VP8 media played natively and decoded through WIT.
-- Animation: a frame-paced clock, measured FPS and p95 submission telemetry.
+- Animation: a frame-paced clock in its own guest, with local input controls.
 - Keyboard: focus-scoped typed events invoking Rust directly, without polling.
 - Pointer: scoped mouse/pen/touch, drag capture, clicks and wheel input; coalesced movement invokes Rust directly.
 
-Motion starts automatically, sound does not. **Pause motion** also pauses native
-video and suspends active audio. **Enable sound** plays a quiet looping chord;
-mute it with the same button. Graphics and the synthesized waveform are driven by
-the Rust guest; React/OpenUI owns the layout and controls. Frame state is reported
-once per second rather than sending every frame through React/JSON.
+The OpenUI shell embeds seven separate `CanvasApp` artifacts: orbit, WebGL,
+WebGPU, audio waveform, native video drawn to a canvas, decoded video, and clock.
+Each guest owns its resources, input and diagnostics. Click a scene or Tab into
+it: Space pauses that guest; M toggles its sound. The waveform also toggles sound
+on click. Orbit supports pointer steering, capture and wheel scaling. Motion
+starts automatically; sound starts muted. There are no global pause/mute controls
+or shared telemetry/state. Browser shortcuts and ordinary controls keep their
+normal behavior.
 
-Click a scene (or Tab into **Gallery keyboard controls**), then press **Space**
-to pause/resume or **M** to toggle sound. Buttons, text fields, media controls
-and links retain their normal keyboard behavior. The Rust handler ignores
-repeats and modified shortcuts for these toggles; other guests can use repeats,
-key releases and modifiers for game controls.
+`guest/Cargo.toml` is a Rust workspace. `scene-runtime` contains shared rendering
+and shaders; `scenes/*` select one scene per artifact, and `invaders` is its own
+canvas guest. Vite/CLI watch shared workspace sources, manifests and lockfiles,
+and Cargo-reported shader/media inputs. Cache and output directories are excluded.
 
 The old diagnostics remain at `?checks`, linked by **Under the hood**. The styling
 is example-local; no styles or palettes are added to the SDK host.
@@ -43,14 +45,19 @@ and audio interfaces—no extra host APIs, game engine, assets or dependencies.
 - Forty enemies, destructible shields, three lives, brief hit invulnerability,
   scoring, session best and progressively faster waves are simulated in Rust.
 - Sound is off initially. Enabling it requires a user interaction. The session
-  best lasts only for the current page/guest instance; no storage API is used.
+  best and simulation are checkpointed through the scoped WASI key-value store.
 - Focus loss clears held input. Native controls keep their normal behavior.
 
 `guest/src/invaders/game.rs` is a pure deterministic simulation, independently
 testable without the browser. `mod.rs` owns the fixed 120 Hz simulation, bounded
 frame catch-up, packed drawing batches, WIT input and cached PCM effects. Canvas
-renders once per browser frame; React/JSON receives HUD changes only, not frame
-state. The same paired WASM package powers the gallery and arcade documents.
+renders once per browser frame, including the HUD and touch controls. Invaders
+uses a responsive CSS-pixel HUD and touch layout, shared with the Rust game
+starter. Portrait expands the play area vertically; movement/fire and
+pause/restart/sound buttons remain at least 44 px high. Its simulation and saves
+keep their stable world coordinates across rotation and resize. Invaders
+uses no OpenUI state/actions or React control wrappers. Gallery and checks embed
+their documents in separate OpenUI artifacts; all canvas artifacts are document-free.
 
 Run its native simulation tests with the installed Rust compiler:
 
@@ -60,15 +67,15 @@ rustc --edition=2021 --test examples/browser-apis/guest/src/invaders/game.rs -o 
 .verification/invaders-tests
 ```
 
-| WIT file        | Capabilities                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `canvas.wit`    | Canvas 2D drawing batches, packed rectangle batches, RGBA upload/readback                   |
-| `webgl.wit`     | WebGL2 shaders, persistent float buffers, attributes, uniforms, drawing/readback            |
+| WIT file        | Capabilities                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `canvas.wit`    | Canvas 2D drawing batches, packed rectangle batches, RGBA upload/readback                        |
+| `webgl.wit`     | WebGL2 shaders, persistent float buffers, attributes, uniforms, drawing/readback                 |
 | `webgpu.wit`    | Native WGSL, explicit layouts, textures/samplers, indexed/instanced drawing and multipass frames |
-| `audio.wit`     | Web Audio PCM buffers, decoding, scheduling, playback and WASM AudioWorklet DSP             |
-| `video.wit`     | Browser video playback, seeking, frame drawing and WebCodecs video decoding                 |
-| `animation.wit` | Animation-frame scheduling and monotonic timing                                             |
-| `keyboard.wit`  | Guest-exported key-down/up and focus-loss handler, scoped to explicit regions               |
+| `audio.wit`     | Web Audio PCM buffers, decoding, scheduling, playback and WASM AudioWorklet DSP                  |
+| `video.wit`     | Browser video playback, seeking, frame drawing and WebCodecs video decoding                      |
+| `animation.wit` | Animation-frame scheduling and monotonic timing                                                  |
+| `keyboard.wit`  | Guest-exported key-down/up and focus-loss handler, scoped to explicit regions                    |
 
 This is a focused graphics/media interface, not a complete mirror of every Web
 API. For example, indexed WebGL drawing, capture,
@@ -230,3 +237,8 @@ Use HTTPS or localhost. GPU/codec availability depends on browser and hardware;
 errors are returned through WIT, with no silent graphics fallback. Autoplay and
 CORS policies still apply. The existing host also requires JSPI support. An API
 being present in WIT does not make unsupported browser features available.
+
+`npm run test:canvas:browser` from the SDK root exercises built game, embedding,
+gallery and diagnostic artifacts in Chromium after `npm run build:examples`.
+The game starter is at [../starter-game](../starter-game). Children are served
+independently; relative WASM URLs resolve against the gallery artifact URL.

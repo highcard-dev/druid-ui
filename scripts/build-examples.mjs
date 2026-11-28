@@ -7,6 +7,13 @@ for (const directory of (
   await readdir("examples", { withFileTypes: true })
 ).sort((a, b) => a.name.localeCompare(b.name))) {
   if (!directory.isDirectory()) continue;
+  if (
+    process.argv.includes("--exclude-native") &&
+    ["c-client", "zig-client"].includes(directory.name)
+  ) {
+    console.log(`SKIP ${directory.name}: native examples excluded`);
+    continue;
+  }
   let manifest;
   try {
     manifest = JSON.parse(

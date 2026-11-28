@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, writeFile, readdir } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+  readdir,
+  rm,
+} from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -37,19 +44,40 @@ for (const name of ["client", "host", "build", "create-druid-ui"]) {
     ),
   );
   if (name === "client") {
+    assert.ok(files.includes("wit/scroll.wit"));
+    assert.ok(files.includes("generated/scrolling-client.d.ts"));
+    assert.ok(files.includes("wit/game.wit"));
+    assert.ok(files.includes("wit/deps/keyvalue/store.wit"));
+    assert.ok(files.includes("dist/game.js"));
+    assert.ok(files.includes("generated/druid-game.d.ts"));
+    assert.ok(files.includes("wit/druid-canvas.wit"));
+    assert.ok(files.includes("dist/canvas.js"));
+    assert.ok(files.includes("generated/druid-canvas.d.ts"));
     assert.ok(files.includes("wit/client.wit"));
+    assert.ok(files.includes("dist/format.js"));
+    assert.ok(files.includes("dist/format.d.ts"));
     assert.ok(files.includes("generated/openui-client.d.ts"));
   }
   if (name === "host") {
     assert.ok(
       files.some(
-        (file) => file.includes("wasm.worker") && file.endsWith(".js"),
+        (file) => file.includes("transpile.worker") && file.endsWith(".js"),
+      ),
+    );
+    assert.ok(
+      files.some(
+        (file) => file.includes("execution.worker") && file.endsWith(".js"),
       ),
     );
     assert.ok(files.includes("dist/index.d.ts"));
   }
   if (name === "create-druid-ui") {
-    for (const template of ["starter", "starter-client", "custom-wit"]) {
+    for (const template of [
+      "starter",
+      "starter-client",
+      "custom-wit",
+      "game",
+    ]) {
       assert.ok(files.includes(`templates/${template}/package.json`));
       for (const file of ["Cargo.toml", "Cargo.lock", "src/lib.rs"])
         assert.ok(
@@ -76,7 +104,7 @@ const unpacked = join(work, "scaffolder");
 await mkdir(unpacked);
 run("tar", ["-xzf", packed.get("create-druid-ui"), "-C", unpacked]);
 const command = join(unpacked, "package/bin/create.js");
-for (const template of ["starter", "starter-client", "custom-wit"]) {
+for (const template of ["starter", "starter-client", "custom-wit", "game"]) {
   const directory = join(work, template);
   run(process.execPath, [
     command,
@@ -110,7 +138,26 @@ for (const template of ["starter", "starter-client", "custom-wit"]) {
       "Prefer Rust",
     ),
   );
+  if (template === "game") {
+    assert.ok(
+      (await readFile(join(directory, "vite.config.ts"), "utf8")).includes(
+        'worldName: "druid-game"',
+      ),
+    );
+    assert.ok(
+      !(await readdir(join(directory, "src"))).some((file) =>
+        file.endsWith(".openui"),
+      ),
+    );
+    assert.ok(
+      (await readFile(join(directory, "AGENTS.md"), "utf8")).includes(
+        "game-session",
+      ),
+    );
+  }
   console.log(`PASS packed/scaffolded ${template}`);
+  // Keep source fixtures for inspection without retaining three dependency trees.
+  await rm(join(directory, "node_modules"), { recursive: true, force: true });
 }
 const existing = spawnSync(
   process.execPath,

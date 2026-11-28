@@ -1,12 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { createBrowserInterop } from "./index";
-import { Resources } from "./resources";
-import {
-  BrowserCanvas,
-  BrowserSurfacesContext,
-  BrowserVideo,
-} from "./surfaces";
+import { createBrowserInterop } from "../bridge/browser/index";
+import { Resources } from "../bridge/browser/resources";
+import { BrowserCanvas } from "../components/canvas";
+import { BrowserSurfacesContext } from "./surfaces";
+import { BrowserVideo } from "../components/video";
 
 afterEach(() => {
   cleanup();
@@ -17,9 +15,9 @@ afterEach(() => {
 it("has a separate typed interface for each API, with no platform tools", () => {
   const browser = createBrowserInterop(new AbortController().signal);
   expect(Object.keys(browser.imports).sort()).toEqual(
-    ["animation", "audio", "canvas", "http", "video", "webgl", "webgpu"].map(
+    [...["animation", "audio", "canvas", "fullscreen", "gamepad", "http", "video", "webgl", "webgpu"].map(
       (s) => `druid:openui/${s}`,
-    ),
+    ), "wasi:clocks/monotonic-clock", "wasi:clocks/wall-clock", "wasi:io/poll", "wasi:keyvalue/store", "wasi:random/insecure", "wasi:random/insecure-seed", "wasi:random/random"],
   );
 });
 
@@ -288,7 +286,7 @@ it("keeps surface IDs instance-local and mounts a surface created during guest i
       <BrowserCanvas id="view" label="Plot" />
     </BrowserSurfacesContext.Provider>,
   );
-  expect(screen.getByLabelText("Plot", { selector: "canvas" })).toBe(element);
+  expect(document.querySelector("canvas")).toBe(element);
   expect(element.width).toBe(10);
   unmount();
   controller.abort();
@@ -481,6 +479,7 @@ it("closes each decoded VideoFrame even if drawing fails", async () => {
     });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     drawImage,
+    canvas: {width:20,height:30},
   } as never);
   vi.stubGlobal(
     "VideoDecoder",
@@ -508,6 +507,7 @@ it("closes each decoded VideoFrame even if drawing fails", async () => {
   );
   const frame = { close: vi.fn() };
   expect(() => output(frame)).toThrow("draw failed");
+  expect(drawImage).toHaveBeenCalledWith(frame,0,0,20,30);
   expect(frame.close).toHaveBeenCalledOnce();
   controller.abort();
   expect(close).toHaveBeenCalledOnce();

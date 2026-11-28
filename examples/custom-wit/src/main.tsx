@@ -4,7 +4,6 @@ import { openuiLibrary, ThemeProvider } from "@openuidev/react-ui";
 import { z } from "zod";
 import "@openuidev/react-ui/index.css";
 import { OpenUIHost } from "@druid-ui/host";
-import source from "./view.openui?url";
 const library = openuiLibrary.extend({
   actions: {
     add: [
@@ -20,7 +19,7 @@ createRoot(document.getElementById("root")!).render(
   <ThemeProvider>
     <OpenUIHost
       library={library}
-      openUiSourceUrl={source}
+
       wasmUrl={`${import.meta.env.BASE_URL}client/index.wasm`}
       additionalImports={{
         "example:custom/extension": {

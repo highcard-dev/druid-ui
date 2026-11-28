@@ -1,0 +1,4 @@
+$seed = "Native seed 🌳"
+$init = "Loading native guest…"
+$message = "Press Load message"
+root = Stack([TextContent($init), TextContent($message), Button("Load message", @LoadMessage(false)), Button("Reject request", @LoadMessage(true))])

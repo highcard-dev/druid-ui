@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import {
   cleanup,
   fireEvent,
@@ -20,7 +21,7 @@ beforeEach(() => {
   vi.mocked(loadWasmClient).mockReset().mockResolvedValue({ dispatch });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(document)),
+    vi.fn(async () => new Response(await componentFixture(document))),
   );
 });
 

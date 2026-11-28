@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as W from "druid:openui/webgpu";
-import { Resources } from "./resources";
+import { Resources } from "../bridge/browser/resources";
 import { Surfaces } from "./surfaces";
-import { webgpu } from "./webgpu";
+import { webgpu } from "../bridge/browser/webgpu";
 
 afterEach(() => vi.unstubAllGlobals());
 function mockDevice() {

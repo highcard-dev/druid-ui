@@ -18,43 +18,75 @@ import {
   type WasmClient,
   type ResourceFetcher,
   type AdditionalImports,
+  type PreparedWasm,
 } from "./wasm";
 import {
   createToolSession,
   type ToolSession,
   type ToolProvider,
 } from "./tools";
-import { createBrowserInterop } from "./browser";
-import type { ConfirmHttpRequest } from "./browser/http";
+import { createBrowserInterop } from "./bridge/browser/index";
+import type { ConfirmHttpRequest } from "./bridge/browser/http";
 import { BrowserSurfacesContext, type Surfaces } from "./browser/surfaces";
 import { KeyboardContext } from "./browser/keyboard";
+import {
+  fetchCanvas,
+  RuntimeEnvironmentContext,
+  type RuntimeEnvironment,
+} from "./runtime-environment";
+import { CanvasPreparationCache } from "./bridge/preparation-cache";
+import { ScrollContext, ScrollViews } from "./browser/scroll";
+import { imports } from "./bridge/browser/resources";
 import { PointerContext } from "./browser/pointer";
 
-export type WasmRootProps<L extends Library> = Omit<
+export type WasmRootProps<L extends Library<any>> = Omit<
   RendererProps<L>,
   "children" | "toolProvider"
 > & {
-  wasmUrl?: string;
   reloadKey?: string | number;
+  fetchCanvasResource?: ResourceFetcher;
+  canvasRuntime?: import("./bridge/session").CanvasRuntimeOptions;
+  /** @internal Prepared by the automatic host. */
+  prepared?: PreparedWasm;
+  /** @internal Original URL when instantiated from bytes. */
+  sourceUrl?: string;
   fetchResource?: ResourceFetcher;
   additionalImports?: AdditionalImports;
   confirmHttpRequest?: ConfirmHttpRequest;
   toolProvider?: ToolProvider;
   onRuntimeError?: (error: unknown) => void;
   children: ReactNode;
-};
+} & (
+    | { wasmUrl?: string; wasmBytes?: never }
+    | { wasmUrl?: never; wasmBytes: Uint8Array }
+  );
 
-export function WasmRoot<L extends Library>({
+export function WasmRoot<L extends Library<any>>({
   reloadKey,
   ...props
 }: WasmRootProps<L>) {
+  const source = useRef({ bytes: props.wasmBytes, revision: 0 });
+  if (source.current.bytes !== props.wasmBytes) {
+    source.current = {
+      bytes: props.wasmBytes,
+      revision: source.current.revision + 1,
+    };
+  }
   return (
-    <RootSession key={JSON.stringify([props.wasmUrl, reloadKey])} {...props} />
+    <RootSession
+      key={JSON.stringify([props.wasmUrl, reloadKey, source.current.revision])}
+      {...props}
+    />
   );
 }
 
-function RootSession<L extends Library>({
+function RootSession<L extends Library<any>>({
   wasmUrl,
+  wasmBytes,
+  prepared,
+  sourceUrl,
+  fetchCanvasResource,
+  canvasRuntime,
   fetchResource,
   additionalImports,
   confirmHttpRequest,
@@ -112,6 +144,16 @@ function RootSession<L extends Library>({
     >
       <WasmProvider
         wasmUrl={wasmUrl}
+        wasmBytes={wasmBytes}
+        prepared={prepared}
+        environment={{
+          sourceUrl: sourceUrl ?? wasmUrl,
+          fetchCanvasResource,
+          canvasRuntime,
+          toolProvider,
+          additionalImports,
+          confirmHttpRequest,
+        }}
         clientRef={client}
         sessionRef={session}
         latest={latest}
@@ -124,12 +166,18 @@ function RootSession<L extends Library>({
 
 function WasmProvider({
   wasmUrl,
+  wasmBytes,
+  prepared,
+  environment,
   clientRef,
   sessionRef,
   latest,
   children,
 }: {
   wasmUrl: string | undefined;
+  wasmBytes: Uint8Array | undefined;
+  prepared: PreparedWasm | undefined;
+  environment: RuntimeEnvironment;
   clientRef: RefObject<WasmClient | null>;
   sessionRef: RefObject<ToolSession | null>;
   latest: RefObject<{
@@ -141,16 +189,57 @@ function WasmProvider({
   }>;
   children: ReactNode;
 }) {
+  const preparationCache = useMemo(
+    () =>
+      new CanvasPreparationCache(
+        environment.fetchCanvasResource ?? fetchCanvas,
+        environment.canvasRuntime?.limits?.maxCacheBytes,
+        environment.canvasRuntime?.limits?.maxArtifactBytes,
+      ),
+    [
+      environment.fetchCanvasResource,
+      environment.canvasRuntime?.limits?.maxCacheBytes,
+      environment.canvasRuntime?.limits?.maxArtifactBytes,
+    ],
+  );
+  useEffect(() => () => preparationCache.dispose(), [preparationCache]);
+  const views = useMemo(() => new ScrollViews(), []);
+  const region = useRef<HTMLDivElement>(null);
+  const runtime = environment.canvasRuntime;
+  const currentRuntime = useRef(runtime);
+  currentRuntime.current = runtime;
   const getFieldValue = useGetFieldValue();
   const setFieldValue = useSetFieldValue();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string>();
+  const [signal, setSignal] = useState<AbortSignal>();
   const [surfaces, setSurfaces] = useState<Surfaces | null>(null);
   useEffect(() => {
     const controller = new AbortController();
+    setSignal(controller.signal);
     const browser = createBrowserInterop(
       controller.signal,
       latest.current.confirmHttpRequest,
+      {
+        storageId: runtime?.storageId,
+        maxBytes: runtime?.limits?.maxSaveBytes,
+        maxValueBytes: runtime?.limits?.maxSaveValueBytes,
+        maxResources: runtime?.limits?.maxResources,
+        fullscreenTarget: () =>
+          currentRuntime.current?.fullscreenTarget?.current ?? null,
+        focused: () =>
+          region.current !== null &&
+          currentRuntime.current?.active !== false &&
+          !document.hidden &&
+          document.hasFocus() &&
+          document.activeElement?.closest(
+            "[data-druid-openui-root], [data-druid-canvas-root]",
+          ) === region.current,
+      },
+    );
+    browser.imports["druid:openui/scroll"] = imports(
+      { metrics: views.metrics, scrollTo: views.scrollTo },
+      controller.signal,
     );
     setSurfaces(browser.surfaces);
     const session = createToolSession(
@@ -161,9 +250,11 @@ function WasmProvider({
     setReady(false);
     setError(undefined);
     const load = async () => {
-      if (wasmUrl) {
+      if (wasmUrl && wasmBytes)
+        throw new Error("Use either wasmUrl or wasmBytes");
+      if (wasmUrl || wasmBytes) {
         const loaded = await loadWasmClient(
-          wasmUrl,
+          wasmBytes ?? wasmUrl!,
           controller.signal,
           {
             getValue(name) {
@@ -177,6 +268,7 @@ function WasmProvider({
             },
           },
           {
+            ...(prepared ? { prepared } : {}),
             fetchResource: latest.current.fetchResource,
             additionalImports: latest.current.additionalImports,
             browserInterop: browser,
@@ -201,18 +293,50 @@ function WasmProvider({
       clientRef.current = null;
       sessionRef.current = null;
     };
-  }, [wasmUrl, getFieldValue, setFieldValue, clientRef, sessionRef, latest]);
-  if (error) return <p role="alert">Could not load UI: {error}</p>;
-  if (!ready) return <p role="status">Loading OpenUI and WASM…</p>;
+  }, [
+    wasmUrl,
+    wasmBytes,
+    prepared,
+    getFieldValue,
+    setFieldValue,
+    clientRef,
+    sessionRef,
+    latest,
+    runtime?.storageId,
+    runtime?.limits?.maxSaveBytes,
+    runtime?.limits?.maxSaveValueBytes,
+    runtime?.limits?.maxResources,
+  ]);
+  if (error) return <p data-druid-error>Could not load UI: {error}</p>;
+  if (!ready) return <p data-druid-status>Loading OpenUI and WASM…</p>;
   return (
-    <BrowserSurfacesContext.Provider value={surfaces}>
-      <KeyboardContext.Provider value={clientRef.current?.dispatchKey ?? null}>
-        <PointerContext.Provider
-          value={clientRef.current?.dispatchPointer ?? null}
+    <RuntimeEnvironmentContext.Provider
+      value={{
+        ...environment,
+        preparationCache,
+        signal,
+        dispatch: (name, params) => clientRef.current?.dispatch(name, params),
+      }}
+    >
+      <BrowserSurfacesContext.Provider value={surfaces}>
+        <KeyboardContext.Provider
+          value={clientRef.current?.dispatchKey ?? null}
         >
-          {children}
-        </PointerContext.Provider>
-      </KeyboardContext.Provider>
-    </BrowserSurfacesContext.Provider>
+          <PointerContext.Provider
+            value={clientRef.current?.dispatchPointer ?? null}
+          >
+            <ScrollContext.Provider value={views}>
+              <div
+                ref={region}
+                data-druid-openui-root
+                style={{ display: "contents" }}
+              >
+                {children}
+              </div>
+            </ScrollContext.Provider>
+          </PointerContext.Provider>
+        </KeyboardContext.Provider>
+      </BrowserSurfacesContext.Provider>
+    </RuntimeEnvironmentContext.Provider>
   );
 }

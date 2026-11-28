@@ -1,0 +1,21 @@
+package test:druid-interop;
+
+interface host {
+    delayed: async func(value: string) -> result<string, string>;
+}
+
+interface client {
+    init: async func() -> result<string, string>;
+    handle-action: async func(value: string) -> result<string, string>;
+}
+
+world game-interop {
+    import host;
+    import wasi:clocks/wall-clock@0.2.8;
+    import wasi:clocks/monotonic-clock@0.2.8;
+    import wasi:io/poll@0.2.8;
+    import wasi:random/random@0.2.8;
+    import wasi:keyvalue/store@0.2.0-draft2;
+
+    export client;
+}

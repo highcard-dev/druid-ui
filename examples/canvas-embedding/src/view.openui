@@ -1,0 +1,1 @@
+root = Viewport(CanvasApp("game", "./game.wasm", 960, 540, "Embedded Breakout"), [Overlay("top", [TextContent("OpenUI overlay · Independent Rust Breakout guest · Click the game to focus")], false)])

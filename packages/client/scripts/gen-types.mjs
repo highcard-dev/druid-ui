@@ -2,7 +2,13 @@ import { generateGuestTypes } from "@bytecodealliance/jco-transpile";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-for (const worldName of ["openui-client", "browser-client"]) {
+for (const worldName of [
+  "openui-client",
+  "browser-client",
+  "scrolling-client",
+  "druid-canvas",
+  "druid-game",
+]) {
   const files = await generateGuestTypes("wit", {
     worldName,
     outDir: "generated",

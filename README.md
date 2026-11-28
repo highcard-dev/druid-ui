@@ -1,4 +1,4 @@
-# Druid UI — OpenUI + WASM SDK
+# Druid UI — OpenUI and Canvas WASM SDK
 
 The breaking v4 release candidate is `4.0.0-rc.1`, available through the npm
 `next` channel after publication. Stable `latest` remains on v3. See the
@@ -8,13 +8,15 @@ Authored OpenUI Lang describes the view. React renders it. A WASM client handles
 named actions, updates state, and calls explicitly registered host tools. Rust is
 the preferred guest language; the starters and generated projects use it by default.
 React/TypeScript remains the host language, and TypeScript guests remain supported.
+Canvas-only guests draw their own UI and controls through the same browser WIT
+bindings. Each artifact implements exactly one lifecycle.
 
 | Package            | Responsibility                                                 |
 | ------------------ | -------------------------------------------------------------- |
 | `@druid-ui/host`   | React runtime, asset loading, state bridge, instance lifecycle |
 | `@druid-ui/client` | Lightweight async guest SDK and canonical WIT                  |
 | `@druid-ui/build`  | Guest builds, type generation, Vite integration (`/vite`)      |
-| `create-druid-ui`  | Full-app, guest-only, and custom-WIT scaffolding               |
+| `create-druid-ui`  | Full-app, guest-only, custom-WIT, and Rust game scaffolding    |
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -37,7 +39,6 @@ import { OpenUIHost } from "@druid-ui/host";
 
 <OpenUIHost
   library={library}
-  openUiSourceUrl="/view.openui"
   wasmUrl="/client/index.wasm"
   toolProvider={{
     load_message: async (args, { signal }) => {
@@ -50,9 +51,118 @@ import { OpenUIHost } from "@druid-ui/host";
 ```
 
 `WasmRoot` accepts a document through `response` and renders caller-supplied
-children. `OpenUIHost` fetches a document and defaults to `Renderer.Content`.
+children. `OpenUIHost` fetches one WASM component, extracts its embedded document, and defaults to `Renderer.Content`.
 Omit `wasmUrl` for ordinary OpenUI without guest behavior. Theme/styles belong
 to the application, not the runtime.
+
+## Single-file UI artifacts
+
+Build with `--document=src/view.openui` (or `buildWasm({ document })`) to embed
+UTF-8 OpenUI source in the outer component's `druid:openui/v1` custom section.
+Only `<name>.wasm` is emitted. The view and guest stay separate source files.
+`OpenUIHost` requires this metadata and accepts only `wasmUrl`; it fetches once.
+Use `transformDocument` for host-side localization after extraction.
+`WasmRoot` also accepts `wasmBytes` instead of `wasmUrl` for already fetched
+components. Bare guest builds and caller-authored `response` remain supported.
+
+This is a breaking change: rebuild and republish existing UI pairs, remove
+`ui.<scope>.openui` from Scroll declarations, and update public listings to the
+new WASM URL. The `openuiUrl`/`openui_url` publication fields are removed.
+WIT interfaces do not change. See [migration details](docs/releases/single-file-ui.md).
+
+## Canvas applications
+
+`DruidUIHost` selects OpenUI or canvas mode from the component's exported
+interface metadata. OpenUI requires an embedded document and `library`; canvas
+mode mounts only a canvas and requires neither. Artifacts exporting both
+lifecycles or neither are rejected. Existing `OpenUIHost` and `WasmRoot` remain
+available for the OpenUI path.
+
+```tsx
+import { DruidUIHost } from "@druid-ui/host";
+
+<DruidUIHost
+  wasmUrl="/game.wasm"
+  canvas={{ className: "game", style: { height: "80dvh" } }}
+/>;
+```
+
+Allocate a nonzero container height. The host fills it, measures CSS dimensions,
+updates backing dimensions for DPR, and calls serialized, coalesced `resize`
+callbacks. It defers zero-size initialization. Pointer input focuses the canvas;
+keyboard input is scoped to focus, with Tab and browser shortcuts preserved.
+Pointer capture, cancel/blur and abort cleanup use the existing browser bindings.
+
+Build the same way as an OpenUI guest, selecting `worldName: "druid-canvas"`
+and omitting `document`. Rust, TypeScript, C and Zig use this world. The shared
+`canvas.wit` drawing API is unchanged; `druid-canvas.wit` adds the separate
+`canvas-client.init(surface)` and `resize(metrics)` lifecycle plus input exports.
+Canvas guests own their state and have no OpenUI actions or state imports.
+
+```ts
+druidUI({
+  entry: "guest/Cargo.toml",
+  language: "rust",
+  worldName: "druid-canvas",
+  name: "game",
+});
+```
+
+TypeScript guests can export the result of
+`createCanvasClient(setup)` from `@druid-ui/client/canvas` as
+`{ canvasClient, keyboard, pointer }`. Setup receives typed `callTool` and `log`;
+handlers implement `init` and optionally `resize`, `keyboard`, and `pointer`.
+Input defaults to no-op handlers. Rust guests should return from `init` after
+setup and use `wit_bindgen::spawn_local` with `async-spawn` for animation.
+
+Create a complete Rust Breakout app with:
+
+```sh
+create-druid-ui my-game --template game
+```
+
+See [the game starter](examples/starter-game) for controls, deterministic
+simulation tests and document-free standalone Rust builds.
+
+For saves, clocks/timers, randomness, fullscreen and controllers, select the
+additive `druid-game` world. Canvas execution now defaults to dedicated workers;
+the explicit trusted `main-thread` option preserves legacy integrations.
+[The runtime guide](docs/canvas-runtime.md) explains the contracts, limits,
+save identities, lifecycle and bridge organization.
+
+OpenUI guests can scroll a `ScrollView` and activate independent canvas guests.
+On isolated hosts, adjacent guests can draw and park until selected.
+See the focused [persistence](examples/persistence),
+[fullscreen](examples/fullscreen), [gamepad](examples/gamepad) and
+[clocks/randomness](examples/clocks-randomness) examples, each with a walkthrough
+and real-browser screenshot.
+
+### Embedding a separate canvas guest
+
+Register `browserComponents` in the enclosing OpenUI library:
+
+```text
+Viewport(
+  CanvasApp("game", "/game.wasm"),
+  [Overlay("top", [TextContent("Game controls")])]
+)
+```
+
+`Canvas(...)` remains a surface owned by the enclosing guest. `CanvasApp(...)`
+loads an independent canvas artifact, with positional `id`, `wasmUrl`, optional
+`width`, `height`, and `label`. Its responsive default is 640×360 CSS layout;
+backing pixels follow DPR. Each child has its own runtime, resources, tool
+session and cancellation signal. Approved tools, confirmation and custom-import
+factories are reused, with the factory called with the child's signal. Child
+failures stay local; URL changes, removal, parent reload and unmount clean up.
+There is no state/event bridge or binary composition between guests.
+
+Relative child URLs resolve against the parent WASM URL, or document base for
+low-level hosts without one. Child fetches omit credentials by default and never
+inherit an authenticated parent fetcher. The trusted host may opt in through
+`fetchCanvasResource`. Serve child files independently and configure CORS for
+remote origins. Reload the parent or use versioned child URLs when remote guests
+change. See [the embedding example](examples/canvas-embedding).
 
 ## Guest behavior
 
@@ -105,7 +215,7 @@ Only the focused region receives keys. Native controls/editable fields are left
 alone, and modified browser shortcuts are not cancelled. Regions are inert in
 isolated previews or guests without the keyboard export.
 
-For mouse/pen/touch input, compose `Pointer("scene", ["move", "down", "up", "wheel"], [Canvas("scene", 640, 400)], "Scene controls")`.
+For mouse/pen/touch input, compose `Pointer("scene", ["move", "down", "up", "wheel"], [Canvas("scene", 640, 400)])`.
 Guests export `pointer.handle-event` from `pointer.wit` (included in `browser-client`).
 The host also exports `BrowserPointer` for React composition. Coordinates/dimensions
 are region-relative CSS pixels: map `x * backingWidth / width` into a canvas.
@@ -152,7 +262,7 @@ Supply `confirmHttpRequest={(url) => showYourConfirmationModal(url)}` to
 modal. Reject that promise on denial; resolving approves the request. Druid's
 public and private hosts supply their existing confirmation modal. Standalone
 hosts default to native browser confirmation. Package loading remains separate:
-fetching the host's WASM/OpenUI pair does not trigger this guest-request prompt.
+fetching the host's self-contained WASM artifact does not trigger this guest-request prompt.
 Serve assets with
 appropriate CORS headers; a single uncompressed GLB/tar can avoid runtime ZIP
 decompression. WebGL matrix uniforms also accept mat4 arrays for GPU skinning.
@@ -187,6 +297,64 @@ still selects its own world in `wit_bindgen::generate!`.
 A standard Rust container is sufficient; no combined Node/Rust image is needed.
 Append `--watch` to rebuild when Rust, Cargo, WIT or the document changes, keeping
 the last output on a build failure. The builder does not run a browser host or publish.
+
+### C and Zig guests
+
+`@druid-ui/build` also accepts one C source entry (plus local headers) or one
+Zig root (plus local Zig imports). Both implement Druid's native async lifecycle
+and await host calls through generated C WIT bindings.
+
+Install `wit-bindgen 0.63.0` on PATH and WASI SDK 34; set `WASI_SDK_PATH` to the
+SDK installation directory. Zig guests additionally require Zig 0.17.1 on PATH.
+These versions are checked by the builder. No compiler is downloaded at runtime.
+
+```sh
+cargo install --locked wit-bindgen-cli --version 0.63.0
+# Download WASI SDK 34 and, for Zig guests, Zig 0.17.1 separately.
+export WASI_SDK_PATH=/path/to/wasi-sdk
+
+druid-ui-build guest/main.c dist --language=c --name=index
+druid-ui-build guest/main.zig dist --language=zig --name=index
+```
+
+The same options work in Vite:
+
+```ts
+druidUI({
+  entry: "guest/main.zig", // Or main.c with language: "c"
+  language: "zig",
+  name: "index",
+  witFiles: ["wit/extension.wit"],
+  worldName: "native-client",
+});
+```
+
+The builder generates `druid.h`, C glue and component metadata for the selected
+world in staging. C includes `druid.h`; Zig imports the translated declarations
+with `@import("druid")`. C uses WASI SDK Clang; Zig emits an object that Clang
+links with the generated glue and SDK libc. The default world remains
+`openui-client`; custom worlds use the existing `witFiles` / `worldName` options.
+`druid-ui-gen-types` continues to generate TypeScript declarations only.
+
+Exports use the generated async callback ABI: keep task state in Druid's task-local
+context, await host subtasks with waitable sets, and release strings, task state,
+subtasks and sets on completion. See the runnable [C](examples/c-client/README.md)
+and [Zig](examples/zig-client/README.md) examples for complete implementations,
+custom WIT imports, state access, and failed host calls. Native WASI filesystem,
+socket and process imports are unsupported; browser capabilities use Druid WIT
+imports and host tools. Custom native build projects and external native libraries
+are not supported by these source-entry builders.
+
+Vite and CLI watch C headers, Zig modules, WIT and document dependencies, rebuilding
+and reloading after success. Failed builds keep the previous outputs. Generated
+staging directories, compiler caches and output files are ignored. Zig's global
+cache defaults to `<outDir>/.druid-cache/zig`; `ZIG_GLOBAL_CACHE_DIR` can override it.
+
+Run `DRUID_TEST_NATIVE=1 npm test -- packages/build/src/native.test.ts` with the
+native tools installed for real JCO/JSPI execution and CLI watch checks. The CI
+native job installs pinned tools and runs both examples. `npm run build:examples`
+builds all examples; append `-- --exclude-native` to omit C/Zig when their tools
+are unavailable.
 
 ### Optional Node/Vite integration
 

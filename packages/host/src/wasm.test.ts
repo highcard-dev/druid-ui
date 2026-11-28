@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { loadWasmClient } from "./wasm";
+import { loadWasmClient, loadCanvasClient, prepareWasm } from "./wasm";
 import type { PointerEvent } from "@druid-ui/client/types";
 
 const state = { getValue: vi.fn(), setValue: vi.fn() };
@@ -10,6 +10,32 @@ const worker = {
   onmessage: undefined as ((event: MessageEvent) => void) | undefined,
   onerror: undefined as ((event: ErrorEvent) => void) | undefined,
 };
+
+it.each([
+  { exports: [["druid:openui/canvas-client", "instance"]], valid: true },
+  {
+    exports: [
+      ["druid:openui/client", "instance"],
+      ["druid:openui/canvas-client", "instance"],
+    ],
+    valid: false,
+  },
+  { exports: [], valid: false },
+])(
+  "uses JCO interface metadata to select or reject a lifecycle: %j",
+  async ({ exports, valid }) => {
+    worker.postMessage.mockImplementation(() =>
+      worker.onmessage?.(
+        new MessageEvent("message", {
+          data: { files: [["client.js", new Uint8Array()]], exports },
+        }),
+      ),
+    );
+    const result = prepareWasm("/guest.wasm", new AbortController().signal);
+    if (valid) expect((await result).mode).toBe("canvas");
+    else await expect(result).rejects.toThrow("exactly one lifecycle");
+  },
+);
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -160,7 +186,10 @@ it("dispatches optional pointer exports directly and stops them after guest disp
   worker.postMessage.mockImplementation(() =>
     worker.onmessage?.(
       new MessageEvent("message", {
-        data: { files: [["client.js", new TextEncoder().encode(script)]] },
+        data: {
+          files: [["client.js", new TextEncoder().encode(script)]],
+          exports: [["druid:openui/client", "instance"]],
+        },
       }),
     ),
   );
@@ -214,4 +243,58 @@ it("dispatches optional pointer exports directly and stops them after guest disp
   client.dispatchPointer!(event);
   expect(receive).not.toHaveBeenCalled();
   expect(revoke).toHaveBeenCalledTimes(2);
+});
+
+it("instantiates a canvas guest with its own import-factory signal and tool session", async () => {
+  const script = `export async function instantiate(_,imports){return {canvasClient:{init:async surface=>{await imports['druid:openui/host'].call('ready',JSON.stringify({surface}));},resize:async()=>{}}};}`;
+  const revoke = vi.fn();
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL() {
+        return `data:text/javascript,${encodeURIComponent(script)}`;
+      }
+      static revokeObjectURL = revoke;
+    },
+  );
+  const first = new AbortController(),
+    second = new AbortController();
+  const disposed = vi.fn();
+  const imports = vi.fn((signal: AbortSignal) => {
+    signal.addEventListener("abort", disposed, { once: true });
+    return {};
+  });
+  const prepared = {
+    bytes: new Uint8Array(),
+    mode: "canvas" as const,
+    files: [["client.js", new TextEncoder().encode(script)]] as Array<
+      [string, Uint8Array]
+    >,
+  };
+  const ready = vi.fn().mockResolvedValue("done");
+  const { createToolSession } = await import("./tools");
+  const a = await loadCanvasClient(prepared, first.signal, {
+    additionalImports: imports,
+    session: createToolSession(first.signal, () => ({ ready })),
+  });
+  const b = await loadCanvasClient(prepared, second.signal, {
+    additionalImports: imports,
+    session: createToolSession(second.signal, () => ({ ready })),
+  });
+  await Promise.all([a.init(1), b.init(2)]);
+  expect(imports.mock.calls.map(([signal]) => signal)).toEqual([
+    first.signal,
+    second.signal,
+  ]);
+  expect(ready.mock.calls.map(([args]) => args)).toEqual([
+    { surface: 1 },
+    { surface: 2 },
+  ]);
+  expect(revoke).toHaveBeenCalledTimes(2);
+  first.abort();
+  expect(disposed).toHaveBeenCalledTimes(1);
+  await b.init(3);
+  expect(ready).toHaveBeenCalledTimes(3);
+  second.abort();
+  expect(disposed).toHaveBeenCalledTimes(2);
 });

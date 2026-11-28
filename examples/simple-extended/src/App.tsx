@@ -27,7 +27,7 @@ export function App() {
   return (
     <OpenUIHost
       library={library}
-      openUiSourceUrl={source}
+
       wasmUrl={`${import.meta.env.BASE_URL}client/index.wasm`}
       toolProvider={tools}
     />

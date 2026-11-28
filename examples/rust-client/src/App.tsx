@@ -2,7 +2,6 @@ import { defineAction } from "@openuidev/react-lang";
 import { openuiLibrary } from "@openuidev/react-ui";
 import { OpenUIHost, type ToolProvider } from "@druid-ui/host";
 import { z } from "zod";
-import source from "./view.openui?url";
 
 const library = openuiLibrary.extend({
   actions: {
@@ -38,7 +37,7 @@ export function App() {
   return (
     <OpenUIHost
       library={library}
-      openUiSourceUrl={source}
+
       wasmUrl={`${import.meta.env.BASE_URL}client/index.wasm`}
       toolProvider={tools}
     />

@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -9,7 +10,7 @@ const dispatch = vi.fn();
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(source)),
+    vi.fn(async () => new Response(await componentFixture(source))),
   );
   vi.mocked(loadWasmClient).mockResolvedValue({ dispatch });
 });

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BrowserPointer, PointerContext } from "./pointer";
-import { BrowserKeyboard, KeyboardContext } from "./keyboard";
+import { BrowserPointer } from "../components/pointer";
+import { PointerContext } from "./pointer";
+import { BrowserKeyboard } from "../components/keyboard";
+import { KeyboardContext } from "./keyboard";
 
 let frames: Map<number, FrameRequestCallback>;
 beforeEach(() => {
@@ -68,8 +70,8 @@ function setup(
   const view = render(
     <PointerContext.Provider value={dispatch}>
       <BrowserPointer id="scene" events={events} preventContextMenu={menu}>
-        <canvas aria-label="Art" />
-        <input aria-label="Text" />
+        <canvas />
+        <input />
         <button>Play</button>
         <a href="#">Link</a>
         <div contentEditable suppressContentEditableWarning>
@@ -79,7 +81,9 @@ function setup(
       <button>Outside</button>
     </PointerContext.Provider>,
   );
-  const region = screen.getByRole("group"),
+  const region = view.container.querySelector<HTMLElement>(
+    "[data-druid-pointer=scene]",
+  )!,
     active = capture(region);
   vi.spyOn(region, "getBoundingClientRect").mockReturnValue({
     x: 10,
@@ -97,7 +101,7 @@ function setup(
     dispatch,
     region,
     active,
-    canvas: screen.getByLabelText("Art"),
+    canvas: region.querySelector("canvas")!,
   };
 }
 it("delivers typed coordinates, dimensions, buttons, device, pressure and modifiers", () => {
@@ -226,12 +230,12 @@ it("normalizes wheel units and preserves modified browser zoom and unbound scrol
   rerender(
     <PointerContext.Provider value={dispatch}>
       <BrowserPointer id="scene" events={[]}>
-        <canvas aria-label="Art" />
+        <canvas />
       </BrowserPointer>
     </PointerContext.Provider>,
   );
   dispatch.mockClear();
-  expect(fireEvent.wheel(screen.getByLabelText("Art"), { deltaY: 9 })).toBe(
+  expect(fireEvent.wheel(document.querySelector("canvas")!, { deltaY: 9 })).toBe(
     true,
   );
   expect(dispatch).not.toHaveBeenCalled();
@@ -239,7 +243,7 @@ it("normalizes wheel units and preserves modified browser zoom and unbound scrol
 it("does not consume native controls, typing, unrequested events or outside-page input", () => {
   const { dispatch, canvas } = setup(["down"]);
   for (const el of [
-    screen.getByLabelText("Text"),
+    screen.getByRole("textbox"),
     screen.getByText("Play"),
     screen.getByText("Link"),
     screen.getByText("Editable"),
@@ -265,7 +269,7 @@ it("reports clicks and optional context-menu suppression only within the active 
     expect.objectContaining({ kind: "double-click" }),
   );
   expect(fireEvent.contextMenu(canvas)).toBe(false);
-  expect(fireEvent.contextMenu(screen.getByLabelText("Text"))).toBe(true);
+  expect(fireEvent.contextMenu(screen.getByRole("textbox"))).toBe(true);
 });
 it("releases held state on cancel, capture loss, omitted up and focus/window loss", () => {
   const { dispatch, canvas, region, active } = setup(["down"]);
@@ -293,7 +297,7 @@ it("releases held state on cancel, capture loss, omitted up and focus/window los
   );
   expect(active.size).toBe(0);
   fireEvent.pointerDown(canvas, { buttons: 1 });
-  screen.getByLabelText("Text").focus();
+  screen.getByRole("textbox").focus();
   expect(dispatch).toHaveBeenLastCalledWith(
     expect.objectContaining({ kind: "blur", buttons: 0 }),
   );
@@ -306,17 +310,19 @@ it("isolates nested regions and composes with a keyboard scope", () => {
       <BrowserKeyboard id="keys" codes={["Space"]}>
         <PointerContext.Provider value={dispatch}>
           <BrowserPointer id="outer" events={["down", "move"]}>
-            <BrowserPointer id="inner" events={["down", "move"]} label="Inner">
-              <canvas aria-label="Inner art" />
+            <BrowserPointer id="inner" events={["down", "move"]}>
+              <canvas />
             </BrowserPointer>
           </BrowserPointer>
         </PointerContext.Provider>
       </BrowserKeyboard>
     </KeyboardContext.Provider>,
   );
-  const inner = screen.getByRole("group", { name: "Inner" });
+  const inner = document.querySelector<HTMLElement>(
+    "[data-druid-pointer=inner]",
+  )!;
   capture(inner);
-  fireEvent.pointerDown(screen.getByLabelText("Inner art"), { buttons: 1 });
+  fireEvent.pointerDown(inner.querySelector("canvas")!, { buttons: 1 });
   expect(dispatch).toHaveBeenCalledOnce();
   expect(dispatch).toHaveBeenLastCalledWith(
     expect.objectContaining({ region: "inner" }),
@@ -340,7 +346,7 @@ it("cancels pending frames/listeners on unmount and is inert without a guest exp
       Preview
     </BrowserPointer>,
   );
-  const preview = screen.getByRole("group");
+  const preview = screen.getByText("Preview");
   expect(preview).not.toHaveAttribute("tabindex");
   expect(preview.style.touchAction).toBeUndefined();
   expect(fireEvent.pointerDown(preview)).toBe(true);

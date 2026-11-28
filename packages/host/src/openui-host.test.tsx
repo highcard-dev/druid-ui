@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { openuiLibrary } from "@openuidev/react-ui";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -15,9 +16,11 @@ beforeEach(() => {
     vi.fn(
       async (url: string) =>
         new Response(
-          `root = TextContent("${
-            url === "/first.openui" ? "First" : "Updated"
-          } document")`,
+          await componentFixture(
+            `root = TextContent("${
+              url === "/first.wasm" ? "First" : "Updated"
+            } document")`,
+          ),
         ),
     ),
   );
@@ -32,17 +35,19 @@ afterEach(() => {
 it("fetches private documents through the caller and refetches on reloadKey", async () => {
   const fetchResource = vi.fn(
     async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      new Response('root = TextContent("Private document")'),
+      new Response(
+        await componentFixture('root = TextContent("Private document")'),
+      ),
   );
   const props = {
     library: openuiLibrary,
-    openUiSourceUrl: "/private.openui",
+    wasmUrl: "/private.wasm",
     fetchResource,
   };
   const { rerender } = render(<OpenUIHost {...props} reloadKey={1} />);
   expect(await screen.findByText("Private document")).toBeInTheDocument();
   const signal = fetchResource.mock.calls[0]![1]?.signal;
-  expect(fetchResource).toHaveBeenCalledWith("/private.openui", {
+  expect(fetchResource).toHaveBeenCalledWith("/private.wasm", {
     signal: expect.any(AbortSignal),
   });
   expect(fetch).not.toHaveBeenCalled();
@@ -52,21 +57,21 @@ it("fetches private documents through the caller and refetches on reloadKey", as
   expect(await screen.findByText("Private document")).toBeInTheDocument();
 });
 
-it("renders an independent document and accepts an updated source", async () => {
+it("renders the embedded document and accepts an updated source", async () => {
   const { rerender } = render(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/first.openui"
+
       wasmUrl="/first.wasm"
     />,
   );
-  expect(screen.getByRole("status")).toHaveTextContent("Loading");
+  expect(screen.getByText("Loading OpenUI and WASM…")).toBeInTheDocument();
   expect(await screen.findByText("First document")).toBeInTheDocument();
-  expect(fetch).toHaveBeenCalledWith("/first.openui", {
+  expect(fetch).toHaveBeenCalledWith("/first.wasm", {
     signal: expect.any(AbortSignal),
   });
   expect(loadWasmClient).toHaveBeenCalledWith(
-    "/first.wasm",
+    expect.any(Uint8Array),
     expect.any(AbortSignal),
     { getValue: expect.any(Function), setValue: expect.any(Function) },
     expect.any(Object),
@@ -76,7 +81,7 @@ it("renders an independent document and accepts an updated source", async () => 
   rerender(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/updated.openui"
+
       wasmUrl="/updated.wasm"
     />,
   );
@@ -88,8 +93,8 @@ it("renders an independent document and accepts an updated source", async () => 
 it("initializes exactly one new guest when reloading an unchanged document URL", async () => {
   const props = {
     library: openuiLibrary,
-    openUiSourceUrl: "/first.openui",
-    wasmUrl: "/client.wasm",
+
+    wasmUrl: "/first.wasm",
   };
   const { rerender } = render(<OpenUIHost {...props} reloadKey={1} />);
   await screen.findByText("First document");
@@ -107,13 +112,13 @@ it("shows HTTP errors instead of rendering an error page as OpenUI", async () =>
   render(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/missing"
+
       wasmUrl="/client.wasm"
     />,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "OpenUI document request failed (404)",
-  );
+  expect(
+    await screen.findByText("WASM request failed (404)", { exact: false }),
+  ).toBeInTheDocument();
   expect(loadWasmClient).not.toHaveBeenCalled();
 });
 
@@ -122,11 +127,13 @@ it("surfaces WASM loading failures", async () => {
   render(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/first.openui"
+
       wasmUrl="/bad.wasm"
     />,
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent("Invalid WASM");
+  expect(
+    await screen.findByText("Invalid WASM", { exact: false }),
+  ).toBeInTheDocument();
 });
 
 it("ignores late responses after URLs change and aborts on unmount", async () => {
@@ -140,20 +147,24 @@ it("ignores late responses after URLs change and aborts on unmount", async () =>
   const { rerender, unmount } = render(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/first.openui"
+
       wasmUrl="/first.wasm"
     />,
   );
   rerender(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/updated.openui"
+
       wasmUrl="/updated.wasm"
     />,
   );
   expect(await screen.findByText("Updated document")).toBeInTheDocument();
   await act(async () => {
-    resolveFirst(new Response('root = TextContent("Stale document")'));
+    resolveFirst(
+      new Response(
+        await componentFixture('root = TextContent("Stale document")'),
+      ),
+    );
   });
   await waitFor(() =>
     expect(screen.queryByText("Stale document")).not.toBeInTheDocument(),
@@ -176,7 +187,7 @@ it("cancels a pending WASM load and blocks its state writes after a URL change",
   const { rerender } = render(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/first.openui"
+
       wasmUrl="/first.wasm"
     />,
   );
@@ -186,7 +197,7 @@ it("cancels a pending WASM load and blocks its state writes after a URL change",
   rerender(
     <OpenUIHost
       library={openuiLibrary}
-      openUiSourceUrl="/updated.openui"
+
       wasmUrl="/updated.wasm"
     />,
   );
@@ -198,4 +209,37 @@ it("cancels a pending WASM load and blocks its state writes after a URL change",
   });
   expect(screen.getByText("Updated document")).toBeInTheDocument();
   expect(screen.queryByText("First document")).not.toBeInTheDocument();
+});
+
+it("reports a missing embedded document before starting the guest", async () => {
+  vi.mocked(fetch).mockResolvedValue(
+    new Response(new Uint8Array([0, 97, 115, 109, 13, 0, 1, 0])),
+  );
+  const onRuntimeError = vi.fn();
+  render(
+    <OpenUIHost
+      library={openuiLibrary}
+      wasmUrl="/bare.wasm"
+      onRuntimeError={onRuntimeError}
+    />,
+  );
+  expect(
+    await screen.findByText("Missing embedded OpenUI document", { exact: false }),
+  ).toBeInTheDocument();
+  expect(onRuntimeError).toHaveBeenCalledTimes(1);
+  expect(loadWasmClient).not.toHaveBeenCalled();
+});
+
+it("transforms the embedded document without an extra fetch", async () => {
+  render(
+    <OpenUIHost
+      library={openuiLibrary}
+      wasmUrl="/first.wasm"
+      transformDocument={(source) => source.replace("First", "Localized")}
+    />,
+  );
+  expect(await screen.findByText("Localized document")).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const bytes = vi.mocked(loadWasmClient).mock.calls[0]![0];
+  expect(bytes).toBeInstanceOf(Uint8Array);
 });

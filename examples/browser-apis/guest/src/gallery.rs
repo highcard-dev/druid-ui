@@ -1,13 +1,9 @@
-use crate::druid::openui::{animation, audio, canvas, state, video, webgl, webgpu};
-use serde_json::json;
+use crate::druid::openui::{animation, audio, canvas, host, video, webgl, webgpu};
 use std::{
     cell::{Cell, RefCell},
     f32::consts::TAU,
 };
 
-fn text(key: &str, value: &str) {
-    state::set_value(key, &json!(value).to_string());
-}
 fn point(x: f32, y: f32) -> canvas::Point {
     canvas::Point { x, y }
 }
@@ -40,17 +36,19 @@ fn path(
 
 struct Gl {
     context: u32,
+    surface: u32,
     program: u32,
     buffer: u32,
 }
 impl Gl {
-    fn new() -> Result<Self, String> {
-        let context = webgl::open(canvas::open("gl", 640, 400)?)?;
+    fn new(surface: u32) -> Result<Self, String> {
+        let context = webgl::open(surface)?;
         let program =
             webgl::create_program(context, include_str!("orb.vert"), include_str!("orb.frag"))?;
         let buffer = webgl::create_buffer(context, &[-1., -1., 3., -1., -1., 3.], false)?;
         Ok(Self {
             context,
+            surface,
             program,
             buffer,
         })
@@ -66,10 +64,19 @@ impl Gl {
                 stride: 0,
                 offset: 0,
             }],
-            &[webgl::Uniform {
-                name: "time".into(),
-                values: vec![time],
-            }],
+            &[
+                webgl::Uniform {
+                    name: "time".into(),
+                    values: vec![time],
+                },
+                webgl::Uniform {
+                    name: "resolution".into(),
+                    values: {
+                        let m = canvas::get_metrics(self.surface)?;
+                        vec![m.backing_width as f32, m.backing_height as f32]
+                    },
+                },
+            ],
             4,
             0,
             3,
@@ -87,29 +94,49 @@ struct Gpu {
     render_group: u32,
 }
 impl Gpu {
-    async fn new() -> Result<Self, String> {
+    async fn new(surface: u32) -> Result<Self, String> {
         let device = webgpu::request_device(None).await?;
         let info = webgpu::get_device_info(device)?;
         let stars = webgpu::create_buffer(device, 16384 * 16, 128)?;
         let uniform = webgpu::create_buffer(device, 16, 64 | 8)?;
-        let compute_layout = webgpu::create_bind_group_layout(device, &[
-            gpu_buffer_layout(0, 4, webgpu::BufferBindingType::Storage, 16384 * 16),
-            gpu_buffer_layout(1, 4, webgpu::BufferBindingType::Uniform, 16),
-        ])?;
-        let render_layout = webgpu::create_bind_group_layout(device, &[
-            gpu_buffer_layout(0, 1, webgpu::BufferBindingType::ReadOnlyStorage, 16384 * 16),
-            gpu_buffer_layout(1, 1, webgpu::BufferBindingType::Uniform, 16),
-        ])?;
-        let compute_shader = webgpu::create_shader(device, include_str!("galaxy.wgsl").into()).await?;
-        let render_shader = webgpu::create_shader(device, include_str!("stars.wgsl").into()).await?;
+        let compute_layout = webgpu::create_bind_group_layout(
+            device,
+            &[
+                gpu_buffer_layout(0, 4, webgpu::BufferBindingType::Storage, 16384 * 16),
+                gpu_buffer_layout(1, 4, webgpu::BufferBindingType::Uniform, 16),
+            ],
+        )?;
+        let render_layout = webgpu::create_bind_group_layout(
+            device,
+            &[
+                gpu_buffer_layout(0, 1, webgpu::BufferBindingType::ReadOnlyStorage, 16384 * 16),
+                gpu_buffer_layout(1, 1, webgpu::BufferBindingType::Uniform, 16),
+            ],
+        )?;
+        let compute_shader =
+            webgpu::create_shader(device, include_str!("galaxy.wgsl").into()).await?;
+        let render_shader =
+            webgpu::create_shader(device, include_str!("stars.wgsl").into()).await?;
         let compute = webgpu::create_compute_pipeline(
             device,
-            webgpu::ComputePipelineDescriptor { stage: webgpu::ShaderStage { shader: compute_shader, entry: "evolve".into() }, layouts: vec![compute_layout] },
+            webgpu::ComputePipelineDescriptor {
+                stage: webgpu::ShaderStage {
+                    shader: compute_shader,
+                    entry: "evolve".into(),
+                },
+                layouts: vec![compute_layout],
+            },
         )
         .await?;
         let render = webgpu::create_render_pipeline(
             device,
-            gpu_render_descriptor(render_shader, "vertex", "fragment", info.preferred_format, vec![render_layout]),
+            gpu_render_descriptor(
+                render_shader,
+                "vertex",
+                "fragment",
+                info.preferred_format,
+                vec![render_layout],
+            ),
         )
         .await?;
         let bindings = [
@@ -118,8 +145,17 @@ impl Gpu {
         ];
         let compute_group = webgpu::create_bind_group(compute_layout, &bindings)?;
         let render_group = webgpu::create_bind_group(render_layout, &bindings)?;
-        let surface = canvas::open("gpu", 640, 400)?;
-        webgpu::configure_surface(device, surface, webgpu::SurfaceConfiguration { format: info.preferred_format, alpha: webgpu::AlphaMode::Opaque, width: 640, height: 400 })?;
+        let metrics = canvas::get_metrics(surface)?;
+        webgpu::configure_surface(
+            device,
+            surface,
+            webgpu::SurfaceConfiguration {
+                format: info.preferred_format,
+                alpha: webgpu::AlphaMode::Opaque,
+                width: metrics.backing_width,
+                height: metrics.backing_height,
+            },
+        )?;
         Ok(Self {
             device,
             surface,
@@ -132,40 +168,142 @@ impl Gpu {
     }
     fn draw(&self, time: f32) -> Result<(), String> {
         let mut bytes = [0u8; 16];
-        for (i, v) in [time, 640., 400., 16384.].iter().enumerate() {
+        let metrics = canvas::get_metrics(self.surface)?;
+        for (i, v) in [
+            time,
+            metrics.backing_width as f32,
+            metrics.backing_height as f32,
+            16384.,
+        ]
+        .iter()
+        .enumerate()
+        {
             bytes[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
         }
         webgpu::write_buffer(self.uniform, 0, &bytes)?;
         let frame = webgpu::begin_frame(self.device)?;
         let result = (|| {
-            webgpu::encode_compute_pass(frame, webgpu::ComputePassDescriptor { timestamps: None }, &[
-                webgpu::ComputeCommand::Pipeline(self.compute),
-                webgpu::ComputeCommand::Group(webgpu::GroupCommand { index: 0, group: self.compute_group, dynamic_offsets: vec![] }),
-                webgpu::ComputeCommand::Dispatch(webgpu::DispatchCommand { x: 256, y: 1, z: 1 }),
-            ])?;
-            webgpu::encode_render_pass(frame, &gpu_surface_pass(self.surface), &[
-                webgpu::RenderCommand::Pipeline(self.render),
-                webgpu::RenderCommand::Group(webgpu::GroupCommand { index: 0, group: self.render_group, dynamic_offsets: vec![] }),
-                webgpu::RenderCommand::Draw(webgpu::DrawCommand { vertices: 6, instances: 16384, first_vertex: 0, first_instance: 0 }),
-            ])?;
+            webgpu::encode_compute_pass(
+                frame,
+                webgpu::ComputePassDescriptor { timestamps: None },
+                &[
+                    webgpu::ComputeCommand::Pipeline(self.compute),
+                    webgpu::ComputeCommand::Group(webgpu::GroupCommand {
+                        index: 0,
+                        group: self.compute_group,
+                        dynamic_offsets: vec![],
+                    }),
+                    webgpu::ComputeCommand::Dispatch(webgpu::DispatchCommand {
+                        x: 256,
+                        y: 1,
+                        z: 1,
+                    }),
+                ],
+            )?;
+            webgpu::encode_render_pass(
+                frame,
+                &gpu_surface_pass(self.surface),
+                &[
+                    webgpu::RenderCommand::Pipeline(self.render),
+                    webgpu::RenderCommand::Group(webgpu::GroupCommand {
+                        index: 0,
+                        group: self.render_group,
+                        dynamic_offsets: vec![],
+                    }),
+                    webgpu::RenderCommand::Draw(webgpu::DrawCommand {
+                        vertices: 6,
+                        instances: 16384,
+                        first_vertex: 0,
+                        first_instance: 0,
+                    }),
+                ],
+            )?;
             webgpu::submit_frame(frame)
         })();
-        if result.is_err() { let _ = webgpu::destroy(frame); }
+        if result.is_err() {
+            let _ = webgpu::destroy(frame);
+        }
         result
     }
 }
 
-pub fn gpu_buffer_layout(binding: u32, visibility: u32, kind: webgpu::BufferBindingType, size: u32) -> webgpu::LayoutEntry {
-    webgpu::LayoutEntry { binding, visibility, layout: webgpu::BindingLayout::Buffer(webgpu::BufferLayout { kind, dynamic: false, min_binding_size: size }) }
+pub fn gpu_buffer_layout(
+    binding: u32,
+    visibility: u32,
+    kind: webgpu::BufferBindingType,
+    size: u32,
+) -> webgpu::LayoutEntry {
+    webgpu::LayoutEntry {
+        binding,
+        visibility,
+        layout: webgpu::BindingLayout::Buffer(webgpu::BufferLayout {
+            kind,
+            dynamic: false,
+            min_binding_size: size,
+        }),
+    }
 }
 pub fn gpu_buffer_binding(binding: u32, buffer: u32, size: u32) -> webgpu::Binding {
-    webgpu::Binding { binding, resource: webgpu::BindingResource::Buffer(webgpu::BufferBinding { buffer, offset: 0, size: Some(size) }) }
+    webgpu::Binding {
+        binding,
+        resource: webgpu::BindingResource::Buffer(webgpu::BufferBinding {
+            buffer,
+            offset: 0,
+            size: Some(size),
+        }),
+    }
 }
-pub fn gpu_render_descriptor(shader: u32, vertex: &str, fragment: &str, format: webgpu::TextureFormat, layouts: Vec<u32>) -> webgpu::RenderPipelineDescriptor {
-    webgpu::RenderPipelineDescriptor { vertex: webgpu::ShaderStage { shader, entry: vertex.into() }, fragment: Some(webgpu::ShaderStage { shader, entry: fragment.into() }), layouts, vertex_buffers: vec![], primitive: webgpu::PrimitiveState { topology: webgpu::PrimitiveTopology::TriangleList, front: webgpu::FrontFace::Ccw, cull: webgpu::CullMode::None, strip_index_format: None }, depth: None, colors: vec![webgpu::ColorTarget { format, blend: None, write_mask: 15 }], sample_count: 1, alpha_to_coverage: false }
+pub fn gpu_render_descriptor(
+    shader: u32,
+    vertex: &str,
+    fragment: &str,
+    format: webgpu::TextureFormat,
+    layouts: Vec<u32>,
+) -> webgpu::RenderPipelineDescriptor {
+    webgpu::RenderPipelineDescriptor {
+        vertex: webgpu::ShaderStage {
+            shader,
+            entry: vertex.into(),
+        },
+        fragment: Some(webgpu::ShaderStage {
+            shader,
+            entry: fragment.into(),
+        }),
+        layouts,
+        vertex_buffers: vec![],
+        primitive: webgpu::PrimitiveState {
+            topology: webgpu::PrimitiveTopology::TriangleList,
+            front: webgpu::FrontFace::Ccw,
+            cull: webgpu::CullMode::None,
+            strip_index_format: None,
+        },
+        depth: None,
+        colors: vec![webgpu::ColorTarget {
+            format,
+            blend: None,
+            write_mask: 15,
+        }],
+        sample_count: 1,
+        alpha_to_coverage: false,
+    }
 }
 pub fn gpu_surface_pass(surface: u32) -> webgpu::RenderPassDescriptor {
-    webgpu::RenderPassDescriptor { colors: vec![webgpu::ColorAttachment { target: webgpu::AttachmentTarget::Surface(surface), resolve: None, load: webgpu::LoadOp::Clear, store: webgpu::StoreOp::Store, clear: webgpu::Color { r: 0.048, g: 0.079, b: 0.059, a: 1. } }], depth: None, timestamps: None }
+    webgpu::RenderPassDescriptor {
+        colors: vec![webgpu::ColorAttachment {
+            target: webgpu::AttachmentTarget::Surface(surface),
+            resolve: None,
+            load: webgpu::LoadOp::Clear,
+            store: webgpu::StoreOp::Store,
+            clear: webgpu::Color {
+                r: 0.048,
+                g: 0.079,
+                b: 0.059,
+                a: 1.,
+            },
+        }],
+        depth: None,
+        timestamps: None,
+    }
 }
 
 pub struct Clip {
@@ -176,7 +314,7 @@ pub struct Clip {
     timestamp: f64,
 }
 impl Clip {
-    async fn new() -> Result<Self, String> {
+    async fn new(surface: u32) -> Result<Self, String> {
         let bytes = include_bytes!("../../fixtures/aurora.ivf");
         let mut frames = Vec::new();
         let mut offset = 32;
@@ -192,14 +330,7 @@ impl Clip {
         if frames.is_empty() {
             return Err("Bundled video contains no frames".into());
         }
-        let decoder = video::create_decoder(
-            canvas::open("decoded", 480, 270)?,
-            "vp8".into(),
-            480,
-            270,
-            vec![],
-        )
-        .await?;
+        let decoder = video::create_decoder(surface, "vp8".into(), 480, 270, vec![]).await?;
         Ok(Self {
             decoder,
             frames,
@@ -265,28 +396,25 @@ impl Sound {
         audio::close(self.context)
     }
 }
-struct Gallery {
+struct Scene {
     surface: u32,
-    wave: u32,
-    clock: u32,
+    kind: String,
     gl: Option<Gl>,
     gpu: Option<Gpu>,
     clip: Option<Clip>,
+    error: Option<String>,
 }
 thread_local! {
-    static GALLERY:RefCell<Option<Gallery>>=const {RefCell::new(None)};
-    static RUNNING:Cell<bool>=const {Cell::new(false)};
+    static SCENE:RefCell<Option<Scene>>=const {RefCell::new(None)};
     static PAUSED:Cell<bool>=const {Cell::new(false)};
     static PLAYER:Cell<Option<u32>>=const {Cell::new(None)};
     static SOUND:RefCell<Option<Sound>>=const {RefCell::new(None)};
+    static AUDIO_BUSY:Cell<bool>=const {Cell::new(false)};
     static POINTER:Cell<[f32;3]>=const {Cell::new([320.,200.,1.])};
     static PRESSED:Cell<bool>=const {Cell::new(false)};
 }
 pub fn pointer(event: crate::exports::druid::openui::pointer::PointerEvent) {
     use crate::exports::druid::openui::pointer::EventKind;
-    if event.region != "orbit" {
-        return;
-    }
     let mut value = POINTER.get();
     match event.kind {
         EventKind::Move | EventKind::Down | EventKind::Enter => {
@@ -298,68 +426,63 @@ pub fn pointer(event: crate::exports::druid::openui::pointer::PointerEvent) {
             value[2] = (value[2] - event.wheel_y * 0.001).clamp(0.4, 1.5)
         }
         EventKind::Up | EventKind::Cancel | EventKind::Blur => PRESSED.set(false),
-        EventKind::Leave if event.buttons == 0 => {
-            value[0] = 320.;
-            value[1] = 200.;
-        }
         _ => (),
     }
     POINTER.set(value);
 }
-pub async fn init() -> Result<(), String> {
-    let surface = canvas::open("canvas", 640, 400)?;
-    let wave = canvas::open("wave", 640, 400)?;
-    let clock = canvas::open("clock", 640, 400)?;
-    let gl = match Gl::new() {
-        Ok(g) => {
-            text("$glStatus", "GLSL shaders · persistent vertex buffer");
-            Some(g)
-        }
-        Err(e) => {
-            text("$glStatus", &e);
-            None
-        }
+pub async fn init(surface: u32, kind: &str) -> Result<(), String> {
+    let mut scene = Scene {
+        surface,
+        kind: kind.into(),
+        gl: None,
+        gpu: None,
+        clip: None,
+        error: None,
     };
-    let gpu = match Gpu::new().await {
-        Ok(g) => {
-            text(
-                "$gpuStatus",
-                "16,384 particles · GPU compute + instanced rendering",
-            );
-            Some(g)
-        }
-        Err(e) => {
-            text("$gpuStatus", &e);
-            None
-        }
+    let result = match kind {
+        "gl" => Gl::new(surface).map(|gl| scene.gl = Some(gl)),
+        "gpu" => Gpu::new(surface).await.map(|gpu| scene.gpu = Some(gpu)),
+        "decoded" => Clip::new(surface).await.map(|clip| scene.clip = Some(clip)),
+        "video" => match video::open("player", "./media/aurora.webm", true, true) {
+            Ok(id) => {
+                PLAYER.set(Some(id));
+                video::play(id).await
+            }
+            Err(e) => Err(e),
+        },
+        _ => Ok(()),
     };
-    let clip = match Clip::new().await {
-        Ok(c) => {
-            text("$videoStatus", "VP8 · 480 × 270 · 24 frames / second");
-            Some(c)
+    if let Err(error) = result {
+        host::log(&error);
+        scene.error = Some(error);
+    }
+    SCENE.with(|s| s.replace(Some(scene)));
+    wit_bindgen::spawn_local(async {
+        if let Err(e) = start().await {
+            host::log(&e);
         }
-        Err(e) => {
-            text("$videoStatus", &e);
-            None
-        }
-    };
-    match video::open("gallery-video", "./media/aurora.webm", true, true) {
-        Ok(id) => PLAYER.set(Some(id)),
-        Err(e) => text("$videoStatus", &e),
-    };
-    GALLERY.with(|g| {
-        g.replace(Some(Gallery {
-            surface,
-            wave,
-            clock,
-            gl,
-            gpu,
-            clip,
-        }))
     });
     Ok(())
 }
-
+pub fn resize(_: canvas::Metrics) -> Result<(), String> {
+    SCENE.with(|s| {
+        if let Some(gpu) = s.borrow().as_ref().and_then(|s| s.gpu.as_ref()) {
+            let m = canvas::get_metrics(gpu.surface)?;
+            let info = webgpu::get_device_info(gpu.device)?;
+            webgpu::configure_surface(
+                gpu.device,
+                gpu.surface,
+                webgpu::SurfaceConfiguration {
+                    format: info.preferred_format,
+                    alpha: webgpu::AlphaMode::Opaque,
+                    width: m.backing_width,
+                    height: m.backing_height,
+                },
+            )?;
+        }
+        Ok(())
+    })
+}
 fn orbit(surface: u32, time: f32) -> Result<(), String> {
     let [cx, cy, scale] = POINTER.get();
     let mut commands = vec![
@@ -377,7 +500,7 @@ fn orbit(surface: u32, time: f32) -> Result<(), String> {
             ["#355a46", "#416c4d", "#4e7a54", "#62875d", "#7f9e6a"][ring],
         );
     }
-    canvas::draw(surface, &commands)?;
+    crate::render::draw(surface, 640., 400., &commands)?;
     let particles: Vec<_> = (0..1000)
         .flat_map(|i| {
             let seed = i as f32 * 2.399963;
@@ -392,8 +515,10 @@ fn orbit(surface: u32, time: f32) -> Result<(), String> {
             ]
         })
         .collect();
-    canvas::fill_rects(
+    crate::render::rectangles(
         surface,
+        640.,
+        400.,
         &particles,
         if PRESSED.get() { "#f3bd7d" } else { "#c3e0a7" },
     )
@@ -421,13 +546,13 @@ fn waveform(surface: u32, time: f32, playing: bool) -> Result<(), String> {
         value: if playing {
             "220 + 275 + 330 + 440 Hz".into()
         } else {
-            "SOUND IS OFF · ENABLE ABOVE".into()
+            "SOUND OFF · CLICK OR PRESS M".into()
         },
         at: point(40., 355.),
         font: "11px monospace".into(),
         color: "#a38b67".into(),
     }));
-    canvas::draw(surface, &commands)
+    crate::render::draw(surface, 640., 400., &commands)
 }
 fn clock(surface: u32, time: f32) -> Result<(), String> {
     let mut commands = vec![
@@ -464,74 +589,63 @@ fn clock(surface: u32, time: f32) -> Result<(), String> {
         font: "24px monospace".into(),
         color: "#d0e1bf".into(),
     }));
-    canvas::draw(surface, &commands)
+    crate::render::draw(surface, 640., 400., &commands)
 }
 pub async fn start() -> Result<(), String> {
-    if RUNNING.replace(true) {
-        return Ok(());
-    }
-    let Some(mut scene) = GALLERY.with(|g| g.borrow_mut().take()) else {
-        return Ok(());
-    };
-    if let Some(id) = PLAYER.get() {
-        if let Err(e) = video::play(id).await {
-            text("$videoStatus", &e);
-        }
-    }
     let mut last = animation::next_frame().await?;
     let mut time = 0f32;
-    let mut report = last;
-    let mut frames = 0;
-    let mut timings = Vec::new();
     loop {
         let now = animation::next_frame().await?;
         if !PAUSED.get() {
-            time += ((now - last) / 1000.) as f32;
-            let before = animation::now();
-            orbit(scene.surface, time)?;
-            let audio_time = SOUND
-                .with(|s| {
-                    s.borrow()
-                        .as_ref()
-                        .map(|s| audio::time(s.context).map(|time| (time - s.start).max(0.)))
-                })
-                .transpose()?;
-            waveform(
-                scene.wave,
-                audio_time.unwrap_or(time as f64 * 0.05) as f32,
-                audio_time.is_some(),
-            )?;
-            clock(scene.clock, time)?;
-            if let Some(gl) = &scene.gl {
-                gl.draw(time)?;
-            }
-            if let Some(gpu) = &scene.gpu {
-                gpu.draw(time)?;
-            }
-            if let Some(clip) = &mut scene.clip {
-                clip.draw(time)?;
-            }
-            timings.push(animation::now() - before);
-            frames += 1;
-        }
-        if now - report >= 1000. {
-            text(
-                "$fps",
-                &format!("{:.0}", frames as f64 * 1000. / (now - report)),
-            );
-            if !timings.is_empty() {
-                timings.sort_by(|a, b| a.total_cmp(b));
-                text(
-                    "$frameTime",
-                    &format!(
-                        "{:.1}",
-                        timings[((timings.len() - 1) as f32 * 0.95) as usize]
-                    ),
-                );
-            }
-            frames = 0;
-            timings.clear();
-            report = now;
+            time += ((now - last) / 1000.).clamp(0., 0.1) as f32;
+            SCENE.with(|state| {
+                let mut state = state.borrow_mut();
+                let s = state.as_mut().unwrap();
+                if let Some(e) = &s.error {
+                    let _ = crate::render::draw(
+                        s.surface,
+                        640.,
+                        400.,
+                        &[
+                            fill("#111d17", 640., 400.),
+                            canvas::DrawCommand::FillText(canvas::Text {
+                                value: e.clone(),
+                                at: point(15., 200.),
+                                font: "14px monospace".into(),
+                                color: "#ffc781".into(),
+                            }),
+                        ],
+                    );
+                    return Ok(());
+                }
+                match s.kind.as_str() {
+                    "orbit" => orbit(s.surface, time)?,
+                    "audio" => waveform(s.surface, time, SOUND.with(|s| s.borrow().is_some()))?,
+                    "clock" => clock(s.surface, time)?,
+                    "gl" => {
+                        if let Some(gl) = &s.gl {
+                            gl.draw(time)?;
+                        }
+                    }
+                    "gpu" => {
+                        if let Some(gpu) = &s.gpu {
+                            gpu.draw(time)?;
+                        }
+                    }
+                    "decoded" => {
+                        if let Some(clip) = &mut s.clip {
+                            clip.draw(time)?;
+                        }
+                    }
+                    "video" => {
+                        if let Some(player) = PLAYER.get() {
+                            video::draw_frame(player, s.surface)?;
+                        }
+                    }
+                    _ => (),
+                }
+                Ok::<_, String>(())
+            })?;
         }
         last = now;
     }
@@ -539,59 +653,73 @@ pub async fn start() -> Result<(), String> {
 pub async fn toggle_motion() -> Result<(), String> {
     let paused = !PAUSED.get();
     PAUSED.set(paused);
-    text(
-        "$playLabel",
-        if paused {
-            "Resume motion"
-        } else {
-            "Pause motion"
-        },
-    );
-    let context = SOUND.with(|s| s.borrow().as_ref().map(|s| s.context));
-    if let Some(id) = context {
-        if paused {
-            audio::suspend(id).await?
-        } else {
-            audio::resume(id).await?
-        }
-        text(
-            "$soundStatus",
-            if paused {
-                "Sound enabled · paused"
-            } else {
-                "Playing · four-note PCM chord · low volume"
-            },
-        );
-    }
     if let Some(id) = PLAYER.get() {
         if paused {
-            video::pause(id)?
+            video::pause(id)?;
         } else {
-            video::play(id).await?
+            video::play(id).await?;
+        }
+    }
+    let context = SOUND.with(|s| s.borrow().as_ref().map(|s| s.context));
+    if let Some(context) = context {
+        if paused {
+            audio::suspend(context).await?;
+        } else {
+            audio::resume(context).await?;
         }
     }
     Ok(())
 }
 pub async fn toggle_sound() -> Result<(), String> {
-    if let Some(sound) = SOUND.with(|s| s.borrow_mut().take()) {
-        sound.close()?;
-        text("$soundLabel", "Enable sound");
-        text("$soundStatus", "Visual preview · sound is off");
-    } else {
-        let sound = Sound::new().await?;
-        if PAUSED.get() {
-            audio::suspend(sound.context).await?;
-        }
-        SOUND.with(|s| s.replace(Some(sound)));
-        text("$soundLabel", "Mute sound");
-        text(
-            "$soundStatus",
+    if AUDIO_BUSY.replace(true) {
+        return Ok(());
+    }
+    let result = async {
+        let sound = SOUND.with(|s| s.borrow_mut().take());
+        if let Some(sound) = sound {
+            sound.close()?;
+        } else {
+            let sound = Sound::new().await?;
             if PAUSED.get() {
-                "Sound enabled · paused"
-            } else {
-                "Playing · four-note PCM chord · low volume"
-            },
-        );
+                audio::suspend(sound.context).await?;
+            }
+            SOUND.with(|s| s.replace(Some(sound)));
+        }
+        Ok(())
+    }
+    .await;
+    AUDIO_BUSY.set(false);
+    result
+}
+pub async fn key(event: crate::exports::druid::openui::keyboard::KeyEvent) -> Result<(), String> {
+    use crate::exports::druid::openui::keyboard::EventKind;
+    if event.kind != EventKind::Down || event.repeat || event.control || event.alt || event.meta {
+        return Ok(());
+    }
+    match event.code.as_str() {
+        "Space" => toggle_motion().await,
+        "KeyM" => toggle_sound().await,
+        _ => Ok(()),
+    }
+}
+pub async fn input(
+    event: crate::exports::druid::openui::pointer::PointerEvent,
+) -> Result<(), String> {
+    use crate::exports::druid::openui::pointer::EventKind;
+    let kind = SCENE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|s| s.kind.clone())
+            .unwrap_or_default()
+    });
+    if kind == "orbit" {
+        pointer(event);
+    } else if event.kind == EventKind::Down {
+        if kind == "audio" {
+            toggle_sound().await?;
+        } else {
+            toggle_motion().await?;
+        }
     }
     Ok(())
 }

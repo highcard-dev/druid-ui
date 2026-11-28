@@ -1,8 +1,9 @@
 mod game;
-use crate::druid::openui::{animation, audio, canvas, state};
+#[path = "../../../../starter-game/guest/src/layout.rs"]
+mod layout;
+use crate::druid::openui::{animation, audio, canvas, host};
 use crate::exports::druid::openui::keyboard::{EventKind, KeyEvent};
 use game::{Effects, Game, Input, Phase, HEIGHT, PLAYER_Y, WIDTH};
-use serde_json::json;
 use std::cell::{Cell, RefCell};
 
 const COLORS: [&str; 7] = [
@@ -41,7 +42,6 @@ struct Frame {
     surface: u32,
     game: Game,
     batches: [Vec<f32>; 7],
-    hud: Option<(Phase, u32, u32, u32, u32, usize)>,
 }
 struct Sound {
     context: u32,
@@ -50,16 +50,14 @@ struct Sound {
 thread_local! {
     static FRAME: RefCell<Option<Frame>> = const { RefCell::new(None) };
     static RUNNING: Cell<bool> = const { Cell::new(false) };
+    static TOUCH:RefCell<std::collections::BTreeMap<u32,u8>>=const {RefCell::new(std::collections::BTreeMap::new())};
     static HELD: Cell<u8> = const { Cell::new(0) };
     static SOUND: RefCell<Option<Sound>> = const { RefCell::new(None) };
     static AUDIBLE: Cell<bool> = const { Cell::new(false) };
     static AUDIO_BUSY: Cell<bool> = const { Cell::new(false) };
 }
-fn text(key: &str, value: &str) {
-    state::set_value(key, &json!(value).to_string());
-}
 pub fn report(error: String) {
-    text("$invadersError", &error);
+    host::log(&error);
 }
 fn rect(out: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32) {
     out.extend_from_slice(&[x, y, w, h]);
@@ -91,76 +89,42 @@ fn fill(color: &str, x: f32, y: f32, w: f32, h: f32) -> canvas::DrawCommand {
         color: color.into(),
     })
 }
-fn label(value: &str, y: f32, size: u32, color: &str) -> canvas::DrawCommand {
-    canvas::DrawCommand::FillText(canvas::Text {
-        value: value.into(),
-        at: canvas::Point {
-            x: WIDTH / 2. - value.len() as f32 * size as f32 * 0.3,
-            y,
-        },
-        font: format!("600 {size}px monospace"),
-        color: color.into(),
-    })
-}
 impl Frame {
-    fn hud(&mut self) {
-        let g = &self.game;
-        let signature = (g.phase, g.score, g.best, g.lives, g.wave, g.remaining());
-        if Some(signature) == self.hud {
-            return;
-        }
-        self.hud = Some(signature);
-        for (key, value) in [
-            ("$invadersScore", format!("{:06}", g.score)),
-            ("$invadersBest", format!("{:06}", g.best)),
-            ("$invadersWave", format!("{:02}", g.wave)),
-            ("$invadersLives", g.lives.to_string()),
-            ("$invadersRemaining", g.remaining().to_string()),
-        ] {
-            text(key, &value);
-        }
-        text(
-            "$invadersStatus",
-            match g.phase {
-                Phase::Ready => "AWAITING PILOT",
-                Phase::Playing => "MISSION ACTIVE",
-                Phase::Paused => "PAUSED",
-                Phase::GameOver => "MISSION OVER",
-            },
-        );
-        text(
-            "$invadersPause",
-            if g.phase == Phase::Paused {
-                "Resume"
-            } else {
-                "Pause"
-            },
-        );
-    }
     fn draw(&mut self) -> Result<(), String> {
         let g = &self.game;
-        canvas::draw(
+        let m = canvas::get_metrics(self.surface)?;
+        let l = layout::Layout::new(m.css_width, m.css_height, 6, 55., 605.);
+        crate::render::draw(
             self.surface,
+            l.width,
+            l.height,
             &[
-                fill("#08101b", 0., 0., WIDTH, HEIGHT),
-                fill("#1e3544", 25., 605., 910., 1.),
+                fill("#08101b", 0., 0., l.width, l.height),
+                fill(
+                    "#0c1827",
+                    l.field.x,
+                    l.field.y,
+                    l.field.width,
+                    l.field.height,
+                ),
             ],
         )?;
         for batch in &mut self.batches {
             batch.clear();
         }
         for i in 0..95 {
-            let x = ((i * 211 + 83) % 960) as f32;
-            let y = (((i * 97) % 640) as f32 + g.time * (4. + (i % 3) as f32 * 3.)) % HEIGHT;
-            rect(
-                &mut self.batches[0],
-                x,
-                y,
-                if i % 7 == 0 { 2. } else { 1. },
-                2.,
-            );
+            let x = l.field.x + ((i * 211 + 83) % 960) as f32 / 960. * l.field.width;
+            let y = l.field.y
+                + ((((i * 97) % 640) as f32 + g.time * (4. + (i % 3) as f32 * 3.)) % HEIGHT)
+                    / HEIGHT
+                    * l.field.height;
+            rect(&mut self.batches[0], x, y, 1., 2.);
         }
+        let pixel = (l.field.width / WIDTH * 3.)
+            .min(l.field.height / 550. * 5.)
+            .clamp(1.5, 3.);
         for e in g.enemies.iter().filter(|e| e.alive) {
+            let (x, y) = l.point(e.x, e.y - 12.);
             sprite(
                 &mut self.batches[1 + e.row],
                 if (g.time * 3.) as u32 % 2 == 0 {
@@ -168,84 +132,131 @@ impl Frame {
                 } else {
                     &ALIEN_B
                 },
-                e.x,
-                e.y - 12.,
-                3.,
+                x,
+                y,
+                pixel,
             );
         }
         for block in g.blocks.iter().filter(|b| b.alive) {
-            rect(&mut self.batches[6], block.x, block.y, 5., 5.);
+            let (x, y) = l.point(block.x, block.y);
+            rect(
+                &mut self.batches[6],
+                x,
+                y,
+                (5. / WIDTH * l.field.width).max(2.),
+                (5. / 550. * l.field.height).max(2.),
+            );
         }
         if g.phase != Phase::GameOver && (g.invulnerable <= 0. || (g.time * 12.) as u32 % 2 == 0) {
-            sprite(&mut self.batches[1], &SHIP, g.x, PLAYER_Y - 9., 3.);
-            if g.phase == Phase::Playing {
-                rect(
-                    &mut self.batches[4],
-                    g.x - 9.,
-                    PLAYER_Y + 13.,
-                    6.,
-                    5. + (g.time * 25.).sin() * 3.,
-                );
-                rect(
-                    &mut self.batches[4],
-                    g.x + 3.,
-                    PLAYER_Y + 13.,
-                    6.,
-                    5. + (g.time * 25.).sin() * 3.,
-                );
-            }
+            let (x, y) = l.point(g.x, PLAYER_Y - 9.);
+            sprite(&mut self.batches[1], &SHIP, x, y, pixel);
         }
         for b in &g.bullets {
+            let (x, y) = l.point(b.x, b.y);
             rect(
                 &mut self.batches[if b.enemy { 3 } else { 5 }],
-                b.x - 2.,
-                b.y - 7.,
-                4.,
-                14.,
+                x - 1.5,
+                y - 5.,
+                3.,
+                10.,
             );
         }
         for p in &g.particles {
-            rect(&mut self.batches[4], p.x, p.y, 3., 3.);
+            let (x, y) = l.point(p.x, p.y);
+            rect(&mut self.batches[4], x, y, 3., 3.);
         }
         for (batch, color) in self.batches.iter().zip(COLORS) {
             if !batch.is_empty() {
-                canvas::fill_rects(self.surface, batch, color)?;
+                crate::render::rectangles(self.surface, l.width, l.height, batch, color)?;
             }
         }
+        let text = |value: String, x, y, size| {
+            canvas::DrawCommand::FillText(canvas::Text {
+                value,
+                at: canvas::Point { x, y },
+                font: format!("600 {size}px monospace"),
+                color: "#d5f6e7".into(),
+            })
+        };
+        let mut hud = vec![
+            text("INVADERS".into(), 16., 34., 18),
+            text(
+                format!("SCORE {:06}  BEST {:06}", g.score, g.best),
+                16.,
+                63.,
+                12,
+            ),
+            text(format!("LIVES {}   WAVE {}", g.lives, g.wave), 16., 84., 12),
+        ];
+        for (i, (b, label)) in l
+            .buttons
+            .iter()
+            .zip([
+                "← LEFT",
+                "RIGHT →",
+                "FIRE",
+                "PAUSE",
+                "RESTART",
+                if AUDIBLE.get() {
+                    "SOUND ON"
+                } else {
+                    "SOUND OFF"
+                },
+            ])
+            .enumerate()
+        {
+            let held = TOUCH.with(|t| {
+                t.borrow()
+                    .values()
+                    .any(|bit| *bit == [2, 8, 16, 0, 0, 0][i] && i < 3)
+            });
+            hud.push(fill(
+                if held { "#35655d" } else { "#1b3042" },
+                b.x,
+                b.y,
+                b.width,
+                b.height,
+            ));
+            hud.push(text(label.into(), b.x + 6., b.y + 29., 11));
+        }
         let overlay = match g.phase {
-            Phase::Ready => Some(("READY, PILOT?", "PRESS SPACE OR TAP THE ARENA")),
+            Phase::Ready => Some(("READY, PILOT?", "TAP THE ARENA OR FIRE")),
             Phase::Paused => Some(("TAKE A BREATHER.", "PRESS P TO RESUME")),
-            Phase::GameOver => Some(("THEY GOT THROUGH.", "PRESS SPACE TO TRY AGAIN")),
+            Phase::GameOver => Some(("THEY GOT THROUGH.", "TAP FIRE TO TRY AGAIN")),
             Phase::Playing => None,
         };
         if let Some((title, hint)) = overlay {
-            canvas::draw(
-                self.surface,
-                &[
-                    fill("#08101bf2", 195., 254., 570., 145.),
-                    fill("#80edcf", 440., 270., 80., 2.),
-                    label(title, 324., 32, "#e9f5ec"),
-                    label(hint, 366., 15, "#9cbbb6"),
-                ],
-            )?;
+            let cy = l.field.y + l.field.height * 0.55;
+            hud.push(fill("#08101bf2", 16., cy - 55., l.width - 32., 110.));
+            hud.push(text(title.into(), 28., cy - 8., 20));
+            hud.push(text(hint.into(), 28., cy + 24., 12));
         }
-        Ok(())
+        crate::render::draw(self.surface, l.width, l.height, &hud)
     }
 }
-pub fn init() -> Result<(), String> {
+pub fn init(surface: u32) -> Result<(), String> {
+    let game = crate::wasi::keyvalue::store::open("default")
+        .ok()
+        .and_then(|bucket| bucket.get("checkpoint").ok().flatten())
+        .and_then(|bytes| Game::restore(&bytes))
+        .unwrap_or_else(Game::new);
     let mut frame = Frame {
-        surface: canvas::open("invaders", 960, 640)?,
-        game: Game::new(),
+        surface,
+        game,
         batches: std::array::from_fn(|_| Vec::with_capacity(4096)),
-        hud: None,
     };
-    frame.hud();
     frame.draw()?;
     FRAME.with(|f| f.replace(Some(frame)));
+    wit_bindgen::spawn_local(async {
+        if let Err(e) = start().await {
+            report(e);
+        }
+    });
     Ok(())
 }
 fn input() -> Input {
-    let held = HELD.get();
+    let held = HELD.get()
+        | TOUCH.with(|touch| touch.borrow().values().fold(0, |bits, value| bits | value));
     Input {
         left: held & 3 != 0,
         right: held & 12 != 0,
@@ -270,6 +281,7 @@ fn set_key(code: &str, pressed: bool) {
 pub async fn key(event: KeyEvent) -> Result<(), String> {
     if event.kind == EventKind::Blur {
         HELD.set(0);
+        TOUCH.with(|t| t.borrow_mut().clear());
         return Ok(());
     }
     if event.kind == EventKind::Up {
@@ -284,10 +296,10 @@ pub async fn key(event: KeyEvent) -> Result<(), String> {
         return Ok(());
     }
     match event.code.as_str() {
-        "Space" => action("PlayInvaders", "{}").await,
-        "KeyP" => action("PauseInvaders", "{}").await,
-        "KeyR" => action("RestartInvaders", "{}").await,
-        "KeyM" => action("SoundInvaders", "{}").await,
+        "Space" => control("play").await,
+        "KeyP" => control("pause").await,
+        "KeyR" => control("restart").await,
+        "KeyM" => control("sound").await,
         _ => Ok(()),
     }
 }
@@ -297,6 +309,7 @@ async fn start() -> Result<(), String> {
     }
     let mut last = animation::next_frame().await?;
     let mut accumulator = 0.;
+    let mut saved = last;
     loop {
         let now = animation::next_frame().await?;
         accumulator += ((now - last) / 1000.).clamp(0., 0.1) as f32;
@@ -312,7 +325,6 @@ async fn start() -> Result<(), String> {
                 effects.hit |= fx.hit;
                 effects.hurt |= fx.hurt;
             }
-            frame.hud();
             frame.draw()?;
             Ok::<_, String>(effects)
         })?;
@@ -330,6 +342,20 @@ async fn start() -> Result<(), String> {
                 }
                 Ok::<_, String>(())
             })?;
+        }
+        if now - saved >= 1000. {
+            saved = now;
+            checkpoint();
+        }
+    }
+}
+pub fn checkpoint() {
+    let bytes = FRAME.with(|frame| frame.borrow().as_ref().map(|frame| frame.game.checkpoint()));
+    if let Some(bytes) = bytes {
+        if let Err(error) = crate::wasi::keyvalue::store::open("default")
+            .and_then(|bucket| bucket.set("checkpoint", &bytes))
+        {
+            report(format!("Checkpoint unavailable: {error:?}"));
         }
     }
 }
@@ -376,55 +402,84 @@ async fn sound() -> Result<(), String> {
             audio::resume(context).await?;
         }
         AUDIBLE.set(!AUDIBLE.get());
-        text(
-            "$invadersSound",
-            if AUDIBLE.get() {
-                "Sound on"
-            } else {
-                "Sound off"
-            },
-        );
         Ok(())
     }
     .await;
     AUDIO_BUSY.set(false);
     result
 }
-pub async fn action(action: &str, params: &str) -> Result<(), String> {
-    let action = match action {
-        "StartInvaders" => return start().await,
-        "SoundInvaders" => return sound().await,
-        "InputInvaders" => {
-            let value: serde_json::Value =
-                serde_json::from_str(params).map_err(|e| e.to_string())?;
-            set_key(
-                value["code"].as_str().ok_or("Missing input code")?,
-                value["pressed"].as_bool().ok_or("Missing pressed state")?,
-            );
-            if value["pressed"] == true && value["code"] == "Space" {
-                "PlayInvaders"
-            } else {
-                return Ok(());
-            }
-        }
-        _ => action,
-    };
+async fn control(action: &str) -> Result<(), String> {
+    if action == "sound" {
+        return sound().await;
+    }
     FRAME.with(|f| {
         if let Some(frame) = f.borrow_mut().as_mut() {
             match action {
-                "PlayInvaders" => frame.game.play(),
-                "RestartInvaders" => {
+                "play" => frame.game.play(),
+                "restart" => {
                     HELD.set(0);
                     frame.game.restart();
                 }
-                "PauseInvaders" => {
+                "pause" => {
                     HELD.set(0);
                     frame.game.pause();
                 }
                 _ => (),
             }
-            frame.hud();
         }
     });
+    Ok(())
+}
+
+pub fn resize(_: canvas::Metrics) -> Result<(), String> {
+    FRAME.with(|f| {
+        if let Some(frame) = f.borrow_mut().as_mut() {
+            frame.draw()
+        } else {
+            Ok(())
+        }
+    })
+}
+pub async fn pointer(
+    event: crate::exports::druid::openui::pointer::PointerEvent,
+) -> Result<(), String> {
+    use crate::exports::druid::openui::pointer::EventKind;
+    if matches!(event.kind, EventKind::Up | EventKind::Cancel) {
+        TOUCH.with(|t| t.borrow_mut().remove(&event.pointer_id));
+        return Ok(());
+    }
+    if event.kind == EventKind::Blur {
+        TOUCH.with(|t| t.borrow_mut().clear());
+        HELD.set(0);
+        return Ok(());
+    }
+    if !matches!(event.kind, EventKind::Down | EventKind::Move) {
+        return Ok(());
+    }
+    let l = layout::Layout::new(event.width, event.height, 6, 55., 605.);
+    let button = l.hit(event.x, event.y);
+    if event.kind == EventKind::Move {
+        TOUCH.with(|t| {
+            let mut t = t.borrow_mut();
+            if t.contains_key(&event.pointer_id) {
+                if let Some(bit) = button.filter(|i| *i < 3).map(|i| [2, 8, 16][i]) {
+                    t.insert(event.pointer_id, bit);
+                } else {
+                    t.remove(&event.pointer_id);
+                }
+            }
+        });
+    } else if let Some(i) = button {
+        if i < 3 {
+            TOUCH.with(|t| t.borrow_mut().insert(event.pointer_id, [2, 8, 16][i]));
+            if i == 2 {
+                control("play").await?;
+            }
+        } else {
+            control(["pause", "restart", "sound"][i - 3]).await?;
+        }
+    } else if l.field.contains(event.x, event.y) {
+        control("play").await?;
+    }
     Ok(())
 }

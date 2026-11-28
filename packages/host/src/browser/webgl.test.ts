@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { Resources } from "./resources";
-import { webgl } from "./webgl";
+import { Resources } from "../bridge/browser/resources";
+import { webgl } from "../bridge/browser/webgl";
 
 function fixture() {
   const controller = new AbortController();

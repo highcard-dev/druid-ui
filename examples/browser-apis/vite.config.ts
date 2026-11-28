@@ -1,3 +1,8 @@
 import { defineConfig } from "vite";
-// Guests are built separately so the demo also works without a host Rust install.
-export default defineConfig({ server: { host: "127.0.0.1" } });
+import { druidUI } from "@druid-ui/build/vite";
+import { guests } from "./guests.mjs";
+
+export default defineConfig({
+  plugins: guests.map((guest) => druidUI(guest)),
+  server: { host: "127.0.0.1" },
+});

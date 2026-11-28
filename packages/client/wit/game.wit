@@ -1,0 +1,43 @@
+package druid:openui;
+
+/// Optional checkpoint hook. The host waits at most 500 ms before disposal.
+interface game-session {
+    enum suspend-reason { inactive, hidden, reload, dispose }
+    suspend: async func(reason: suspend-reason);
+}
+
+/// Browser presentation remains separate from portable clocks, random and saves.
+interface fullscreen {
+    record status { supported: bool, active: bool }
+    state: func() -> status;
+    request: async func() -> result<_, string>;
+    exit: async func() -> result<_, string>;
+}
+
+interface gamepad {
+    record button { value: f32, pressed: bool, touched: bool }
+    record state {
+        index: u32,
+        id: string,
+        mapping: string,
+        timestamp: f64,
+        axes: list<f32>,
+        buttons: list<button>,
+    }
+    /// Empty when disconnected, inactive, or outside the host's focus region.
+    snapshot: func() -> list<state>;
+}
+
+world druid-game {
+    include druid-canvas;
+    import wasi:clocks/wall-clock@0.2.8;
+    import wasi:clocks/monotonic-clock@0.2.8;
+    import wasi:io/poll@0.2.8;
+    import wasi:random/random@0.2.8;
+    import wasi:random/insecure@0.2.8;
+    import wasi:random/insecure-seed@0.2.8;
+    import wasi:keyvalue/store@0.2.0-draft2;
+    import fullscreen;
+    import gamepad;
+    export game-session;
+}

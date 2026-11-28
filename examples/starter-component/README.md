@@ -14,7 +14,7 @@ The Rust guest can build without Node/npm. Install stable Rust/Cargo, run
 Generated projects include `build.sh` and `wit/` locally, so use
 `./build.sh` there instead. Edit `guest/src/lib.rs` and keep Cargo.lock.
 Node 24+ is only needed for the optional npm build/watch workflow:
-`npm run build` emits `dist/index.wasm` and `dist/index.openui`.
+`npm run build` emits `dist/index.wasm` with the OpenUI document embedded.
 `npm run dev` watches Rust, Cargo and SDK WIT inputs. A host must define the `LoadMessage` action
 and register a `load_message` tool. This template contains no browser application.
 Rust awaits the tool directly and writes its JSON result or an error to `$message`.

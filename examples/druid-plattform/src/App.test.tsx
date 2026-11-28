@@ -1,3 +1,4 @@
+import { componentFixture } from "../../../tests/component";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -13,7 +14,7 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL) =>
       String(input).endsWith("/data/status.json")
         ? Response.json({ status: "ready" })
-        : new Response(source),
+        : new Response(await componentFixture(source)),
     ),
   );
   vi.mocked(loadWasmClient).mockImplementation(emulateBehavior(createBehavior));

@@ -1,27 +1,34 @@
 import { Renderer, type Library } from "@openuidev/react-lang";
+import { readOpenUiDocument } from "@druid-ui/client/format";
 import { useEffect, useRef, useState } from "react";
 import { WasmRoot, type WasmRootProps } from "./wasm-root";
 
-export type OpenUIHostProps<L extends Library> = Omit<
+export type OpenUIHostProps<L extends Library<any>> = Omit<
   WasmRootProps<L>,
-  "response" | "children"
+  "response" | "children" | "wasmUrl" | "wasmBytes"
 > & {
-  openUiSourceUrl: string;
+  wasmUrl: string;
+  transformDocument?: (source: string) => string;
   children?: WasmRootProps<L>["children"];
 };
-export function OpenUIHost<L extends Library>({
-  openUiSourceUrl,
+export function OpenUIHost<L extends Library<any>>({
+  wasmUrl,
   reloadKey,
   fetchResource,
+  transformDocument,
   children,
   ...props
 }: OpenUIHostProps<L>) {
-  const fetchRef = useRef(fetchResource);
-  fetchRef.current = fetchResource;
+  const latest = useRef({
+    fetchResource,
+    onRuntimeError: props.onRuntimeError,
+  });
+  latest.current = { fetchResource, onRuntimeError: props.onRuntimeError };
   const [loaded, setLoaded] = useState<{
     url: string;
     reloadKey: string | number | undefined;
     source: string;
+    bytes: Uint8Array;
   }>();
   const [error, setError] = useState<string>();
   useEffect(() => {
@@ -29,33 +36,36 @@ export function OpenUIHost<L extends Library>({
     setLoaded(undefined);
     setError(undefined);
     void (async () => {
-      const response = await (fetchRef.current ?? globalThis.fetch)(
-        openUiSourceUrl,
+      const response = await (latest.current.fetchResource ?? globalThis.fetch)(
+        wasmUrl,
         { signal: controller.signal },
       );
       if (!response.ok)
-        throw new Error(`OpenUI document request failed (${response.status})`);
-      const source = await response.text();
-      if (!controller.signal.aborted)
-        setLoaded({ url: openUiSourceUrl, reloadKey, source });
+        throw new Error(`WASM request failed (${response.status})`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      controller.signal.throwIfAborted();
+      const source = readOpenUiDocument(bytes);
+      setLoaded({ url: wasmUrl, reloadKey, source, bytes });
     })().catch((cause) => {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setError(cause instanceof Error ? cause.message : String(cause));
+        latest.current.onRuntimeError?.(cause);
+      }
     });
     return () => controller.abort();
-  }, [openUiSourceUrl, reloadKey]);
-  if (error) return <p role="alert">Could not load UI: {error}</p>;
-  if (
-    !loaded ||
-    loaded.url !== openUiSourceUrl ||
-    loaded.reloadKey !== reloadKey
-  )
-    return <p role="status">Loading OpenUI and WASM…</p>;
+  }, [wasmUrl, reloadKey]);
+  if (error) return <p data-druid-error>Could not load UI: {error}</p>;
+  if (!loaded || loaded.url !== wasmUrl || loaded.reloadKey !== reloadKey)
+    return <p data-druid-status>Loading OpenUI and WASM…</p>;
   return (
     <WasmRoot
-      key={openUiSourceUrl}
+      key={JSON.stringify([wasmUrl, reloadKey])}
       {...props}
-      response={loaded.source}
+      wasmBytes={loaded.bytes}
+      sourceUrl={wasmUrl}
+      response={
+        transformDocument ? transformDocument(loaded.source) : loaded.source
+      }
       reloadKey={reloadKey}
       fetchResource={fetchResource}
     >

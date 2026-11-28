@@ -15,10 +15,10 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--help")) {
     console.log(
-      "Usage: create-druid-ui <directory> [--template starter|starter-client|custom-wit] [--no-install]",
+      "Usage: create-druid-ui <directory> [--template starter|starter-client|custom-wit|game] [--no-install]",
     );
     console.log(
-      "All templates use Rust WASM guests. Requires Rust/Cargo and the wasm32-unknown-unknown target; React hosts remain TypeScript.",
+      "All templates use Rust WASM guests; game renders directly to canvas. Requires Rust/Cargo and the wasm32-unknown-unknown target; React hosts remain TypeScript.",
     );
     return;
   }
@@ -34,7 +34,7 @@ async function main() {
     else target = arg;
   }
   if (!target) throw new Error("A project directory is required. See --help.");
-  if (!["starter", "starter-client", "custom-wit"].includes(template))
+  if (!["starter", "starter-client", "custom-wit", "game"].includes(template))
     throw new Error(`Unknown template: ${template}`);
   const directory = resolve(target);
   try {
@@ -56,7 +56,8 @@ async function main() {
     errorOnExist: true,
     force: false,
   });
-  await copyFile(join(packageDir, "AGENTS.md"), join(directory, "AGENTS.md"));
+  if (template !== "game")
+    await copyFile(join(packageDir, "AGENTS.md"), join(directory, "AGENTS.md"));
   const manifestPath = join(directory, "package.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   manifest.name = basename(directory)

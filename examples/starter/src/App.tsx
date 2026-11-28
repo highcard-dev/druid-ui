@@ -46,7 +46,7 @@ export function App() {
           <section className="demo-panel" aria-label="OpenUI preview">
             <OpenUIHost
               library={library}
-              openUiSourceUrl={documentUrl}
+
               wasmUrl={`${import.meta.env.BASE_URL}client/index.wasm`}
               onAction={(event) => {
                 if (event.type === "PreviewSettings") setPreview(event.params);

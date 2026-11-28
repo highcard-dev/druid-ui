@@ -1,5 +1,14 @@
+/// <reference path="../generated/scrolling-client.d.ts" preserve="true" />
 /// <reference path="../generated/openui-client.d.ts" preserve="true" />
 /// <reference path="../generated/browser-client.d.ts" preserve="true" />
+/// <reference path="../generated/druid-canvas.d.ts" preserve="true" />
+/// <reference path="../generated/druid-game.d.ts" preserve="true" />
+export type ScrollMetrics = import("druid:openui/scroll").ViewMetrics;
+export type GameSessionExports = typeof import("druid:openui/game-session");
+export type GamepadState = import("druid:openui/gamepad").State;
+export type FullscreenStatus = import("druid:openui/fullscreen").Status;
+export type CanvasClientExports = typeof import("druid:openui/canvas-client");
+export type CanvasMetrics = import("druid:openui/canvas").Metrics;
 export type BrowserImports = {
   "druid:openui/http": typeof import("druid:openui/http");
   "druid:openui/animation": typeof import("druid:openui/animation");

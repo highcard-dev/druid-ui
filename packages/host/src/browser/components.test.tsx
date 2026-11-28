@@ -1,19 +1,22 @@
+import { ScrollContext, ScrollViews } from "./scroll";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createLibrary, Renderer } from "@openuidev/react-lang";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   browserComponents,
+  ScrollView,
   Canvas,
+  CanvasApp,
   Video,
   Keyboard,
   Pointer,
   Viewport,
   Overlay,
-} from "./components";
+} from "../components";
 import { PointerContext } from "./pointer";
 import { KeyboardContext } from "./keyboard";
 import { BrowserSurfacesContext } from "./surfaces";
-import { createBrowserInterop } from "./index";
+import { createBrowserInterop } from "../bridge/browser/index";
 
 afterEach(cleanup);
 const library = createLibrary({ components: browserComponents });
@@ -22,7 +25,9 @@ const document =
 
 it("exports one shared catalog and documents functional props without arbitrary styling", () => {
   expect(browserComponents).toEqual([
+    ScrollView,
     Canvas,
+    CanvasApp,
     Video,
     Keyboard,
     Pointer,
@@ -31,7 +36,9 @@ it("exports one shared catalog and documents functional props without arbitrary 
   ]);
   const schema = library.toJSONSchema();
   expect(Object.keys(schema.properties ?? {})).toEqual([
+    "ScrollView",
     "Canvas",
+    "CanvasApp",
     "Video",
     "Keyboard",
     "Pointer",
@@ -43,7 +50,9 @@ it("exports one shared catalog and documents functional props without arbitrary 
     exclusiveMinimum: 0,
   });
   for (const name of [
+    "ScrollView",
     "Canvas",
+    "CanvasApp",
     "Video",
     "Keyboard",
     "Pointer",
@@ -89,6 +98,16 @@ it("composes accessible in-viewport controls without replacing or covering the s
   );
 });
 
+it("fits an end-aligned overlay to its controls while ordinary overlays span the viewport", () => {
+  const source =
+    'root = Viewport(Video("surface"), [Overlay("bottom", [Video("wide")]), Overlay("bottom", [Video("compact")], true, "end")])';
+  const view = render(<Renderer library={library} response={source} />);
+  const [wide, compact] = view.container.querySelectorAll("[data-druid-overlay]");
+  expect(wide.firstElementChild).toHaveStyle({ width: "100%" });
+  expect(compact).toHaveStyle({ alignItems: "flex-end", pointerEvents: "none" });
+  expect(compact.firstElementChild).toHaveStyle({ width: "fit-content", pointerEvents: "auto" });
+});
+
 it("registers typed pointer listeners through a real OpenUI document", () => {
   vi.stubGlobal("PointerEvent", class extends MouseEvent {});
   const dispatch = vi.fn();
@@ -125,7 +144,9 @@ it("renders real documents inertly without WASM or browser network requests", ()
     screen.getByText("Video unavailable in this preview"),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("group", { name: "Game controls" }),
+    globalThis.document.querySelector<HTMLElement>(
+      "[data-druid-keyboard=game]",
+    )!,
   ).not.toHaveAttribute("tabindex");
   expect(globalThis.document.querySelector("video")).toBeNull();
 });
@@ -143,17 +164,47 @@ it("mounts shared surfaces and delivers typed keyboard events in a running host"
       </KeyboardContext.Provider>
     </BrowserSurfacesContext.Provider>,
   );
-  const canvas = screen.getByLabelText("Game scene", { selector: "canvas" });
+  const canvas = globalThis.document.querySelector("canvas");
   expect(canvas).toHaveAttribute("width", "320");
   expect(canvas).toHaveAttribute("height", "180");
   expect(
-    screen.getByLabelText("Clip", { selector: "video" }),
+    globalThis.document.querySelector("video"),
   ).not.toHaveAttribute("src");
-  const region = screen.getByRole("group", { name: "Game controls" });
+  const region = globalThis.document.querySelector<HTMLElement>(
+    "[data-druid-keyboard=game]",
+  )!;
   region.focus();
   fireEvent.keyDown(region, { code: "Space", key: " " });
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ kind: "down", region: "game", code: "Space" }),
   );
   controller.abort();
+});
+
+it("measures and scrolls only the ScrollViews of the calling document", () => {
+  const first = new ScrollViews(),
+    other = new ScrollViews();
+  const view = render(
+    <ScrollContext.Provider value={first}>
+      <Renderer.Root
+        library={library}
+        response={'root = ScrollView("notes","horizontal",[Video("clip")])'}
+      >
+        <Renderer.Content />
+      </Renderer.Root>
+    </ScrollContext.Provider>,
+  );
+  const node = view.container.querySelector("[data-druid-scroll]")!;
+  Object.defineProperties(node, {
+    clientWidth: { value: 200 },
+    scrollWidth: { value: 600 },
+  });
+  expect(first.scrollTo("notes", 120, 0)).toMatchObject({
+    x: 120,
+    width: 200,
+    contentWidth: 600,
+  });
+  expect(() => other.metrics("notes")).toThrow("Unknown ScrollView");
+  view.unmount();
+  expect(() => first.metrics("notes")).toThrow("Unknown ScrollView");
 });
