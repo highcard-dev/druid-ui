@@ -82,7 +82,12 @@ export function browserLaunchArgs() {
   return [
     "--enable-unsafe-webgpu",
     ...(process.platform !== "darwin" || process.env.DRUID_SOFTWARE_GPU === "1"
-      ? ["--use-angle=swiftshader", "--disable-accelerated-2d-canvas"]
+      ? [
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan",
+        ]
       : []),
   ];
 }

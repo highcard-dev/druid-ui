@@ -59,12 +59,16 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   assert.equal(await page.evaluate(() => window.__audioResumes), 1);
   const before = await page.locator("canvas").evaluate((c) => c.toDataURL());
   await page.keyboard.down("ArrowRight");
-  await page.waitForTimeout(120);
-  await page.keyboard.up("ArrowRight");
-  assert.notEqual(
-    await page.locator("canvas").evaluate((c) => c.toDataURL()),
-    before,
-  );
+  try {
+    await until(
+      async () =>
+        (await page.locator("canvas").evaluate((c) => c.toDataURL())) !==
+        before,
+      "Breakout to present a frame after moving right",
+    );
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
   await page.setViewportSize({ width: 390, height: 760 });
   await page.waitForFunction(() => {
     const c = document.querySelector("canvas");
