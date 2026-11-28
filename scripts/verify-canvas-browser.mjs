@@ -108,7 +108,10 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   assert.equal(await page.locator("[data-druid-viewport]").count(), 1);
   assert.equal(await page.locator("[data-druid-overlay]").count(), 1);
   assert.equal(await page.locator("[data-druid-canvas-app]").count(), 1);
-  assert.equal(await page.locator("[data-druid-error]").count(), 0);
+  assert.deepEqual(
+    await page.locator("[data-druid-error]").allTextContents(),
+    [],
+  );
   await page.locator("canvas").click();
   await page.keyboard.press("p");
   await drawn("PAUSED");
@@ -125,38 +128,69 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await page.waitForFunction(
     () => !document.querySelector("[data-druid-status]"),
   );
-  assert.equal(await page.locator("[data-druid-error]").count(), 0);
+  assert.deepEqual(
+    await page.locator("[data-druid-error]").allTextContents(),
+    [],
+  );
   assert.equal(await page.locator("article.scene").count(), 6);
   const orbit = page.locator('[data-druid-canvas-app="orbit"] canvas');
   const first = await orbit.evaluate((c) => c.toDataURL());
-  await page.waitForTimeout(100);
-  assert.notEqual(await orbit.evaluate((c) => c.toDataURL()), first);
+  await until(
+    async () => (await orbit.evaluate((c) => c.toDataURL())) !== first,
+    "orbit canvas to present another frame",
+  );
   await page.locator('[data-druid-canvas-app="audio"] canvas').click();
   await page.waitForFunction(() => window.__audioResumes > 0);
+  await page
+    .locator('[data-druid-canvas-app="video"] canvas')
+    .scrollIntoViewIfNeeded();
   await until(async () => {
+    assert.deepEqual(
+      await page.locator("[data-druid-error]").allTextContents(),
+      [],
+    );
     const frames = await Promise.all(
       page
         .workers()
         .map((worker) =>
           worker
-            .evaluate(
-              () =>
-                Array.from(globalThis.__videoContexts ?? []).some((ctx) =>
-                  ctx
-                    .getImageData(
-                      Math.floor(ctx.canvas.width / 2),
-                      Math.floor(ctx.canvas.height / 2),
-                      1,
-                      1,
-                    )
-                    .data.some((value) => value !== 0),
-                ),
+            .evaluate(() =>
+              Array.from(globalThis.__videoContexts ?? []).some((ctx) =>
+                ctx
+                  .getImageData(
+                    Math.floor(ctx.canvas.width / 2),
+                    Math.floor(ctx.canvas.height / 2),
+                    1,
+                    1,
+                  )
+                  .data.some((value) => value !== 0),
+              ),
             )
             .catch(() => false),
         ),
     );
     return frames.filter(Boolean).length >= 2;
-  }, "native and decoded video frames in separate workers");
+  }, "native and decoded video frames in separate workers").catch(
+    async (error) => {
+      const guests = await Promise.all(
+        page.workers().map((worker) =>
+          worker
+            .evaluate(() => ({
+              contexts: globalThis.__videoContexts?.size,
+              labels: [
+                ...new Set(
+                  globalThis.__canvasLabels?.map((label) => label.text),
+                ),
+              ].slice(-4),
+            }))
+            .catch(() => "worker closed"),
+        ),
+      );
+      throw new Error(error.message + ": " + JSON.stringify(guests), {
+        cause: error,
+      });
+    },
+  );
   console.log(
     "PASS browser gallery: seven independent guests, canvas video, waveform audio and animation",
   );
@@ -164,7 +198,10 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await page.goto(gallery + "?nogpu");
   await drawn("WebGPU adapter unavailable");
   assert.equal(await page.locator("[data-druid-canvas-app] canvas").count(), 7);
-  assert.equal(await page.locator("[data-druid-error]").count(), 0);
+  assert.deepEqual(
+    await page.locator("[data-druid-error]").allTextContents(),
+    [],
+  );
   console.log(
     "PASS browser unavailable GPU: local diagnostic with sibling guests intact",
   );
@@ -196,7 +233,10 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await clearCanvasTrace(page);
   await page.keyboard.press("p");
   await drawn("PRESS P TO RESUME");
-  assert.equal(await page.locator("[data-druid-error]").count(), 0);
+  assert.deepEqual(
+    await page.locator("[data-druid-error]").allTextContents(),
+    [],
+  );
   console.log(
     "PASS browser Invaders: canvas lifecycle, pause/restart and sound",
   );
@@ -284,6 +324,7 @@ if (
     ...(process.env.CHROME_PATH
       ? { executablePath: process.env.CHROME_PATH }
       : {}),
+    channel: "chromium",
     args: browserLaunchArgs(),
   });
   try {
