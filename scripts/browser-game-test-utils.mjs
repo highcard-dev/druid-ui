@@ -14,15 +14,6 @@ function traceCanvas() {
     if (labels.length > 100) labels.shift();
     return fillText.call(this, text, x, y, ...rest);
   };
-  if (worker) {
-    const contexts = (globalThis.__videoContexts = new Set());
-    const drawImage = prototype.drawImage;
-    prototype.drawImage = function (...args) {
-      const result = drawImage.apply(this, args);
-      contexts.add(this);
-      return result;
-    };
-  }
 }
 
 export async function installCanvasTrace(page) {
@@ -91,7 +82,7 @@ export function browserLaunchArgs() {
   return [
     "--enable-unsafe-webgpu",
     ...(process.platform !== "darwin" || process.env.DRUID_SOFTWARE_GPU === "1"
-      ? ["--use-angle=swiftshader"]
+      ? ["--use-angle=swiftshader", "--disable-accelerated-2d-canvas"]
       : []),
   ];
 }

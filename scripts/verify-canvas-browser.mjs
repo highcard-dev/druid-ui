@@ -144,53 +144,34 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
   await page
     .locator('[data-druid-canvas-app="video"] canvas')
     .scrollIntoViewIfNeeded();
-  await until(async () => {
-    assert.deepEqual(
-      await page.locator("[data-druid-error]").allTextContents(),
-      [],
-    );
-    const frames = await Promise.all(
-      page
-        .workers()
-        .map((worker) =>
-          worker
-            .evaluate(() =>
-              Array.from(globalThis.__videoContexts ?? []).some((ctx) =>
-                ctx
-                  .getImageData(
-                    Math.floor(ctx.canvas.width / 2),
-                    Math.floor(ctx.canvas.height / 2),
-                    1,
-                    1,
-                  )
-                  .data.some((value) => value !== 0),
-              ),
-            )
-            .catch(() => false),
-        ),
-    );
-    return frames.filter(Boolean).length >= 2;
-  }, "native and decoded video frames in separate workers").catch(
-    async (error) => {
-      const guests = await Promise.all(
-        page.workers().map((worker) =>
-          worker
-            .evaluate(() => ({
-              contexts: globalThis.__videoContexts?.size,
-              labels: [
-                ...new Set(
-                  globalThis.__canvasLabels?.map((label) => label.text),
-                ),
-              ].slice(-4),
-            }))
-            .catch(() => "worker closed"),
-        ),
-      );
-      throw new Error(error.message + ": " + JSON.stringify(guests), {
-        cause: error,
-      });
-    },
-  );
+  // Read each presented canvas just as a consumer of the gallery would.
+  // A different, nontransparent frame proves both playback paths are advancing.
+  for (const id of ["video", "decoded"]) {
+    await page
+      .locator(`[data-druid-canvas-app="${id}"] canvas`)
+      .evaluate(async (canvas, id) => {
+        const sample = document.createElement("canvas");
+        sample.width = sample.height = 16;
+        const context = sample.getContext("2d", { willReadFrequently: true });
+        const deadline = performance.now() + 30000;
+        let first;
+        do {
+          await new Promise(requestAnimationFrame);
+          context.clearRect(0, 0, 16, 16);
+          context.drawImage(canvas, 0, 0, 16, 16);
+          const pixels = context.getImageData(0, 0, 16, 16).data;
+          if (pixels.some((value, i) => i % 4 === 3 && value)) {
+            if (first && pixels.some((value, i) => first[i] !== value)) return;
+            first ??= pixels;
+          }
+          const error = document.querySelector("[data-druid-error]");
+          if (error) throw new Error(error.textContent);
+        } while (performance.now() < deadline);
+        throw new Error(
+          `${id} presented ${first ? "a static frame" : "no opaque pixels"}`,
+        );
+      }, id);
+  }
   console.log(
     "PASS browser gallery: seven independent guests, canvas video, waveform audio and animation",
   );
