@@ -1,5 +1,5 @@
 // Acceptance gate for combining native async exports with suspending WASI calls.
-// Deliberately independent of production host code and browser DOM adapters.
+// Use the shipped WASI clock and poll implementations with real guest bindings.
 import assert from "node:assert/strict";
 import { cp, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -7,12 +7,6 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { componentWit } from "@bytecodealliance/jco-transpile/wasm-tools";
-import {
-  monotonicClock,
-  wallClock,
-} from "../node_modules/@bytecodealliance/preview2-shim/dist/browser/clocks.js";
-import { poll } from "../node_modules/@bytecodealliance/preview2-shim/dist/browser/io.js";
-import { random } from "../node_modules/@bytecodealliance/preview2-shim/dist/browser/random.js";
 
 const root = resolve(".verification/p0-interop");
 const fixture = resolve("tests/fixtures/game-interop");
@@ -100,6 +94,7 @@ async function exercise(language, component) {
     (name) => WebAssembly.compile(assets.get(name)),
     {
       ...inertRuntime,
+      ...createWasi(controller.signal),
       "wasi:keyvalue/store": {
         Bucket,
         async open(name) {
@@ -108,10 +103,6 @@ async function exercise(language, component) {
           return new Bucket();
         },
       },
-      "wasi:clocks/monotonic-clock": monotonicClock,
-      "wasi:clocks/wall-clock": wallClock,
-      "wasi:io/poll": poll,
-      "wasi:random/random": random,
       "test:druid-interop/host": {
         async delayed(value) {
           calls.push(value);
@@ -158,16 +149,20 @@ async function exercise(language, component) {
 
 // The probe exports its own test lifecycle. Compile with the SDK's language
 // builders directly, before the public build step validates a Druid lifecycle.
-const modulePath = `${root}/builders.mjs`;
 await build({
-  entryPoints: ["packages/build/src/build.ts"],
-  outfile: modulePath,
+  entryPoints: {
+    builders: "packages/build/src/build.ts",
+    wasi: "packages/host/src/bridge/capabilities/wasi.ts",
+  },
+  outdir: root,
+  outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",
   format: "esm",
   packages: "external",
 });
-const { builders } = await import(pathToFileURL(modulePath));
+const { builders } = await import(pathToFileURL(`${root}/builders.mjs`));
+const { createWasi } = await import(pathToFileURL(`${root}/wasi.mjs`));
 const entries = {
   rust: "Cargo.toml",
   typescript: "main.ts",
