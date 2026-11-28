@@ -1,6 +1,6 @@
 import type { BrowserImports } from "@druid-ui/client/types";
 
-export type ConfirmHttpRequest = (url: string) => Promise<unknown>;
+export type ConfirmHttpRequest = (url: string, signal: AbortSignal) => Promise<unknown>;
 export interface HttpRequest {
   url: string;
   method?: string;
@@ -27,7 +27,7 @@ export async function requestHttp(
   if (!["http:", "https:"].includes(new URL(url).protocol))
     throw new Error("Use an HTTP(S) URL");
   try {
-    await confirm(url);
+    await confirm(url, signal);
   } catch (error) {
     throw error ?? new Error("HTTP request denied by user");
   }

@@ -117,8 +117,8 @@ export function DruidUIHost<L extends Library<any>>({
     sourceUrl: wasmUrl,
     signal: inherited?.signal,
     fetchCanvasResource,
-    toolProvider: props.toolProvider,
-    additionalImports: props.additionalImports,
+    toolProvider: props.instanceToolProvider ?? props.toolProvider,
+    additionalImports: props.instanceImports ?? props.additionalImports,
     confirmHttpRequest: props.confirmHttpRequest,
     canvasRuntime,
   };

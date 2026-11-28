@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { RuntimeEnvironmentContext } from "./runtime-environment";
 import {
   act,
   cleanup,
@@ -72,7 +74,7 @@ it("uses the application modal for typed requests during guest initialization", 
     </WasmRoot>,
   );
   await screen.findByText("Downloaded through typed HTTP");
-  expect(confirm).toHaveBeenCalledWith("https://assets.test/archive.tar");
+  expect(confirm).toHaveBeenCalledWith("https://assets.test/archive.tar", expect.any(AbortSignal));
   expect(native).not.toHaveBeenCalled();
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
@@ -355,4 +357,27 @@ it("scopes an OpenUI game's capabilities to its focused document and host limits
   });
   expect(() => store.open("default")).toThrow();
   view.unmount();
+});
+
+it("gives an embedded guest only the child imports and named tools", async () => {
+  const publicImports = { "test:public/api": { read: vi.fn() } };
+  const instanceImports = { ...publicImports, "test:internal/host": { account: vi.fn() } };
+  const childTools = { ordinary: vi.fn() };
+  const rootTools = { ...childTools, trusted: vi.fn() };
+  vi.mocked(loadWasmClient).mockImplementation(async (_url, _signal, _state, options) => {
+    expect(options!.additionalImports).toBe(instanceImports);
+    await options!.session!.run("trusted", {});
+    return { dispatch: vi.fn() };
+  });
+  function Child() {
+    const env = useContext(RuntimeEnvironmentContext)!;
+    expect(env.additionalImports).toBe(publicImports);
+    expect(env.toolProvider).toBe(childTools);
+    return <span>Embedded guest</span>;
+  }
+  render(<WasmRoot wasmUrl="/first-party.wasm" response={source} library={library}
+    instanceImports={instanceImports} additionalImports={publicImports}
+    instanceToolProvider={rootTools} toolProvider={childTools}><Child /></WasmRoot>);
+  await screen.findByText("Embedded guest");
+  expect(rootTools.trusted).toHaveBeenCalledOnce();
 });

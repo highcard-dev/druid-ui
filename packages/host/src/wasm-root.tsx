@@ -51,8 +51,11 @@ export type WasmRootProps<L extends Library<any>> = Omit<
   /** @internal Original URL when instantiated from bytes. */
   sourceUrl?: string;
   fetchResource?: ResourceFetcher;
+  /** Replace imports for this instance only. Embedded CanvasApp guests use additionalImports. */
+  instanceImports?: AdditionalImports;
   additionalImports?: AdditionalImports;
   confirmHttpRequest?: ConfirmHttpRequest;
+  instanceToolProvider?: ToolProvider;
   toolProvider?: ToolProvider;
   onRuntimeError?: (error: unknown) => void;
   children: ReactNode;
@@ -88,9 +91,11 @@ function RootSession<L extends Library<any>>({
   fetchCanvasResource,
   canvasRuntime,
   fetchResource,
+  instanceImports,
   additionalImports,
   confirmHttpRequest,
   toolProvider,
+  instanceToolProvider,
   onRuntimeError,
   onAction,
   children,
@@ -99,23 +104,23 @@ function RootSession<L extends Library<any>>({
   const client = useRef<WasmClient | null>(null);
   const session = useRef<ToolSession | null>(null);
   const latest = useRef({
-    toolProvider,
+    toolProvider: instanceToolProvider ?? toolProvider,
     fetchResource,
-    additionalImports,
+    additionalImports: instanceImports ?? additionalImports,
     confirmHttpRequest,
     onRuntimeError,
   });
   latest.current = {
-    toolProvider,
+    toolProvider: instanceToolProvider ?? toolProvider,
     fetchResource,
-    additionalImports,
+    additionalImports: instanceImports ?? additionalImports,
     confirmHttpRequest,
     onRuntimeError,
   };
   const tools = useMemo(
     () =>
       Object.fromEntries(
-        Object.keys(toolProvider ?? {}).map((name) => [
+        Object.keys(instanceToolProvider ?? toolProvider ?? {}).map((name) => [
           name,
           (args: Record<string, unknown>) => {
             if (!session.current)
@@ -127,7 +132,7 @@ function RootSession<L extends Library<any>>({
           },
         ]),
       ),
-    [toolProvider],
+    [instanceToolProvider, toolProvider],
   );
   return (
     <Renderer.Root

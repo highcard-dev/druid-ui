@@ -47,7 +47,7 @@ jobs:
               : JSON.parse(readFileSync("packages/client/package.json", "utf8")).version;
             if (!/^\d+\.\d+\.\d+-rc\.\d+$/.test(expected))
               throw new Error("This workflow publishes release candidates to next only");
-            for (const name of ["client", "host", "build", "create-druid-ui"]) {
+            for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
               const pkg = JSON.parse(readFileSync(`packages/${name}/package.json`, "utf8"));
               if (pkg.version !== expected) throw new Error(`${pkg.name}: expected ${expected}, got ${pkg.version}`);
             }
