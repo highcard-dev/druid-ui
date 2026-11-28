@@ -43,7 +43,7 @@ export function App() {
           </p>
         </header>
         <div className="demo-grid">
-          <section className="demo-panel" aria-label="OpenUI preview">
+          <section className="demo-panel">
             <OpenUIHost
               library={library}
 
@@ -72,13 +72,13 @@ export function App() {
             <h2>Host receives</h2>
             <p>In-memory demo only. Reloading clears the saved values.</p>
             <h3>Custom action: PreviewSettings</h3>
-            <pre aria-label="Preview settings">
+            <pre data-testid="preview-settings">
               {preview
                 ? JSON.stringify(preview, null, 2)
                 : "No preview requested yet."}
             </pre>
             <h3>Mutation: save_settings</h3>
-            <pre aria-label="Saved settings">
+            <pre data-testid="saved-settings">
               {saved
                 ? JSON.stringify(saved, null, 2)
                 : "No settings saved yet."}

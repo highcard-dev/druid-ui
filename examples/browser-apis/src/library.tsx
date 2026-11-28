@@ -59,7 +59,7 @@ export const library = createLibrary({
               Click a scene to focus it: <kbd>Space</kbd> pause / play · click
               the waveform or press <kbd>M</kbd> for sound
             </p>
-            <div className="hero-orbit" aria-hidden="true">
+            <div className="hero-orbit">
               <span />
               <span />
               <span />

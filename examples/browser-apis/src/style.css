@@ -128,10 +128,6 @@ h1 span {
   color: #c5edae;
   font: inherit;
 }
-[aria-label="Gallery keyboard controls"]:focus-visible {
-  outline: 2px solid #c5edae;
-  outline-offset: -2px;
-}
 .hero p {
   color: #8c9c8f;
   font-size: 15px;
@@ -372,11 +368,6 @@ h1 span {
   border-bottom: 1px solid #647d61;
   padding-bottom: 3px;
   color: #b7c6af;
-}
-.gallery-footer p[role="status"] {
-  position: absolute;
-  top: 80%;
-  color: #e7b780;
 }
 .checks-stack {
   max-width: 1000px;
