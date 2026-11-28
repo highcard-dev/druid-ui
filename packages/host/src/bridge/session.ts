@@ -312,9 +312,19 @@ export async function startCanvasSession(
           onError(new Error("Canvas worker stopped responding"));
         }
       }, 250);
+      let parkDeadline: number | undefined;
       let frame = 0;
       const snapshot = () => {
         if (controller.signal.aborted || stopping) return;
+        if (
+          parkDeadline !== undefined &&
+          ((canvas.width === metrics.backingWidth &&
+            canvas.height === metrics.backingHeight) ||
+            performance.now() >= parkDeadline)
+        ) {
+          parkDeadline = undefined;
+          worker.postMessage({ kind: "park" });
+        }
         if (!speculative)
           worker.postMessage({
             kind: "browser-state",
@@ -333,6 +343,11 @@ export async function startCanvasSession(
         worker.removeEventListener("message", receive);
         worker.terminate();
       };
+      // The placeholder adopts the worker bitmap dimensions on presentation.
+      if (speculative) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
       const offscreen = canvas.transferControlToOffscreen();
       worker.postMessage(
         {
@@ -367,7 +382,9 @@ export async function startCanvasSession(
         suspend: (reason) => rpc.call(["suspend"], [reason]),
       };
       await client.init(1);
-      if (speculative) worker.postMessage({ kind: "park" });
+      // Keep the worker event loop available until its first bitmap is visible.
+      // Guests that wait for input before drawing can still park without a preview.
+      if (speculative) parkDeadline = performance.now() + 1000;
     }
     signal.throwIfAborted();
     return {
