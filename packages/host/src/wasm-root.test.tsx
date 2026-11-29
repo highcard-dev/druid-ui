@@ -74,7 +74,7 @@ it("uses the application modal for typed requests during guest initialization", 
     </WasmRoot>,
   );
   await screen.findByText("Downloaded through typed HTTP");
-  expect(confirm).toHaveBeenCalledWith("https://assets.test/archive.tar", expect.any(AbortSignal));
+  expect(confirm).toHaveBeenCalledWith("https://assets.test/archive.tar");
   expect(native).not.toHaveBeenCalled();
   expect(fetcher).toHaveBeenCalledTimes(1);
 });

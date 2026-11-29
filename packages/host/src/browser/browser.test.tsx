@@ -165,7 +165,7 @@ it("shares the host confirmation and supports typed binary POST bodies and respo
     body: new Uint8Array([0, 128, 255]),
   };
   const result = await api.request(request);
-  expect(confirm).toHaveBeenCalledWith(request.url, expect.any(AbortSignal));
+  expect(confirm).toHaveBeenCalledWith(request.url);
   expect(native).not.toHaveBeenCalled();
   expect(fetcher).toHaveBeenCalledWith(request.url, {
     method: "POST",
