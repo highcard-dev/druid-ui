@@ -15,6 +15,7 @@ bindings. Each artifact implements exactly one lifecycle.
 | ------------------ | -------------------------------------------------------------- |
 | `@druid-ui/host`   | React runtime, asset loading, state bridge, instance lifecycle |
 | `@druid-ui/client` | Lightweight async guest SDK and canonical WIT                  |
+| `@druid-ui/platform` | Typed Druid platform API for page and canvas guests         |
 | `@druid-ui/build`  | Guest builds, type generation, Vite integration (`/vite`)      |
 | `create-druid-ui`  | Full-app, guest-only, custom-WIT, and Rust game scaffolding    |
 
@@ -163,6 +164,10 @@ inherit an authenticated parent fetcher. The trusted host may opt in through
 `fetchCanvasResource`. Serve child files independently and configure CORS for
 remote origins. Reload the parent or use versioned child URLs when remote guests
 change. See [the embedding example](examples/canvas-embedding).
+
+## Accessing Druid data
+
+Import `druid:platform/api` into a page or canvas world to call the Druid SPA as the visiting user. A guest can await `getBackups(undefined)` to list that visitor’s backups, or pass a deployment ID to filter the list. The SPA supplies the query cache and applies the same mutation invalidations as its React hooks. These calls work before a view mounts and return their results directly to the guest. [Platform WIT and guest example](packages/platform/README.md).
 
 ## Guest behavior
 

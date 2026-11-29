@@ -1,0 +1,28 @@
+{
+  "name": "@druid-ui/platform",
+  "version": "4.0.0-rc.4",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/highcard-dev/druid-ui.git"
+  },
+  "exports": {
+    "./wit": "./wit/platform.wit",
+    "./types": {
+      "types": "./api.d.ts"
+    }
+  },
+  "files": [
+    "wit",
+    "api.d.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/gen-types.mjs"
+  },
+  "devDependencies": {
+    "@bytecodealliance/jco-transpile": "0.20.0"
+  }
+}

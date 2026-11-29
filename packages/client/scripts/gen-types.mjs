@@ -6,6 +6,7 @@ for (const worldName of [
   "openui-client",
   "browser-client",
   "scrolling-client",
+  "canvas-base",
   "druid-canvas",
   "druid-game",
 ]) {

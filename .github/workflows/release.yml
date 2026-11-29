@@ -47,60 +47,63 @@ jobs:
               : JSON.parse(readFileSync("packages/client/package.json", "utf8")).version;
             if (!/^\d+\.\d+\.\d+-rc\.\d+$/.test(expected))
               throw new Error("This workflow publishes release candidates to next only");
-            for (const name of ["client", "host", "build", "create-druid-ui"]) {
+            for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
               const pkg = JSON.parse(readFileSync(`packages/${name}/package.json`, "utf8"));
               if (pkg.version !== expected) throw new Error(`${pkg.name}: expected ${expected}, got ${pkg.version}`);
             }
             appendFileSync(process.env.GITHUB_OUTPUT, `version=${expected}\n`);
           '
 
-      - name: Check client bootstrap requirement
-        id: client
+      - name: Check client and platform bootstrap requirements
+        id: bootstrap
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
         run: |
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
             import { appendFileSync } from "node:fs";
-            let bootstrap = false;
-            try {
-              execFileSync("npm", ["view", `@druid-ui/client@${process.env.RELEASE_VERSION}`, "version", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-            } catch (error) {
-              if (JSON.parse(String(error.stdout)).error?.code !== "E404") throw error;
-              bootstrap = true;
+            const missing = [];
+            for (const name of ["@druid-ui/client", "@druid-ui/platform"]) {
+              try {
+                execFileSync("npm", ["view", `${name}@${process.env.RELEASE_VERSION}`, "version", "--json"], { stdio: ["ignore", "pipe", "pipe"] });
+              } catch (error) {
+                if (JSON.parse(String(error.stdout)).error?.code !== "E404") throw error;
+                missing.push(name);
+              }
             }
-            appendFileSync(process.env.GITHUB_OUTPUT, `required=${bootstrap}\n`);
+            appendFileSync(process.env.GITHUB_OUTPUT, `packages=${missing.join(" ")}\n`);
           '
 
       - name: Validate bootstrap authentication before publishing
-        if: steps.client.outputs.required == 'true'
+        if: steps.bootstrap.outputs.packages != ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "Client bootstrap requires an npm token authorized to create @druid-ui/client"; exit 1; }
+          test -n "$NODE_AUTH_TOKEN" || { echo "Bootstrapping SDK packages requires an npm token with publish access"; exit 1; }
           npm whoami --registry=https://registry.npmjs.org
 
       - name: Build all packages
         if: github.event_name == 'push' || inputs.release_tag != ''
         run: npm run build
 
-      - name: Bootstrap client package on next
-        if: (github.event_name == 'push' || inputs.release_tag != '') && steps.client.outputs.required == 'true'
+      - name: Publish bootstrap packages on next
+        if: (github.event_name == 'push' || inputs.release_tag != '') && steps.bootstrap.outputs.packages != ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --workspace=@druid-ui/client --access public --tag next
-
-      - name: Wait for client registry metadata
-        if: (github.event_name == 'push' || inputs.release_tag != '') && steps.client.outputs.required == 'true'
-        env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          PACKAGES: ${{ steps.bootstrap.outputs.packages }}
         run: |
-          for attempt in {1..60}; do
-            npm view "@druid-ui/client@${RELEASE_VERSION}" version --prefer-online && exit 0
-            sleep 10
+          for package in $PACKAGES; do
+            npm publish --workspace="$package" --access public --tag next
+            for attempt in {1..60}; do
+              if npm view "${package}@${RELEASE_VERSION}" version --prefer-online; then break; fi
+              if [ "$attempt" -eq 60 ]; then
+                echo "${package}@${RELEASE_VERSION} is not visible yet; retry the release once npm processing completes"
+                exit 1
+              fi
+              sleep 10
+            done
           done
-          echo "Client publication is not visible yet; retry this release after npm processing completes"
-          exit 1
 
       - name: Publish to npm
         if: github.event_name == 'push' || inputs.release_tag != ''

@@ -1,0 +1,112 @@
+package druid:platform;
+
+interface api {
+    record viewer { signed-in: bool, username: option<string> }
+    record route-context { path: string, base-path: string }
+    record listing { deployment-id: string, title: string, description: string, wasm-url: string }
+    record repository { id: option<string>, name: string, tags: list<string> }
+    record category { slug: string, repositories: list<repository> }
+    /// Price per hour and monthly cap are in thousandths of a Mana, matching the Druid API.
+    record plan { slug: string, ram: string, cpu: f64, storage: string, price: f64, max-price: f64 }
+    record artifact { slug: string, artifact: string, image: string, category: string }
+    record metadata { name: option<string>, description: option<string>, body: string }
+    record deployment { id: string, name: string, icon: option<string>, plan: option<string>, status: option<string>, position: option<u32> }
+    record status { deployment: option<string>, engine: option<string> }
+    record health { mode: string, progress: option<f64> }
+    record limits { cpu: option<string>, ram: option<string>, storage: option<string> }
+    record point { name: string, value: f64 }
+    record stats { cpu: list<point>, memory: list<point> }
+    record endpoint { name: string, protocol: string, address: string, port: u32 }
+    record port { name: string, protocol: string, number: u32, open: bool }
+    record task { command: string, procedure: string, status: string, exit-code: option<s32>, changed: f64 }
+    record console-info { name: string, kind: string, exit-code: option<s32> }
+    record runtime-scroll { name: string, commands: list<string> }
+    record ui-package { scope: string, published: bool }
+    record backup { reference: string, deployment-label: string, name: string, digest: string, size: f64, created-at: string }
+    record registry-usage { used: f64, limit: f64 }
+    record registry-entry { name: string, kind: string, published: bool, active: bool }
+    record revision { tag: string, private-digest: option<string>, public-digest: option<string> }
+    record publication { digest: string, tags: list<string> }
+    enum sync-mode { copy, replace, remove }
+    record perk { slug: string, amount: f64 }
+    record perks { total: f64, active: list<perk>, available: list<perk> }
+    record drop-info { id: string, amount: f64 }
+    record usage { time: string, price: f64, total: f64 }
+    record file-result { status: string, fingerprint: string, remote: option<string> }
+    record selection { plan: string, kind: string, icon: string, image: string, artifact: string }
+
+    /// Returns the current visitor’s public username when signed in.
+    get-viewer: async func() -> result<viewer, string>;
+    get-route-context: async func() -> result<route-context, string>;
+    get-public-deployments: async func() -> result<list<listing>, string>;
+    get-public-deployment: async func(id: string) -> result<listing, string>;
+    get-scrolls: async func() -> result<list<category>, string>;
+    get-community-scrolls: async func() -> result<list<category>, string>;
+    get-plans: async func(artifact: string) -> result<list<plan>, string>;
+    get-tags: async func(repository: string) -> result<list<artifact>, string>;
+    get-artifact-meta: async func(artifact: string) -> result<metadata, string>;
+    get-public-artifact: async func(reference: string) -> result<artifact, string>;
+
+    get-deployments: async func() -> result<list<deployment>, string>;
+    get-subscribed-deployments: async func() -> result<list<deployment>, string>;
+    get-deployment: async func(id: string) -> result<deployment, string>;
+    get-deployment-status: async func(id: string) -> result<status, string>;
+    get-health: async func(id: string) -> result<health, string>;
+    get-version: async func(id: string) -> result<string, string>;
+    get-resource-limits: async func(id: string) -> result<limits, string>;
+    get-resource-stats: async func(id: string, interval-seconds: u32) -> result<stats, string>;
+    get-endpoints: async func(id: string) -> result<list<endpoint>, string>;
+    get-ports: async func(id: string) -> result<list<port>, string>;
+    get-queue: async func(id: string) -> result<list<task>, string>;
+    get-consoles: async func(id: string) -> result<list<console-info>, string>;
+    get-runtime-scroll: async func(id: string) -> result<runtime-scroll, string>;
+    get-installed-release: async func(id: string) -> result<string, string>;
+    resolve-scroll-revision: async func(id: string, tag: string) -> result<string, string>;
+    get-ui-packages: async func(id: string) -> result<list<ui-package>, string>;
+
+    /// An absent deployment filter includes the visitor’s current and archived deployments.
+    /// References are opaque and valid only in the guest instance that listed them.
+    get-backups: async func(deployment-id: option<string>) -> result<list<backup>, string>;
+    create-backup: async func(id: string, name: string) -> result<_, string>;
+    restore-backup: async func(reference: string, target-deployment-id: string) -> result<_, string>;
+    delete-backup: async func(reference: string) -> result<_, string>;
+    add-subscribed-deployment: async func(id: string) -> result<_, string>;
+    remove-subscribed-deployment: async func(id: string) -> result<_, string>;
+    edit-deployment-order: async func(ids: list<string>) -> result<_, string>;
+    create-deployment: async func(config: selection) -> result<string, string>;
+    resume-deployment: async func(id: string) -> result<_, string>;
+    finish-cold-start: async func(id: string) -> result<_, string>;
+    restart-deployment: async func(id: string) -> result<_, string>;
+    run-declared-command: async func(id: string, command: string) -> result<_, string>;
+    retire-deployment: async func(id: string, backup: bool) -> result<_, string>;
+    delete-deployment: async func(id: string) -> result<_, string>;
+    factory-reset-deployment: async func(id: string, backup: bool) -> result<_, string>;
+
+    get-registry-usage: async func() -> result<registry-usage, string>;
+    get-repositories: async func() -> result<list<registry-entry>, string>;
+    get-repository-tags: async func(repository: string) -> result<list<revision>, string>;
+    get-my-scroll-repository: async func(repository: string) -> result<list<category>, string>;
+    preview-scroll-publication: async func(repository: string) -> result<list<publication>, string>;
+    publish-deployment: async func(listing: listing) -> result<_, string>;
+    unpublish-deployment: async func(id: string) -> result<_, string>;
+    publish-ui-package: async func(id: string, scope: string) -> result<_, string>;
+    publish-scroll: async func(repository: string, expected-snapshot: list<publication>, reviewed-public-content: bool) -> result<_, string>;
+    unpublish-scroll: async func(repository: string) -> result<_, string>;
+    sync-registry-tag: async func(repository: string, revision: revision, mode: sync-mode, reviewed-public-content: bool) -> result<_, string>;
+    delete-scroll: async func(id: string) -> result<_, string>;
+    delete-repository: async func(repository: string) -> result<_, string>;
+    apply-deployment-update: async func(id: string, tag: string) -> result<_, string>;
+
+    get-perks: async func() -> result<perks, string>;
+    get-mana-drops: async func() -> result<list<drop-info>, string>;
+    redeem-mana-drop: async func(id: string) -> result<_, string>;
+    get-mana-usage: async func(deployment-id: option<string>, interval: string, group: string) -> result<list<usage>, string>;
+    spend-mana-on-deployment: async func(config: selection) -> result<string, string>;
+    unlock-deployment: async func(id: string) -> result<_, string>;
+    change-deployment-plan: async func(id: string, plan: string, update-storage: bool) -> result<_, string>;
+    read-data-file: async func(id: string, path: string) -> result<string, string>;
+    write-data-file: async func(id: string, path: string, content: string) -> result<_, string>;
+    write-data-file-if-match: async func(id: string, path: string, content: string, fingerprint: string) -> result<file-result, string>;
+}
+
+world platform-bindings { import api; }

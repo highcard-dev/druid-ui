@@ -156,14 +156,17 @@ export async function startCanvasSession(
   };
   signal.addEventListener("abort", abort, { once: true });
   try {
-    if (speculative && environment.additionalImports)
-      throw new Error("Guests with custom capabilities require activation");
     if (speculative && options.execution === "main-thread")
       throw new Error("Canvas standby requires worker execution");
     custom =
       typeof environment.additionalImports === "function"
         ? environment.additionalImports(controller.signal)
         : (environment.additionalImports ?? {});
+    if (speculative && Object.keys(custom).length) {
+      if (!prepared.imports || prepared.imports.some(name => Object.hasOwn(custom, name)))
+        throw new Error("Guests with custom capabilities require activation");
+      custom = {};
+    }
     if (options.execution === "main-thread") {
       const handle = browser.surfaces.canvas(
         "canvas",

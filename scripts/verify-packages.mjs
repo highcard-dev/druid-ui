@@ -29,7 +29,7 @@ function run(command, args, cwd = root) {
   return result.stdout;
 }
 const packed = new Map();
-for (const name of ["client", "host", "build", "create-druid-ui"]) {
+for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
   const [metadata] = JSON.parse(
     run(
       npm,
@@ -40,10 +40,17 @@ for (const name of ["client", "host", "build", "create-druid-ui"]) {
   const files = metadata.files.map((file) => file.path);
   assert.ok(
     files.some((file) =>
-      file.startsWith(name === "create-druid-ui" ? "bin/" : "dist/"),
+      file.startsWith(name === "create-druid-ui" ? "bin/" : name === "platform" ? "wit/" : "dist/"),
     ),
   );
+  if (name === "platform") {
+    assert.ok(files.includes("wit/platform.wit"));
+    assert.ok(files.includes("api.d.ts"));
+    assert.ok(!files.some(file => /internal/i.test(file)));
+  }
   if (name === "client") {
+    assert.ok(files.includes("wit/canvas-base.wit"));
+    assert.ok(files.includes("generated/canvas-base.d.ts"));
     assert.ok(files.includes("wit/scroll.wit"));
     assert.ok(files.includes("generated/scrolling-client.d.ts"));
     assert.ok(files.includes("wit/game.wit"));
