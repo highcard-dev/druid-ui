@@ -24,4 +24,6 @@ export async function restoreSelected(reference: string, destinationDeploymentId
 }
 ```
 
-Omit the deployment filter to list the signed-in visitor’s backups. References belong to one guest instance. Druid asks the visitor to confirm every restore with the source recovery point and destination. A cancelled call rejects. Host-owned file and usage grants expire when the guest unloads or the visitor changes.
+Omit the deployment filter to list the signed-in visitor’s backups. References belong to one guest instance.
+
+Platform methods run with the visiting user’s server permissions. For repository publication, pass the snapshot from `preview-scroll-publication`. For tag synchronization, pass the revision from `get-repository-tags`. Both methods forward the caller’s explicit `reviewed-public-content` value to the registry.

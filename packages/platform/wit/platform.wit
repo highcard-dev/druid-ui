@@ -90,9 +90,9 @@ interface api {
     publish-deployment: async func(listing: listing) -> result<_, string>;
     unpublish-deployment: async func(id: string) -> result<_, string>;
     publish-ui-package: async func(id: string, scope: string) -> result<_, string>;
-    publish-scroll: async func(repository: string) -> result<_, string>;
+    publish-scroll: async func(repository: string, expected-snapshot: list<publication>, reviewed-public-content: bool) -> result<_, string>;
     unpublish-scroll: async func(repository: string) -> result<_, string>;
-    sync-registry-tag: async func(repository: string, tag: string, mode: sync-mode) -> result<_, string>;
+    sync-registry-tag: async func(repository: string, revision: revision, mode: sync-mode, reviewed-public-content: bool) -> result<_, string>;
     delete-scroll: async func(id: string) -> result<_, string>;
     delete-repository: async func(repository: string) -> result<_, string>;
     apply-deployment-update: async func(id: string, tag: string) -> result<_, string>;
@@ -100,7 +100,6 @@ interface api {
     get-perks: async func() -> result<perks, string>;
     get-mana-drops: async func() -> result<list<drop-info>, string>;
     redeem-mana-drop: async func(id: string) -> result<_, string>;
-    /// Reading usage requires consent for the deployment or whole-account scope.
     get-mana-usage: async func(deployment-id: option<string>, interval: string, group: string) -> result<list<usage>, string>;
     spend-mana-on-deployment: async func(config: selection) -> result<string, string>;
     unlock-deployment: async func(id: string) -> result<_, string>;

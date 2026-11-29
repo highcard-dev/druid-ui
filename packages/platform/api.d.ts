@@ -55,18 +55,15 @@ declare module 'druid:platform/api' {
   export function publishDeployment(listing: Listing): Promise<void>;
   export function unpublishDeployment(id: string): Promise<void>;
   export function publishUiPackage(id: string, scope: string): Promise<void>;
-  export function publishScroll(repository: string): Promise<void>;
+  export function publishScroll(repository: string, expectedSnapshot: Array<Publication>, reviewedPublicContent: boolean): Promise<void>;
   export function unpublishScroll(repository: string): Promise<void>;
-  export function syncRegistryTag(repository: string, tag: string, mode: SyncMode): Promise<void>;
+  export function syncRegistryTag(repository: string, revision: Revision, mode: SyncMode, reviewedPublicContent: boolean): Promise<void>;
   export function deleteScroll(id: string): Promise<void>;
   export function deleteRepository(repository: string): Promise<void>;
   export function applyDeploymentUpdate(id: string, tag: string): Promise<void>;
   export function getPerks(): Promise<Perks>;
   export function getManaDrops(): Promise<Array<DropInfo>>;
   export function redeemManaDrop(id: string): Promise<void>;
-  /**
-   * Reading usage requires consent for the deployment or whole-account scope.
-   */
   export function getManaUsage(deploymentId: string | undefined, interval: string, group: string): Promise<Array<Usage>>;
   export function spendManaOnDeployment(config: Selection): Promise<string>;
   export function unlockDeployment(id: string): Promise<void>;
