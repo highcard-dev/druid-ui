@@ -7,6 +7,6 @@ the Rust guest in `guest/src/lib.rs`. The guest imports a typed
 and builds the complete application. Named tools provide async host work without
 additional WIT. Custom functions may also use `async func` and Promise-returning
 `additionalImports`; synchronous WIT imports must remain synchronous.
-`wit-bindgen` generates Rust bindings at compile time from `wit/extension.wit`
-and the SDK's canonical WIT. Keep `custom-client` aligned in the macro and Vite
-configuration, and retain `guest/Cargo.lock`. Rust/WIT edits trigger rebuilds.
+`wit-bindgen` generates Rust bindings at compile time from `world.wit`
+and its interface dependencies. Vite uses the same file. Keep `guest/Cargo.lock`.
+Rust and WIT edits trigger rebuilds.

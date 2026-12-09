@@ -5,7 +5,6 @@ export const guests = [
   ].map(([name, document]) => ({
     entry: "guest/Cargo.toml",
     language: "rust",
-    worldName: "browser-client",
     name,
     document,
   })),
@@ -13,14 +12,14 @@ export const guests = [
     (name) => ({
       entry: `guest/scenes/${name}/Cargo.toml`,
       language: "rust",
-      worldName: "druid-canvas",
+      wit: `guest/scenes/${name}/world.wit`,
       name,
     }),
   ),
   {
     entry: "guest/invaders/Cargo.toml",
     language: "rust",
-    worldName: "druid-game",
+    wit: "guest/invaders/world.wit",
     name: "invaders",
   },
 ];

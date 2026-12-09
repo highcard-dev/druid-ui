@@ -108,5 +108,3 @@ interface api {
     write-data-file: async func(id: string, path: string, content: string) -> result<_, string>;
     write-data-file-if-match: async func(id: string, path: string, content: string, fingerprint: string) -> result<file-result, string>;
 }
-
-world platform-bindings { import api; }

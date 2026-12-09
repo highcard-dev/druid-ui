@@ -1,0 +1,13 @@
+package example:starter-game;
+
+world starter-game {
+    import druid:openui/animation;
+    import druid:openui/audio;
+    import druid:openui/canvas;
+    import druid:openui/host;
+    import wasi:keyvalue/store@0.2.0-draft2;
+    export druid:openui/canvas-client;
+    export druid:openui/keyboard;
+    export druid:openui/pointer;
+    export druid:openui/game-session;
+}

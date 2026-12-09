@@ -1,5 +1,5 @@
 // A red pixel means all speculative capability requests were denied.
-import { createGameClient } from "@druid-ui/client/game";
+import { createCanvasClient } from "@druid-ui/client/canvas";
 import {
   open as audio,
   resume,
@@ -11,8 +11,8 @@ import { open as video } from "druid:openui/video";
 import { writePixels } from "druid:openui/canvas";
 import { open as bucket } from "wasi:keyvalue/store@0.2.0-draft2";
 
-export const { canvasClient, keyboard, pointer, gameSession } =
-  createGameClient(({ callTool }) => ({
+export const canvasClient = createCanvasClient(({ callTool }) => ({
+    resize() {},
     async init(surface) {
       let context: number;
       try {

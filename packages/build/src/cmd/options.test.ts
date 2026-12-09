@@ -10,7 +10,7 @@ it("accepts the new language selection alongside WIT and watch options", () => {
       "--watch",
       "--wit=custom.wit",
     ]),
-  ).toMatchObject({ language: "zig", watch: true, witFiles: ["custom.wit"] });
+  ).toMatchObject({ language: "zig", watch: true, wit: "custom.wit" });
   expect(parseOptions(["guest/main.c", "--language=c"]).language).toBe("c");
   expect(
     parseOptions(["Cargo.toml", "--rust", "--language=rust"]).language,

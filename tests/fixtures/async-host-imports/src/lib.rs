@@ -1,6 +1,6 @@
 //! Canonical async lowering must start imports without suspending its caller.
 //! Regression shape: bytecodealliance/jco commit 1fc1c0d (Apache-2.0 WITH LLVM-exception).
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "async-host-imports", generate_all });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 
 struct Client;
 export!(Client);

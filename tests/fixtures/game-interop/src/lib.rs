@@ -1,4 +1,4 @@
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "game-interop", generate_all });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 
 struct App;
 export!(App);

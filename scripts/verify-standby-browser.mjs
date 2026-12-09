@@ -27,7 +27,7 @@ for (const language of languages.length
           await buildWasm({
             entry: "examples/starter-game/guest/Cargo.toml",
             language: "rust",
-            worldName: "druid-game",
+            wit: "examples/starter-game/world.wit",
             name: "rust",
             outDir: ".verification/standby-browser",
           })
@@ -36,7 +36,7 @@ for (const language of languages.length
           await buildWasm({
             entry: "tests/fixtures/standby/main." + entry,
             language,
-            worldName: "druid-canvas",
+            wit: "tests/fixtures/standby/world.wit",
             outDir: ".verification/standby-browser",
             name: language,
           })
@@ -47,7 +47,7 @@ if (guests.has("typescript")) {
   const policy = await buildWasm({
     entry: "tests/fixtures/standby/policy.ts",
     language: "typescript",
-    worldName: "druid-game",
+    wit: "tests/fixtures/standby/policy/world.wit",
     name: "policy",
     outDir: ".verification/standby-browser",
   });

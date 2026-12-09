@@ -49,21 +49,16 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
     assert.ok(!files.some(file => /internal/i.test(file)));
   }
   if (name === "client") {
-    assert.ok(files.includes("wit/canvas-base.wit"));
-    assert.ok(files.includes("generated/canvas-base.d.ts"));
+    assert.ok(files.includes("wit/canvas-client.wit"));
+    assert.ok(files.includes("generated/bindings.d.ts"));
     assert.ok(files.includes("wit/scroll.wit"));
-    assert.ok(files.includes("generated/scrolling-client.d.ts"));
     assert.ok(files.includes("wit/game.wit"));
     assert.ok(files.includes("wit/deps/keyvalue/store.wit"));
     assert.ok(files.includes("dist/game.js"));
-    assert.ok(files.includes("generated/druid-game.d.ts"));
-    assert.ok(files.includes("wit/druid-canvas.wit"));
     assert.ok(files.includes("dist/canvas.js"));
-    assert.ok(files.includes("generated/druid-canvas.d.ts"));
     assert.ok(files.includes("wit/client.wit"));
     assert.ok(files.includes("dist/format.js"));
     assert.ok(files.includes("dist/format.d.ts"));
-    assert.ok(files.includes("generated/openui-client.d.ts"));
   }
   if (name === "host") {
     assert.ok(
@@ -85,6 +80,8 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
       "custom-wit",
       "game",
     ]) {
+      assert.ok(files.includes(`templates/${template}/world.wit`));
+      assert.ok(files.includes(`templates/${template}/deps/openui/client.wit`));
       assert.ok(files.includes(`templates/${template}/package.json`));
       for (const file of ["Cargo.toml", "Cargo.lock", "src/lib.rs"])
         assert.ok(
@@ -147,8 +144,8 @@ for (const template of ["starter", "starter-client", "custom-wit", "game"]) {
   );
   if (template === "game") {
     assert.ok(
-      (await readFile(join(directory, "vite.config.ts"), "utf8")).includes(
-        'worldName: "druid-game"',
+      (await readFile(join(directory, "world.wit"), "utf8")).includes(
+        'export druid:openui/game-session;',
       ),
     );
     assert.ok(

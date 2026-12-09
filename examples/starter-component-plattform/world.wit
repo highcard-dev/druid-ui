@@ -1,0 +1,7 @@
+package example:starter-component-plattform;
+
+world starter-component-plattform {
+    import druid:openui/host;
+    import druid:openui/state;
+    export druid:openui/client;
+}

@@ -4,6 +4,7 @@ import { readOpenUiDocument } from "@druid-ui/client/format";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cp,
+  mkdir,
   readFile,
   readdir,
   symlink,
@@ -26,9 +27,8 @@ async function fixture(language: "c" | "zig") {
   await cp(`examples/${language}-client/guest`, join(project, "guest"), {
     recursive: true,
   });
-  await cp(`examples/${language}-client/wit`, join(project, "wit"), {
-    recursive: true,
-  });
+  const wit = join(project, "world.wit");
+  await cp(`examples/${language}-client/world.wit`, wit);
   const document = join(project, "view.openui");
   await writeFile(document, "native document");
   return {
@@ -37,8 +37,7 @@ async function fixture(language: "c" | "zig") {
     name: "index",
     document,
     outDir: join(project, "guest", "dist"),
-    witFiles: [join(project, "wit", "extension.wit")],
-    worldName: "native-client",
+    wit,
   };
 }
 
@@ -59,7 +58,7 @@ nativeTests("real C and Zig guests", () => {
         expect.arrayContaining([
           options.entry,
           options.document,
-          ...options.witFiles,
+          options.wit,
           join(
             dirname(options.entry),
             language === "c" ? "settings.h" : "settings.zig",
@@ -175,7 +174,9 @@ nativeTests("real C and Zig guests", () => {
                 '  puts("unsupported native IO");\n  task->init = true;',
               ),
         );
-        await expect(buildWasm(options)).rejects.toThrow("native WASI");
+        await expect(buildWasm(options)).rejects.toThrow(
+          "Native guest component creation failed",
+        );
         expect(await readFile(result.file)).toEqual(original);
       }
       await writeFile(options.entry, "invalid native source!");
@@ -212,8 +213,7 @@ nativeTests("real C and Zig guests", () => {
         options.outDir,
         `--language=${language}`,
         `--name=${options.name}`,
-        `--wit=${options.witFiles[0]}`,
-        `--world-name=${options.worldName}`,
+        `--wit=${options.wit}`,
         `--document=${options.document}`,
         "--watch",
       ];
@@ -274,10 +274,24 @@ nativeTests("real C and Zig guests", () => {
         await expect.poll(built, { timeout: 60_000 }).toBeGreaterThan(addCount);
         const witCount = built();
         await writeFile(
-          options.witFiles[0]!,
-          (await readFile(options.witFiles[0]!, "utf8")) + "\n// WIT change\n",
+          options.wit,
+          (await readFile(options.wit, "utf8")) + "\n// WIT change\n",
         );
         await expect.poll(built, { timeout: 60_000 }).toBeGreaterThan(witCount);
+        const depDir = join(dirname(options.wit), "deps", "extra");
+        await mkdir(depDir, { recursive: true });
+        const dep = join(depDir, "extra.wit");
+        const depCount = built();
+        await writeFile(dep, "package example:extra; interface extra {}");
+        await expect.poll(built, { timeout: 60_000 }).toBeGreaterThan(depCount);
+        const editCount = built();
+        await writeFile(
+          dep,
+          "package example:extra; interface extra { ping: func(); }",
+        );
+        await expect
+          .poll(built, { timeout: 60_000 })
+          .toBeGreaterThan(editCount);
         const docCount = built();
         await writeFile(options.document, "updated native document");
         await expect.poll(built, { timeout: 60_000 }).toBeGreaterThan(docCount);
@@ -320,8 +334,8 @@ nativeTests("real C and Zig guests", () => {
 
 nativeTests("canvas world native compilation", () => {
   for (const language of ["c", "zig"] as const)
-    for (const worldName of ["druid-canvas", "druid-game"])
-      it(`${language}: ${worldName} exports the async canvas lifecycle and input interfaces`, async () => {
+    for (const lifecycle of ["canvas", "game"])
+      it(`${language}: ${lifecycle} exports the async canvas lifecycle and input interfaces`, async () => {
         const directory = await testDirectory("canvas-native-");
         const functions = [
           ["canvas_client_init", "uint32_t surface", "surface:u32"],
@@ -341,7 +355,7 @@ nativeTests("canvas world native compilation", () => {
             "event:*d.exports_druid_openui_pointer_pointer_event_t",
           ],
         ];
-        if (worldName === "druid-game")
+        if (lifecycle === "game")
           functions.push([
             "game_session_suspend",
             "exports_druid_openui_game_session_suspend_reason_t reason",
@@ -372,7 +386,10 @@ nativeTests("canvas world native compilation", () => {
         const result = await buildWasm({
           entry,
           language,
-          worldName,
+          wit:
+            lifecycle === "game"
+              ? "examples/starter-game/world.wit"
+              : "tests/fixtures/standby/world.wit",
           outDir: join(directory, "out"),
         });
         const { componentWit } =
@@ -380,7 +397,7 @@ nativeTests("canvas world native compilation", () => {
         const contract = await componentWit(await readFile(result.file));
         expect(contract).toContain("export druid:openui/canvas-client;");
         expect(contract).not.toContain("export druid:openui/client;");
-        if (worldName === "druid-game")
+        if (lifecycle === "game")
           expect(contract).toContain("export druid:openui/game-session;");
       }, 120000);
 });

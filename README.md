@@ -71,6 +71,29 @@ This is a breaking change: rebuild and republish existing UI pairs, remove
 new WASM URL. The `openuiUrl`/`openui_url` publication fields are removed.
 WIT interfaces do not change. See [migration details](docs/releases/single-file-ui.md).
 
+## Guest WIT
+
+Each guest owns one world in `world.wit`. It imports each host interface it
+uses and exports either the page lifecycle or the canvas lifecycle. For example:
+
+```wit
+package example:backups;
+
+world backups {
+    import druid:platform/api;
+    export druid:openui/client;
+}
+```
+
+Install `@druid-ui/client` for the lifecycle and browser interfaces. Install
+`@druid-ui/platform` for platform calls. Put project-specific dependency packages
+under `deps/`. Package definitions make interfaces available to the compiler.
+The guest world chooses which interfaces to link. The host supplies their implementations.
+
+CLI builds, Vite, and `druid-ui-gen-types` use the same file. Multi-guest projects
+can select each root with `--wit=path/to/world.wit` or Vite's `wit` option.
+The host reads the compiled component's exports to choose its lifecycle.
+
 ## Canvas applications
 
 `DruidUIHost` selects OpenUI or canvas mode from the component's exported
@@ -94,26 +117,22 @@ callbacks. It defers zero-size initialization. Pointer input focuses the canvas;
 keyboard input is scoped to focus, with Tab and browser shortcuts preserved.
 Pointer capture, cancel/blur and abort cleanup use the existing browser bindings.
 
-Build the same way as an OpenUI guest, selecting `worldName: "druid-canvas"`
-and omitting `document`. Rust, TypeScript, C and Zig use this world. The shared
-`canvas.wit` drawing API is unchanged; `druid-canvas.wit` adds the separate
-`canvas-client.init(surface)` and `resize(metrics)` lifecycle plus input exports.
-Canvas guests own their state and have no OpenUI actions or state imports.
+A canvas guest exports `druid:openui/canvas-client` and implements both
+`init(surface)` and `resize(metrics)`. Add `import druid:openui/canvas;` for
+drawing and `export druid:openui/pointer;` for pointer events. Omit the
+OpenUI document when building a canvas guest.
 
 ```ts
 druidUI({
   entry: "guest/Cargo.toml",
   language: "rust",
-  worldName: "druid-canvas",
   name: "game",
 });
 ```
 
-TypeScript guests can export the result of
-`createCanvasClient(setup)` from `@druid-ui/client/canvas` as
-`{ canvasClient, keyboard, pointer }`. Setup receives typed `callTool` and `log`;
-handlers implement `init` and optionally `resize`, `keyboard`, and `pointer`.
-Input defaults to no-op handlers. Rust guests should return from `init` after
+TypeScript guests can write `export const canvasClient = createCanvasClient(setup)`.
+The helper uses `druid:openui/host` for logging and tool calls. Export keyboard
+and pointer handlers separately when the world declares them. Rust guests should return from `init` after
 setup and use `wit_bindgen::spawn_local` with `async-spawn` for animation.
 
 Create a complete Rust Breakout app with:
@@ -125,8 +144,7 @@ create-druid-ui my-game --template game
 See [the game starter](examples/starter-game) for controls, deterministic
 simulation tests and document-free standalone Rust builds.
 
-For saves, clocks/timers, randomness, fullscreen and controllers, select the
-additive `druid-game` world. Canvas execution now defaults to dedicated workers;
+Add imports for saves, clocks, randomness, fullscreen or controllers as needed. Canvas execution now defaults to dedicated workers;
 the explicit trusted `main-thread` option preserves legacy integrations.
 [The runtime guide](docs/canvas-runtime.md) explains the contracts, limits,
 save identities, lifecycle and bridge organization.
@@ -181,8 +199,7 @@ match host::call("load_message".to_owned(), params).await {
 
 The complete Rust trait and `wit_bindgen::generate!` setup live in
 [the guest-only starter](examples/starter-component/guest/src/lib.rs).
-The build tool supplies `DRUID_WIT_PATH` from the installed `@druid-ui/client`;
-there is no copied SDK WIT. Keep each guest's `Cargo.lock`.
+The build tool supplies `DRUID_WIT_PATH` with the guest world and its dependencies. Keep each guest's `Cargo.lock`.
 TypeScript guests can still use `createClient` and `callTool` from `@druid-ui/client`.
 
 `host.call` is a native async WIT function returning `result<string, string>`.
@@ -202,8 +219,7 @@ render hooks, and manual rerender are not guest capabilities.
 
 The host includes standalone typed WIT imports for Canvas 2D, WebGL2, WebGPU,
 Web Audio, video/WebCodecs and animation timing. They need no Druid platform or
-JSON tools. Select the SDK's `browser-client` world, or import individual
-interfaces in a custom world. Each API has its own WIT file under
+JSON tools. Import individual interfaces in the guest world. Each API has its own WIT file under
 `packages/client/wit/`. Register the shared `browserComponents` from
 `@druid-ui/host` in your OpenUI library: `[...browserComponents, ...yourComponents]`.
 This supplies Canvas, Video, Keyboard and Pointer schemas, rendering and authoring guidance
@@ -213,7 +229,7 @@ The host manages their instance-local resources and cleanup.
 For keyboard input, register `BrowserKeyboard` in your library and wrap the
 interactive content with an instance-local `id` and explicit `codes` (e.g.
 `["Space", "ArrowLeft"]`). The guest exports `keyboard.handle-event` from
-`keyboard.wit`; `browser-client` includes this export. Events are typed key-down,
+`keyboard.wit`. Declare `export druid:openui/keyboard;` in the guest world. Events are typed key-down,
 key-up and focus-loss records with physical code, logical key, modifiers, repeat
 and timestamp. They call the guest directly, without JSON or frame polling.
 Only the focused region receives keys. Native controls/editable fields are left
@@ -221,7 +237,7 @@ alone, and modified browser shortcuts are not cancelled. Regions are inert in
 isolated previews or guests without the keyboard export.
 
 For mouse/pen/touch input, compose `Pointer("scene", ["move", "down", "up", "wheel"], [Canvas("scene", 640, 400)])`.
-Guests export `pointer.handle-event` from `pointer.wit` (included in `browser-client`).
+Guests export `pointer.handle-event` from `pointer.wit`.
 The host also exports `BrowserPointer` for React composition. Coordinates/dimensions
 are region-relative CSS pixels: map `x * backingWidth / width` into a canvas.
 Button bitmasks, pressure, device, modifiers, movement and normalized wheel deltas
@@ -248,7 +264,7 @@ Ordinary import maps are still supported. Reserved SDK imports cannot be replace
 The browser world's `druid:openui/http.request(options)` supports methods, headers
 and optional binary request bodies, returning status, CORS-visible headers and a
 `list<u8>` response directly into WASM without JSON/base64 or `callTool`.
-Import `http` in a custom world or include `browser-client`. In Rust, for example:
+Declare `import druid:openui/http;`. In Rust, for example:
 
 ```rust
 let response = http::request(http::RequestOptions {
@@ -288,17 +304,14 @@ rustup target add wasm32-unknown-unknown
 cargo install --locked wasm-tools --version 1.262.0
 # From this SDK checkout, for example:
 ./packages/client/build-rust.sh examples/starter-component/guest/Cargo.toml dist \
-  --name=index --document=examples/starter-component/src/view.openui
+  --wit=examples/starter-component/world.wit --name=index --document=examples/starter-component/src/view.openui
 ```
 
-For a standalone project, copy `packages/client/build-rust.sh` as `build.sh` and
-its sibling `wit/` directory into the project. Keep that contract snapshot pinned with your
-guest source and Cargo.lock. Generated default and guest-only projects already include these files.
+Scaffolded standalone projects include the build script, the guest world, and SDK interface definitions in `deps/`.
 Run `./build.sh guest/Cargo.toml dist --name=index --document=src/view.openui`.
 The script supplies `DRUID_WIT_PATH`, compiles a locked release cdylib, wraps the
 core module as a component, and verifies the Druid client export before replacing
-outputs. Custom WIT can be selected explicitly with `DRUID_WIT_PATH`; the guest
-still selects its own world in `wit_bindgen::generate!`.
+outputs. Pass `--wit` to select a different guest root.
 A standard Rust container is sufficient; no combined Node/Rust image is needed.
 Append `--watch` to rebuild when Rust, Cargo, WIT or the document changes, keeping
 the last output on a build failure. The builder does not run a browser host or publish.
@@ -329,16 +342,13 @@ druidUI({
   entry: "guest/main.zig", // Or main.c with language: "c"
   language: "zig",
   name: "index",
-  witFiles: ["wit/extension.wit"],
-  worldName: "native-client",
 });
 ```
 
 The builder generates `druid.h`, C glue and component metadata for the selected
 world in staging. C includes `druid.h`; Zig imports the translated declarations
 with `@import("druid")`. C uses WASI SDK Clang; Zig emits an object that Clang
-links with the generated glue and SDK libc. The default world remains
-`openui-client`; custom worlds use the existing `witFiles` / `worldName` options.
+links with the generated glue and SDK libc. All languages build the guest-owned world.
 `druid-ui-gen-types` continues to generate TypeScript declarations only.
 
 Exports use the generated async callback ABI: keep task state in Druid's task-local
@@ -384,9 +394,7 @@ Native async requires WebAssembly JSPI (`WebAssembly.Suspending` and
 browser; unsupported engines show an explicit error. There is no synchronous
 fallback. OpenUI documents without WASM do not need JSPI.
 
-Additional WIT is supplied with repeated `--wit=file` and `--world-name=name`.
-Custom worlds must import host/state and export `druid:openui/client`; direct
-typed imports are bound through `additionalImports`. Reserved host/state and built-in browser imports
+Bind custom typed imports through `additionalImports`. Reserved host/state and built-in browser imports
 cannot be overridden. See [custom-wit](examples/custom-wit).
 
 `fetchResource` customizes document/WASM downloads (for example, authenticated

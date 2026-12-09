@@ -1,4 +1,4 @@
-wit_bindgen::generate!({path:env!("DRUID_WIT_PATH"),world:"openui-client"});
+wit_bindgen::generate!({path:env!("DRUID_WIT_PATH"), generate_all});
 struct Shell;
 impl exports::druid::openui::client::Guest for Shell {
     async fn init() {}

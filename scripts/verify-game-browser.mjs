@@ -19,7 +19,7 @@ process.env.CARGO_TARGET_DIR ??= resolve(".verification/game-browser-target");
 const hanging = await buildWasm({
   entry: "tests/fixtures/hanging-canvas/Cargo.toml",
   language: "rust",
-  worldName: "druid-canvas",
+  wit: "tests/fixtures/hanging-canvas/world.wit",
   outDir: ".verification/hanging-canvas",
   name: "hang",
 });

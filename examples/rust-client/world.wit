@@ -1,0 +1,7 @@
+package example:rust-client;
+
+world rust-client {
+    import druid:openui/host;
+    import druid:openui/state;
+    export druid:openui/client;
+}

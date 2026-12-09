@@ -1,3 +1,3 @@
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "druid-game", generate_all });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 const KIND: &str = "persistence";
 include!("../../../game-support/guest.rs");

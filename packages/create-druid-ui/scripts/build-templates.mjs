@@ -1,4 +1,12 @@
-import { cp, copyFile, readFile, writeFile, rm } from "node:fs/promises";
+import {
+  cp,
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+  rm,
+} from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { basename, join } from "node:path";
 const directory = fileURLToPath(new URL("../", import.meta.url));
@@ -38,15 +46,17 @@ for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
     for (const pkg of Object.keys(manifest[section] ?? {}))
       if (pkg.startsWith("@druid-ui/")) manifest[section][pkg] = version;
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-  if (name !== "custom-wit") {
-    const client = fileURLToPath(new URL("../../client/", import.meta.url));
-    await copyFile(
-      join(client, "build-rust.sh"),
-      join(directory, "templates", name, "build.sh"),
-    );
-    await cp(join(client, "wit"), join(directory, "templates", name, "wit"), {
-      recursive: true,
-    });
+  const client = fileURLToPath(new URL("../../client/", import.meta.url));
+  await copyFile(
+    join(client, "build-rust.sh"),
+    join(directory, "templates", name, "build.sh"),
+  );
+  const deps = join(directory, "templates", name, "deps");
+  await mkdir(join(deps, "openui"), { recursive: true });
+  for (const file of await readdir(join(client, "wit"))) {
+    if (file.endsWith(".wit"))
+      await copyFile(join(client, "wit", file), join(deps, "openui", file));
   }
+  await cp(join(client, "wit/deps"), deps, { recursive: true });
 }
 await copyFile(join(directory, "src/AGENTS.md"), join(directory, "AGENTS.md"));

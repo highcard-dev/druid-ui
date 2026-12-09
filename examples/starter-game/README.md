@@ -3,7 +3,7 @@
 A canvas-only Rust game: 50 bricks, a paddle and ball, score, three lives,
 win/game-over states, and synthesized collision sounds that start muted.
 The React host mounts `DruidUIHost` without an OpenUI library or document.
-The `druid-game` world adds scoped WASI saves; the default host executes the guest
+The guest world imports scoped WASI saves; the default host executes the guest
 in a dedicated worker and restores a versioned checkpoint on reload.
 
 ```sh
@@ -43,7 +43,6 @@ For a Rust-only build, install `wasm-tools` 1.262.0 and run:
 # Add --watch for shared source/manifests/lockfile rebuilds.
 ```
 
-The checkout wrapper uses the canonical SDK WIT. Generated projects include the
-same standalone script and WIT snapshot. No `--document` is accepted in canvas mode.
+The checkout wrapper builds `world.wit` with SDK interfaces. Generated projects carry the interface files in `deps/`. No `--document` is accepted in canvas mode.
 Run simulation tests from the SDK root with `npm run test:games`, or compile
 `guest/src/game.rs` with `rustc --edition=2021 --test`.

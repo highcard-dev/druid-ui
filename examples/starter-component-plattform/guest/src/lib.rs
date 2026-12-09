@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "openui-client" });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 use druid::openui::{host, state};
 
 fn set(name: &str, value: Value) {

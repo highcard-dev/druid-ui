@@ -16,17 +16,17 @@ it("builds the additive game world without trapping explicitly requested WASI im
   await writeFile(
     entry,
     `
-    import {createGameClient} from "@druid-ui/client/game";
+    import {createCanvasClient} from "@druid-ui/client/canvas";
     import {now} from "wasi:clocks/monotonic-clock@0.2.8";
-    const app=createGameClient(({log})=>({init(){log(String(now()));}}));
-    export const {canvasClient,keyboard,pointer,gameSession}=app;
+    export const canvasClient=createCanvasClient(({log})=>({init(){log(String(now()));},resize(){}}));
+    export const gameSession = { async suspend() {} };
   `,
   );
   const options = {
     entry,
     outDir: join(outDir, "public"),
     stagingDir: join(outDir, "scratch"),
-    worldName: "druid-game",
+    wit: "packages/build/test/game/world.wit",
     name: "game",
   };
   const result = await buildWasm(options);
@@ -46,6 +46,31 @@ it("builds the additive game world without trapping explicitly requested WASI im
   expect(await readFile(result.file)).toEqual(original);
 }, 120000);
 
+it("preserves a guest-defined WASI import in the compiled component", async () => {
+  const outDir = await testDirectory("wasi-import-");
+  const wit = join(outDir, "world.wit");
+  const entry = join(outDir, "guest.ts");
+  await writeFile(
+    wit,
+    `
+    package wasi:example;
+    interface probe { ping: func(); }
+    world page { import probe; export druid:openui/client; }
+  `,
+  );
+  await writeFile(
+    entry,
+    `
+    import { ping } from "wasi:example/probe";
+    export const client = { async init() { ping(); }, async handleAction() {} };
+  `,
+  );
+  const { file } = await buildWasm({ entry, outDir, wit });
+  expect(await componentWit(await readFile(file))).toContain(
+    "import wasi:example/probe;",
+  );
+}, 120_000);
+
 it("compiles a custom-world guest and runs typed imports, async calls and JSON state through real WASM", async () => {
   const outDir = await testDirectory("wasm-");
   const document = join(outDir, "view.openui");
@@ -53,14 +78,13 @@ it("compiles a custom-world guest and runs typed imports, async calls and JSON s
   const result = await buildWasm({
     entry: "packages/build/test/guest.ts",
     outDir,
-    witFiles: ["examples/custom-wit/wit/extension.wit"],
-    worldName: "custom-client",
+    wit: "examples/custom-wit/world.wit",
     document,
   });
   expect(result.dependencies).toEqual(
     expect.arrayContaining([
       resolve("packages/build/test/guest.ts"),
-      resolve("examples/custom-wit/wit/extension.wit"),
+      resolve("examples/custom-wit/world.wit"),
       document,
     ]),
   );
@@ -138,8 +162,7 @@ it("compiles a custom-world guest and runs typed imports, async calls and JSON s
   await buildWasm({
     entry: "packages/build/test/guest.ts",
     outDir,
-    witFiles: ["examples/custom-wit/wit/extension.wit"],
-    worldName: "custom-client",
+    wit: "examples/custom-wit/world.wit",
     document,
   });
   expect(readOpenUiDocument(await readFile(result.file))).toBe(
@@ -152,8 +175,7 @@ it("compiles a custom-world guest and runs typed imports, async calls and JSON s
     entry: recoveryGuest,
     outDir,
     name: "guest",
-    witFiles: ["examples/custom-wit/wit/extension.wit"],
-    worldName: "custom-client",
+    wit: "examples/custom-wit/world.wit",
   };
   await writeFile(recoveryGuest, "this is invalid TypeScript!");
   await expect(buildWasm(options)).rejects.toThrow();
@@ -170,15 +192,14 @@ it("compiles a custom-world guest and runs typed imports, async calls and JSON s
 
   const invalidWit = join(outDir, "invalid.wit");
   const invalidGuest = join(outDir, "invalid.ts");
-  await writeFile(invalidWit, "package druid:openui; world invalid {}\n");
+  await writeFile(invalidWit, "package example:invalid; world invalid {}\n");
   await writeFile(invalidGuest, "globalThis.marker = 1;\n");
   await expect(
     buildWasm({
       entry: invalidGuest,
       outDir,
       name: "invalid",
-      witFiles: [invalidWit],
-      worldName: "invalid",
+      wit: invalidWit,
     }),
   ).rejects.toThrow("must export druid:openui/client");
 }, 120_000);
@@ -187,8 +208,7 @@ it("generates types for a custom WIT world", async () => {
   const outDir = await testDirectory("types-");
   await genTypes({
     outDir,
-    witFiles: ["examples/custom-wit/wit/extension.wit"],
-    worldName: "custom-client",
+    wit: "examples/custom-wit/world.wit",
   });
   const { readdir } = await import("node:fs/promises");
   expect(
@@ -198,35 +218,32 @@ it("generates types for a custom WIT world", async () => {
   ).toBe(true);
 }, 120_000);
 
-it("resolves the version in a fully qualified custom world", async () => {
-  const outDir = await testDirectory("qualified-world-");
-  const witFiles = await Promise.all(
-    [
-      ["1.0.0", "bool"],
-      ["2.0.0", "string"],
-    ].map(async ([version, result]) => {
-      const file = join(outDir, version + ".wit");
-      await writeFile(
-        file,
-        `package example:versions@${version}; world ui { export show: func() -> ${result}; }`,
-      );
-      return file;
-    }),
+it("requires a single guest world and resolves optional platform interfaces", async () => {
+  const outDir = await testDirectory("guest-world-");
+  const wit = join(outDir, "world.wit");
+  await expect(genTypes({ outDir, wit })).rejects.toThrow(/world.wit/);
+  await writeFile(wit, "package example:pages; world first {} world second {}");
+  await expect(genTypes({ outDir, wit })).rejects.toThrow();
+  await writeFile(
+    wit,
+    "package example:pages; world page { import missing:package/data; }",
   );
-  await expect(
-    genTypes({ outDir, witFiles, worldName: "example:versions/ui" }),
-  ).rejects.toThrow("unambiguously");
-  await genTypes({ outDir, witFiles, worldName: "example:versions/ui@2.0.0" });
-  expect(await readFile(join(outDir, "ui@2.0.0.d.ts"), "utf8")).toContain(
-    "show(): string",
+  await expect(genTypes({ outDir, wit })).rejects.toThrow();
+  await writeFile(
+    wit,
+    "package example:pages; world page { import druid:platform/api; export druid:openui/client; }",
   );
+  await genTypes({ outDir, wit });
+  expect(
+    await readFile(join(outDir, "interfaces/druid-platform-api.d.ts"), "utf8"),
+  ).toContain("getViewer");
 });
 
 it("compiles the canvas world, awaits init, and rejects documents while retaining the artifact", async () => {
   const outDir = await testDirectory("canvas-ts-");
   const options = {
     entry: "packages/build/test/canvas.ts",
-    worldName: "druid-canvas",
+    wit: "packages/build/test/canvas/world.wit",
     outDir,
   };
   const result = await buildWasm(options);
@@ -239,6 +256,10 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
     noNodejsCompat: true,
     base64Cutoff: 0,
   });
+  expect(generated.imports.sort()).toEqual([
+    "druid:openui/canvas",
+    "druid:openui/host",
+  ]);
   expect(generated.exports.map(([name]) => name)).toContain(
     "druid:openui/canvas-client",
   );
@@ -292,7 +313,7 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
     pixelRatio: 2,
   });
   expect(logs).toEqual(["ready 🌍", "size 100×50"]);
-  expect(keyboard.handleEvent).toBeTypeOf("function");
+  expect(keyboard).toBeUndefined();
   expect(pointer.handleEvent).toBeTypeOf("function");
   const document = join(outDir, "view.openui");
   await writeFile(document, "root = Canvas()");
@@ -303,12 +324,102 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
   const extension = join(outDir, "extension.wit");
   await writeFile(
     extension,
-    "package example:canvas; interface extension { ping: func(); } world custom-canvas { include druid:openui/druid-canvas; import extension; }",
+    "package example:canvas; interface extension { ping: func(); } world custom-canvas { import druid:openui/host; import druid:openui/canvas; export druid:openui/canvas-client; export druid:openui/pointer; import extension; }",
   );
   const custom = await buildWasm({
     ...options,
-    worldName: "custom-canvas",
-    witFiles: [extension],
+    wit: extension,
   });
   expect(custom.dependencies).toContain(extension);
 }, 120_000);
+
+it("runs a platform-only page without any browser, state, or tool imports", async () => {
+  const outDir = await testDirectory("platform-page-");
+  const wit = join(outDir, "world.wit");
+  await writeFile(
+    wit,
+    "package example:visitor; world visitor { import druid:platform/api; export druid:openui/client; }",
+  );
+  const entry = join(outDir, "guest.ts");
+  await writeFile(
+    entry,
+    `
+    import { getViewer } from "druid:platform/api";
+    export const client = {
+      async init() { await getViewer(); },
+      async handleAction() {},
+    };
+  `,
+  );
+  const { file } = await buildWasm({ entry, outDir, wit });
+  const bytes = await readFile(file);
+  await $init;
+  const generated = generate(bytes, {
+    name: "client",
+    instantiation: { tag: "async" },
+    noNodejsCompat: true,
+    noTypescript: true,
+    base64Cutoff: 0,
+  });
+  expect(generated.imports).toEqual(["druid:platform/api"]);
+  const files = new Map(generated.files);
+  const module = await import(
+    `data:text/javascript;base64,${Buffer.from(files.get("client.js")!).toString("base64")}`
+  );
+  let reads = 0;
+  const { client } = await module.instantiate(
+    (name: string) => WebAssembly.compile(new Uint8Array(files.get(name)!)),
+    {
+      "druid:platform/api": new Proxy(
+        {},
+        {
+          get: (_, method) => async () => {
+            if (method !== "getViewer")
+              throw new Error(`Unexpected platform call: ${String(method)}`);
+            reads++;
+            return { signedIn: true, username: "alice" };
+          },
+        },
+      ),
+    },
+  );
+  await client.init();
+  expect(reads).toBe(1);
+}, 120_000);
+
+it("rejects imports absent from the guest world and conflicting lifecycle exports", async () => {
+  const outDir = await testDirectory("undeclared-");
+  const entry = join(outDir, "page.ts");
+  const wit = join(outDir, "world.wit");
+  await writeFile(
+    entry,
+    'import {log} from "druid:openui/host"; export const client = { async init(){log("ready")}, async handleAction(){} };',
+  );
+  await writeFile(
+    wit,
+    "package example:minimal; world page { export druid:openui/client; }",
+  );
+  await expect(buildWasm({ entry, wit, outDir })).rejects.toThrow(
+    /druid:openui\/host.*does not declare/,
+  );
+  await writeFile(
+    wit,
+    "package example:minimal; world page { export druid:openui/client; export druid:openui/canvas-client; }",
+  );
+  await expect(buildWasm({ entry, wit, outDir })).rejects.toThrow(
+    /exactly one lifecycle/,
+  );
+});
+
+it("rejects a canvas entry without resize before publishing", async () => {
+  const outDir = await testDirectory("missing-resize-");
+  const entry = join(outDir, "guest.ts");
+  await writeFile(
+    entry,
+    "export const canvasClient = { async init() {} }; export const pointer = { async handleEvent() {} };",
+  );
+  await expect(
+    buildWasm({ entry, outDir, wit: "packages/build/test/canvas/world.wit" }),
+  ).rejects.toThrow(/resize/);
+  expect(await readdir(outDir)).not.toContain("guest.wasm");
+});

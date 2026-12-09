@@ -92,8 +92,6 @@ export async function prepareNative(context: LanguageBuildContext) {
     [
       "c",
       context.witDir,
-      "--world",
-      context.worldName,
       "--rename-world",
       "druid",
       "--out-dir",
@@ -140,10 +138,9 @@ export async function linkNative(
   try {
     component = await componentNew(await readFile(output), []);
   } catch (error) {
-    throw new Error(
-      "Native guest component creation failed. Use Druid WIT imports for browser capabilities; native WASI filesystem, sockets and process imports are unsupported.",
-      { cause: error },
-    );
+    throw new Error(`Native guest component creation failed: ${error}`, {
+      cause: error,
+    });
   }
   return {
     component,

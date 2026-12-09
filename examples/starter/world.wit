@@ -1,0 +1,7 @@
+package example:starter;
+
+world starter {
+    import druid:openui/host;
+    import druid:openui/state;
+    export druid:openui/client;
+}

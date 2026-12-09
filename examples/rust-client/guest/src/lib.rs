@@ -1,10 +1,9 @@
 use serde_json::{json, Value};
 use std::cell::Cell;
 
-// Resolve the WIT from the installed SDK, rather than keeping a Rust-specific copy.
 wit_bindgen::generate!({
     path: env!("DRUID_WIT_PATH"),
-    world: "openui-client",
+    generate_all,
 });
 
 use druid::openui::{host, state};

@@ -2,8 +2,7 @@
 
 Rust WASM calls browser capabilities through separate typed WIT interfaces. No
 Druid daemon, account, deployment, network proxy or JSON tool provider is used.
-The host supplies these imports by default. Visual guests use `druid-canvas`;
-the `?checks` diagnostics keep `browser-client` and its inline canvases.
+The host supplies these imports by default. Each scene declares its canvas lifecycle in its own WIT. The checks page exports the page lifecycle.
 
 The default page is a live, responsive illustrated gallery:
 
@@ -102,7 +101,7 @@ npm run dev --workspace=druid-browser-apis-example
 Requires stable Rust, `wasm32-unknown-unknown` and the existing SDK build tooling.
 For a Rust-only build, use the SDK's `packages/client/build-rust.sh` as in the
 other Rust examples, passing `--document=examples/browser-apis/src/view.openui`.
-The crate chooses `browser-client` itself; no Node/npm is needed for this path.
+Select the guest file with `--wit=examples/browser-apis/world.wit`; no Node/npm is needed for this path.
 
 Spread the exported `browserComponents` into your own OpenUI library. This example
 uses the same Canvas, Video, Keyboard and Pointer definitions as Druid, without local wrappers.
@@ -120,7 +119,7 @@ scroll to resize it. Rust stores input locally; it does not put every mouse move
 into React state or call a JSON tool.
 
 Guests implement `exports::druid::openui::pointer::Guest::handle_event` from
-`pointer.wit`; the canonical `browser-client` world includes it. Each event has
+`pointer.wit` and declare its export in the guest world. Each event has
 region ID, kind, pointer ID/device, CSS-local coordinates and region size,
 movement deltas, changed button and held-button bitmask, pressure, modifiers,
 normalized wheel deltas and a browser timestamp. Convert into backing pixels
@@ -168,8 +167,7 @@ export const keyboard: KeyboardExports = {
 };
 ```
 
-Build with `--world-name=browser-client`, or define a custom world that includes
-`openui-client` and `export keyboard;` without the graphics/media imports.
+Declare `export druid:openui/keyboard;` in the guest world to receive keyboard events.
 
 ## Performance and lifetimes
 

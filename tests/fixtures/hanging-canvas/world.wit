@@ -1,0 +1,6 @@
+package example:hanging-canvas;
+
+world hanging-canvas {
+    import druid:openui/canvas;
+    export druid:openui/canvas-client;
+}

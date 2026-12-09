@@ -37,7 +37,7 @@ Focus the canvas. Left stick moves, right stick aims and fires; A also fires. Ke
 
 Controller snapshots are sampled on the host and delivered to the focused worker. A 0.15 deadzone removes drift. Versioned ARN1 checkpoints preserve simulation, bullets and best score; keyboard/touch require no controller.
 
-The source guest selects **druid-game**. Relevant imports: **druid:openui/gamepad; wasi:keyvalue/store@0.2.0-draft2**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
+The source guest declares its interfaces in **world.wit**. Relevant imports: **druid:openui/gamepad; wasi:keyvalue/store@0.2.0-draft2**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
 
 Clocks/randomness are WASI Phase 3 proposals; key-value storage is a Phase 2 draft. Fullscreen and gamepad use Druid WIT over browser APIs. Exact definitions and upstream licenses ship with @druid-ui/client.
 

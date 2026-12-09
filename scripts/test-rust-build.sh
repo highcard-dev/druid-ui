@@ -23,7 +23,10 @@ cp "$project/guest/Cargo.lock" "$project/Cargo.lock"
 printf 'pub const SHARED: u32 = 1;\n' > "$project/shared.rs"
 printf '\n#[path="../../shared.rs"] mod shared;\n' >> "$project/guest/src/lib.rs"
 cp "$root/packages/client/build-rust.sh" "$project/build-rust.sh"
-cp -R "$root/packages/client/wit" "$project/wit"
+cp "$root/examples/starter-component/world.wit" "$project/"
+cp -R "$root/packages/client/wit/deps" "$project/deps"
+mkdir "$project/deps/openui"
+cp "$root/packages/client/wit/"*.wit "$project/deps/openui/"
 cd "$project"
 ./build-rust.sh guest/Cargo.toml dist --name=example --document=view.openui
 wasm-tools component wit dist/example.wasm | grep 'export druid:openui/client;'
@@ -73,11 +76,13 @@ until [ "$(grep -c 'Built ' watch.log)" -gt "$count_before" ]; do
 done
 kill "$watcher"; wait "$watcher" || true; watcher=
 mkdir "$fixture/game"
+cp "$root/examples/starter-game/world.wit" "$fixture/game/"
+cp -R "$project/deps" "$fixture/game/"
 cp -R "$root/examples/starter-game/guest" "$fixture/game/guest"
-DRUID_WIT_PATH="$project/wit" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game
+DRUID_WIT_PATH="$fixture/game" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game
 wasm-tools component wit "$fixture/game/dist/game.wasm" | grep 'export druid:openui/canvas-client;'
 original=$(cksum "$fixture/game/dist/game.wasm")
-if DRUID_WIT_PATH="$project/wit" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game "--document=$project/view.openui"; then
+if DRUID_WIT_PATH="$fixture/game" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game "--document=$project/view.openui"; then
   echo 'Canvas document unexpectedly accepted' >&2; exit 1
 fi
 test "$original" = "$(cksum "$fixture/game/dist/game.wasm")"

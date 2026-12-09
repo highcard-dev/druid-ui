@@ -32,7 +32,7 @@ Tap a target or press Space. D switches secure targets / seeded replay, C cancel
 
 A one-second monotonic subscription moves the target. Rendering stays on next-frame. Secure WASI randomness always comes from Web Crypto; seeded replay uses a separate deterministic xorshift generator in the guest.
 
-The source guest selects **druid-game**. Relevant imports: **wasi:clocks@0.2.8; wasi:io/poll@0.2.8; wasi:random@0.2.8**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
+The source guest declares its interfaces in **world.wit**. Relevant imports: **wasi:clocks@0.2.8; wasi:io/poll@0.2.8; wasi:random@0.2.8**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
 
 Clocks/randomness are WASI Phase 3 proposals; key-value storage is a Phase 2 draft. Fullscreen and gamepad use Druid WIT over browser APIs. Exact definitions and upstream licenses ship with @druid-ui/client.
 

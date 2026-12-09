@@ -1,7 +1,0 @@
-package druid:openui;
-
-world canvas-base {
-    import host;
-    import canvas;
-    export canvas-client;
-}

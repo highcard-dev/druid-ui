@@ -4,7 +4,6 @@ export interface LanguageBuildContext {
   outDir: string;
   name: string;
   witDir: string;
-  worldName: string;
 }
 
 export interface LanguageBuildResult {

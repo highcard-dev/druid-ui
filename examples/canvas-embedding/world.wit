@@ -1,0 +1,5 @@
+package example:canvas-embedding;
+
+world canvas-embedding {
+    export druid:openui/client;
+}

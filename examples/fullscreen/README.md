@@ -32,7 +32,7 @@ Use the host Fullscreen / Exit fullscreen button. Escape is the browser exit. F 
 
 The React host selects a container containing the header and canvas. Trusted button handlers call the Fullscreen API directly. The guest reads state and receives normal resize metrics.
 
-The source guest selects **druid-game**. Relevant imports: **druid:openui/fullscreen; wasi:clocks/monotonic-clock@0.2.8**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
+The source guest declares its interfaces in **world.wit**. Relevant imports: **druid:openui/fullscreen; wasi:clocks/monotonic-clock@0.2.8**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
 
 Clocks/randomness are WASI Phase 3 proposals; key-value storage is a Phase 2 draft. Fullscreen and gamepad use Druid WIT over browser APIs. Exact definitions and upstream licenses ship with @druid-ui/client.
 

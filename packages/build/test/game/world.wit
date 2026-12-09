@@ -1,0 +1,9 @@
+package example:checkpoint;
+
+world checkpoint {
+    import druid:openui/host;
+    import druid:openui/canvas;
+    import wasi:clocks/monotonic-clock@0.2.8;
+    export druid:openui/canvas-client;
+    export druid:openui/game-session;
+}

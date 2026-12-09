@@ -13,18 +13,13 @@ import { druidUI } from "@druid-ui/build/vite";
 druidUI({
   entry: "guest/Cargo.toml",
   language: "rust",
-  worldName: "druid-game",
   name: "game",
 });
 ```
 
-Select the same world in `wit_bindgen::generate!`. Rust games implement
-`canvas-client`, `keyboard`, `pointer` and `game-session`. The new world imports
-portable WASI services and the Druid fullscreen/gamepad interfaces. Custom worlds
-can import these capabilities individually, including in OpenUI guests.
-
-The existing `druid-canvas` world is still supported and needs no checkpoint
-export. No OpenUI document belongs in either canvas artifact.
+Define the game in `world.wit`. Export `druid:openui/canvas-client` and
+implement `init` and `resize`. Export keyboard, pointer and game-session
+callbacks as needed. Import the browser and WASI interfaces the game uses.
 
 ```tsx
 <DruidUIHost
@@ -41,9 +36,8 @@ coalesced. The guest uses CSS coordinates for pointer input and backing pixels
 for drawing. The starter keeps its fixed-step simulation coordinates separate
 from a responsive CSS-pixel layout for the play area, HUD and touch controls.
 
-TypeScript guests can use `createGameClient` from `@druid-ui/client/game` and
-export its `canvasClient`, `keyboard`, `pointer` and `gameSession` interfaces.
-Keep the guest entry's exported names aligned with its selected world.
+Use `export const canvasClient = createCanvasClient(setup)` for the lifecycle.
+Declare the helper's host import. Export other callbacks directly from the guest entry.
 
 ## WASI contracts and their status
 
@@ -171,7 +165,7 @@ A document can declare an ordinary scrolling region, for example
 `ScrollView("notes", "vertical", [Text("First note"), Text("Second note")])`
 in a library that registers Text and the browser components. With an allocated
 height the browser scrolls the content normally. Import `druid:openui/scroll`
-in a custom world or select `scrolling-client` to read `metrics("notes")` and
+in the guest world to read `metrics("notes")` and
 call `scroll-to("notes", x, y)`. Both methods return CSS-pixel dimensions,
 content extent and the actual clamped offset. IDs resolve within one guest.
 A fourth argument of `true` gives each child one viewport and lets the guest

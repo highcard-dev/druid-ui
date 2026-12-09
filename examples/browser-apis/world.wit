@@ -1,0 +1,15 @@
+package example:browser-apis;
+
+world browser-apis {
+    import druid:openui/animation;
+    import druid:openui/audio;
+    import druid:openui/canvas;
+    import druid:openui/host;
+    import druid:openui/state;
+    import druid:openui/video;
+    import druid:openui/webgl;
+    import druid:openui/webgpu;
+    export druid:openui/client;
+    export druid:openui/keyboard;
+    export druid:openui/pointer;
+}

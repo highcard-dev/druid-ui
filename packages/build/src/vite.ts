@@ -1,4 +1,6 @@
-import { resolve, dirname } from "node:path";
+import { resolveGuestWit } from "./wit";
+import { watch, type FSWatcher } from "chokidar";
+import { resolve, dirname, sep } from "node:path";
 import type { Plugin, ViteDevServer } from "vite";
 import { buildWasm, type BuildOptions } from "./index";
 import { buildInput, ignoredGlobs } from "./watch";
@@ -8,6 +10,7 @@ export function druidUI(options: BuildOptions): Plugin {
   let server: ViteDevServer | undefined;
   let dependencies = new Set<string>();
   let watchDirectories: string[] = [];
+  let installedWit: FSWatcher | undefined;
   let running: Promise<void> | undefined;
   let queued = false;
   const resolvedOptions = (): BuildOptions => ({
@@ -15,8 +18,10 @@ export function druidUI(options: BuildOptions): Plugin {
     entry: resolve(root, options.entry),
     document: options.document ? resolve(root, options.document) : undefined,
     outDir: resolve(root, options.outDir ?? "public/client"),
-    stagingDir: options.stagingDir ? resolve(root, options.stagingDir) : undefined,
-    witFiles: options.witFiles?.map((file) => resolve(root, file)),
+    stagingDir: options.stagingDir
+      ? resolve(root, options.stagingDir)
+      : undefined,
+    wit: resolveGuestWit(options.wit, root),
   });
   const rebuild = (): Promise<void> => {
     queued = true;
@@ -28,7 +33,22 @@ export function druidUI(options: BuildOptions): Plugin {
           const result = await buildWasm(resolvedOptions());
           dependencies = new Set(result.dependencies);
           watchDirectories = result.watchDirectories ?? [];
-          for (const file of dependencies) server?.watcher.add(file);
+          for (const file of dependencies) {
+            // Vite always ignores node_modules, including explicitly added WIT files.
+            if (
+              server &&
+              file.endsWith(".wit") &&
+              file.split(sep).includes("node_modules")
+            ) {
+              installedWit ??= watch([], { ignoreInitial: true }).on(
+                "all",
+                (_event, path) => {
+                  if (dependencies.has(path)) void rebuild();
+                },
+              );
+              installedWit.add(file);
+            } else server?.watcher.add(file);
+          }
           server?.watcher.add(watchDirectories);
           if (server) server.ws.send({ type: "full-reload" });
         } catch (error) {
@@ -64,14 +84,17 @@ export function druidUI(options: BuildOptions): Plugin {
       root = config.root;
       dependencies = new Set([
         resolve(root, options.entry),
-        ...(options.witFiles ?? []).map((file) => resolve(root, file)),
+        resolveGuestWit(options.wit, root),
         ...(options.document ? [resolve(root, options.document)] : []),
       ]);
     },
     async configureServer(instance) {
       server = instance;
       await rebuild();
-      server.watcher.add(dirname(resolvedOptions().entry));
+      server.watcher.add([
+        dirname(resolvedOptions().entry),
+        dirname(resolvedOptions().wit!),
+      ]);
       const onFileAddedOrRemoved = (file: string) => {
         if (buildInput(file, resolvedOptions(), dependencies, watchDirectories))
           void rebuild();
@@ -79,6 +102,7 @@ export function druidUI(options: BuildOptions): Plugin {
       server.watcher.on("add", onFileAddedOrRemoved);
       server.watcher.on("unlink", onFileAddedOrRemoved);
       server.httpServer?.once("close", () => {
+        void installedWit?.close();
         instance.watcher.off("add", onFileAddedOrRemoved);
         instance.watcher.off("unlink", onFileAddedOrRemoved);
       });

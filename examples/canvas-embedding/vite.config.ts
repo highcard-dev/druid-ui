@@ -11,7 +11,7 @@ export default defineConfig({
     druidUI({
       entry: "../starter-game/guest/Cargo.toml",
       language: "rust",
-      worldName: "druid-game",
+      wit: "../starter-game/world.wit",
       name: "game",
     }),
   ],

@@ -8,17 +8,3 @@ interface canvas-client {
     /// Backing dimensions have already changed. Resize callbacks are serialized.
     resize: async func(size: metrics);
 }
-
-world druid-canvas {
-    import host;
-    import canvas;
-    import webgl;
-    import webgpu;
-    import audio;
-    import video;
-    import animation;
-    import http;
-    export canvas-client;
-    export keyboard;
-    export pointer;
-}

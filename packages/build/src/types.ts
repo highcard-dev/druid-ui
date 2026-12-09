@@ -7,8 +7,8 @@ export interface BuildOptions {
   /** Stage outside a served directory, on the same filesystem as outDir for atomic publication. */
   stagingDir?: string;
   name?: string;
-  witFiles?: string[];
-  worldName?: string;
+  /** Guest root WIT file. Defaults to world.wit in the project root. */
+  wit?: string;
 }
 export interface BuildResult {
   file: string;
