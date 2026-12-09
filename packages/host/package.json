@@ -1,6 +1,6 @@
 {
   "name": "@druid-ui/host",
-  "version": "4.0.0-rc.5",
+  "version": "4.0.0-rc.6",
   "type": "module",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "build": "vite build && tsc --emitDeclarationOnly"
   },
   "dependencies": {
-    "@druid-ui/client": "4.0.0-rc.5",
+    "@druid-ui/client": "4.0.0-rc.6",
     "@bytecodealliance/jco-transpile": "0.23.0"
   },
   "peerDependencies": {

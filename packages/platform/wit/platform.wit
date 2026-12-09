@@ -32,7 +32,6 @@ interface api {
     record perks { total: f64, active: list<perk>, available: list<perk> }
     record drop-info { id: string, amount: f64 }
     record usage { time: string, price: f64, total: f64 }
-    record file-result { status: string, fingerprint: string, remote: option<string> }
     record selection { plan: string, kind: string, icon: string, image: string, artifact: string }
 
     /// Returns the current visitor’s public username when signed in.
@@ -48,7 +47,6 @@ interface api {
     get-public-artifact: async func(reference: string) -> result<artifact, string>;
 
     get-deployments: async func() -> result<list<deployment>, string>;
-    get-subscribed-deployments: async func() -> result<list<deployment>, string>;
     get-deployment: async func(id: string) -> result<deployment, string>;
     get-deployment-status: async func(id: string) -> result<status, string>;
     get-health: async func(id: string) -> result<health, string>;
@@ -70,9 +68,6 @@ interface api {
     create-backup: async func(id: string, name: string) -> result<_, string>;
     restore-backup: async func(reference: string, target-deployment-id: string) -> result<_, string>;
     delete-backup: async func(reference: string) -> result<_, string>;
-    add-subscribed-deployment: async func(id: string) -> result<_, string>;
-    remove-subscribed-deployment: async func(id: string) -> result<_, string>;
-    edit-deployment-order: async func(ids: list<string>) -> result<_, string>;
     create-deployment: async func(config: selection) -> result<string, string>;
     resume-deployment: async func(id: string) -> result<_, string>;
     finish-cold-start: async func(id: string) -> result<_, string>;
@@ -104,7 +99,4 @@ interface api {
     spend-mana-on-deployment: async func(config: selection) -> result<string, string>;
     unlock-deployment: async func(id: string) -> result<_, string>;
     change-deployment-plan: async func(id: string, plan: string, update-storage: bool) -> result<_, string>;
-    read-data-file: async func(id: string, path: string) -> result<string, string>;
-    write-data-file: async func(id: string, path: string, content: string) -> result<_, string>;
-    write-data-file-if-match: async func(id: string, path: string, content: string, fingerprint: string) -> result<file-result, string>;
 }
