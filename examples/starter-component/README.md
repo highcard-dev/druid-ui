@@ -11,7 +11,7 @@ The Rust guest can build without Node/npm. Install stable Rust/Cargo, run
 ../../packages/client/build-rust.sh guest/Cargo.toml dist --name=index --document=src/view.openui
 ```
 
-Generated projects include `build.sh` and `wit/` locally, so use
+Generated projects include `build.sh`, `world.wit`, and `deps/` locally, so use
 `./build.sh` there instead. Edit `guest/src/lib.rs` and keep Cargo.lock.
 Node 24+ is only needed for the optional npm build/watch workflow:
 `npm run build` emits `dist/index.wasm` with the OpenUI document embedded.

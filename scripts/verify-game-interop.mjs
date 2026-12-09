@@ -182,7 +182,6 @@ for (const language of requested.length ? requested : Object.keys(entries)) {
     stagingDir,
     name: "probe",
     witDir: `${root}/wit`,
-    worldName: "game-interop",
   });
   await exercise(language, component);
 }

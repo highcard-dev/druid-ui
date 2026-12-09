@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "browser-client", generate_all });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 use druid::openui::{animation, audio, canvas, state, video, webgl, webgpu};
 mod gallery;
 mod render;

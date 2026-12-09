@@ -9,8 +9,3 @@ interface scroll {
     metrics: func(id: string) -> result<view-metrics, string>;
     scroll-to: func(id: string, x: f64, y: f64) -> result<view-metrics, string>;
 }
-
-world scrolling-client {
-    include browser-client;
-    import scroll;
-}

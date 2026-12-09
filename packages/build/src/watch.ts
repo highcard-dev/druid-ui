@@ -1,3 +1,4 @@
+import { resolveGuestWit } from "./wit";
 import { readdir } from "node:fs/promises";
 import {
   basename,
@@ -14,10 +15,10 @@ import type { BuildOptions } from "./types";
 type Language = NonNullable<BuildOptions["language"]>;
 export const languages = ["typescript", "rust", "c", "zig"] as const;
 const extensions: Record<Language, readonly string[]> = {
-  typescript: [".ts", ".js", ".wit"],
-  rust: [".rs", ".toml", ".lock", ".wit"],
-  c: [".c", ".h", ".wit"],
-  zig: [".zig", ".c", ".h", ".wit"],
+  typescript: [".ts", ".js"],
+  rust: [".rs", ".toml", ".lock"],
+  c: [".c", ".h"],
+  zig: [".zig", ".c", ".h"],
 };
 export const ignoredDirectories = [
   "target",
@@ -68,11 +69,17 @@ export function buildInput(
   watchDirectories: readonly string[] = [],
 ): boolean {
   const absolute = resolve(file);
+  if (dependencies.has(absolute)) return true;
   if (ignoredBuildPath(absolute, options)) return false;
+  if (extname(absolute) === ".wit") {
+    const directory = dirname(resolveGuestWit(options.wit));
+    return (
+      dirname(absolute) === directory ||
+      within(absolute, join(directory, "deps"))
+    );
+  }
   if (
-    dependencies.has(absolute) ||
     absolute === resolve(options.entry) ||
-    options.witFiles?.some((wit) => absolute === resolve(wit)) ||
     (options.document && absolute === resolve(options.document))
   )
     return true;

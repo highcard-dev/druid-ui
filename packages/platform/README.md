@@ -6,12 +6,12 @@ Install `@druid-ui/platform` alongside `@druid-ui/client`. The public interface 
 package customer:backups;
 
 world backups {
-    include druid:openui/openui-client;
+    export druid:openui/client;
     import druid:platform/api;
 }
 ```
 
-Pass both `--wit=world.wit` and `--wit=node_modules/@druid-ui/platform/wit/platform.wit` to the Druid UI build CLI with `--world-name=backups`. For a canvas, include `druid:openui/canvas-base` and implement both canvas lifecycle exports. The application hosting the guest supplies the platform interface.
+The SDK resolves the installed platform WIT when building the guest. A canvas exports `druid:openui/canvas-client` and implements both `init` and `resize`. The application hosting the guest supplies the platform interface.
 
 ```ts
 import { getViewer, getBackups, restoreBackup } from 'druid:platform/api';

@@ -1,0 +1,10 @@
+package example:policy;
+
+world policy {
+    import druid:openui/host;
+    import druid:openui/canvas;
+    import druid:openui/audio;
+    import druid:openui/video;
+    import wasi:keyvalue/store@0.2.0-draft2;
+    export druid:openui/canvas-client;
+}

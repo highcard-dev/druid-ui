@@ -1,6 +1,21 @@
 import { generateGuestTypes } from "@bytecodealliance/jco-transpile";
-import { writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const files = await generateGuestTypes("wit", { worldName: "platform-bindings" });
-const api = new TextDecoder().decode(files["interfaces/druid-platform-api.d.ts"]);
-await writeFile("api.d.ts", api.replace(/[ \t]+$/gm, ""));
+const root = await mkdtemp(join(tmpdir(), "druid-platform-types-"));
+try {
+  await mkdir(join(root, "deps/platform"), { recursive: true });
+  await copyFile("wit/platform.wit", join(root, "deps/platform/platform.wit"));
+  await writeFile(
+    join(root, "world.wit"),
+    "package sdk:types; world bindings { import druid:platform/api; }",
+  );
+  const files = await generateGuestTypes(root, { name: "bindings" });
+  const api = new TextDecoder().decode(
+    files["interfaces/druid-platform-api.d.ts"],
+  );
+  await writeFile("api.d.ts", api.replace(/[ \t]+$/gm, ""));
+} finally {
+  await rm(root, { recursive: true, force: true });
+}

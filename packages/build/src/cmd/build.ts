@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { resolveGuestWit } from "../wit";
 import { watch } from "chokidar";
 import { dirname, resolve } from "node:path";
 import { buildWasm } from "../index";
@@ -8,18 +9,19 @@ try {
   const options = parseOptions(process.argv.slice(2));
   let running = false;
   let queued = false;
-  let dependencies = new Set<string>();
+  let dependencies = new Set<string>([resolveGuestWit(options.wit)]);
   let watchDirectories: string[] = [];
   const watcher = options.watch
     ? watch(
         [
           dirname(resolve(options.entry)),
-          ...(options.witFiles ?? []),
+          dirname(resolveGuestWit(options.wit)),
           ...(options.document ? [options.document] : []),
         ],
         {
           ignoreInitial: true,
-          ignored: (file) => ignoredBuildPath(file, options),
+          ignored: (file) =>
+            !dependencies.has(resolve(file)) && ignoredBuildPath(file, options),
         },
       )
     : undefined;

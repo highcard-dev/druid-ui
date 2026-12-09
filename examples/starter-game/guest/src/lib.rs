@@ -1,4 +1,4 @@
-wit_bindgen::generate!({path:env!("DRUID_WIT_PATH"),world:"druid-game",generate_all});
+wit_bindgen::generate!({path:env!("DRUID_WIT_PATH"),generate_all});
 use druid::openui::{animation, audio, canvas, host};
 use std::cell::{Cell, RefCell};
 mod game;

@@ -1,0 +1,8 @@
+package example:drawing;
+
+world drawing {
+    import druid:openui/host;
+    import druid:openui/canvas;
+    export druid:openui/canvas-client;
+    export druid:openui/pointer;
+}

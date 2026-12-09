@@ -1,0 +1,9 @@
+package example:standby;
+
+world standby {
+    import druid:openui/canvas;
+    import druid:openui/host;
+    export druid:openui/canvas-client;
+    export druid:openui/keyboard;
+    export druid:openui/pointer;
+}

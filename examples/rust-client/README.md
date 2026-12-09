@@ -31,13 +31,12 @@ malformed data, and independent instances.
 ## Files and data flow
 
 - `guest/src/lib.rs`: async WIT implementation and a pending counter for display.
-- `guest/build.rs`: tracks canonical WIT changes for Cargo rebuilds.
-- `@druid-ui/build`: resolves `@druid-ui/client/wit`, invokes Cargo, wraps the
+- `guest/build.rs`: tracks guest WIT changes for Cargo rebuilds.
+- `@druid-ui/build`: assembles `world.wit` and its dependencies, invokes Cargo, wraps the
   core module with JCO, and atomically replaces `public/client/index.wasm`.
 - `src/view.openui`: the authored document; `src/App.tsx` registers host tools.
 
-Bindings are generated in Rust by `wit-bindgen`, using the canonical WIT shipped
-by `@druid-ui/client`; there is no copied WIT or generated source checked in.
+Bindings are generated in Rust by `wit-bindgen`, using the guest world and the shared interface definitions from `@druid-ui/client`.
 `Cargo.lock` is retained for reproducible dependencies. After editing Rust/WIT,
 the shared Vite plugin rebuilds the guest and reloads the page. An explicit
 `npm run build:guest --workspace=druid-rust-example` is also available.

@@ -6,18 +6,12 @@ import { generate, $init } from "@bytecodealliance/jco-transpile/component";
 
 await $init;
 async function load(example, tools, extra = {}) {
-  const custom = example === "custom-wit";
   const result = await buildWasm({
     entry: `examples/${example}/guest/Cargo.toml`,
     language: "rust",
     name: "index",
     outDir: `.verification/rust-starters/${example}`,
-    ...(custom
-      ? {
-          witFiles: ["examples/custom-wit/wit/extension.wit"],
-          worldName: "custom-client",
-        }
-      : {}),
+    wit: `examples/${example}/world.wit`,
   });
   assert.ok(result.dependencies.some((file) => file.endsWith("/src/lib.rs")));
   assert.ok(result.dependencies.some((file) => file.endsWith("/Cargo.lock")));
@@ -151,6 +145,7 @@ await cp("examples/starter-component/guest", join(recovery, "guest"), {
   filter: (file) => !/[/\\]target(?:[/\\]|$)/.test(file),
 });
 const options = {
+  wit: "examples/starter-component/world.wit",
   entry: join(recovery, "guest/Cargo.toml"),
   language: "rust",
   name: "index",

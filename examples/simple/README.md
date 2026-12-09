@@ -5,7 +5,7 @@ npm run build
 npm run dev --workspace=druid-example-simple
 ```
 
-Run those commands from the repository root. The authored document composes a
+Run those commands from the repository root. Vite uses the example’s `world.wit` beside `vite.config.ts` by default. The authored document composes a
 header, counter, conditional milestone, and test page. WASM owns the counter and
 dispatches `Navigate` through allowlisted `get_location`/`navigate` host tools.
 

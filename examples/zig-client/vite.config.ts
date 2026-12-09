@@ -7,8 +7,7 @@ export default defineConfig({
       entry: "guest/main.zig",
       language: "zig",
       name: "index",
-      witFiles: ["wit/extension.wit"],
-      worldName: "native-client",
+
     }),
   ],
 });

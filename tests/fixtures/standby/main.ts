@@ -1,7 +1,11 @@
 import { createCanvasClient } from "@druid-ui/client/canvas";
 import { writePixels } from "druid:openui/canvas";
-export const { canvasClient, pointer, keyboard } = createCanvasClient(() => ({
+export const canvasClient = createCanvasClient(() => ({
+  resize() {},
   init(surface) {
     writePixels(surface, new Uint8Array([255, 0, 0, 255]), 1, 1, 0, 0);
   },
 }));
+
+export const pointer = { async handleEvent() {} };
+export const keyboard = { async handleEvent() {} };

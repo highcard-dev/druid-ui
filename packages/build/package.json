@@ -33,7 +33,8 @@
     "componentize-qjs": "0.5.0",
     "@bytecodealliance/jco-transpile": "0.20.0",
     "esbuild": "^0.25.11",
-    "chokidar": "^4.0.3"
+    "chokidar": "^4.0.3",
+    "typescript": "~5.8.3"
   },
   "peerDependencies": {
     "vite": "^7.0.0"
@@ -45,7 +46,6 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "~5.8.3",
     "vite": "^7.1.7"
   }
 }

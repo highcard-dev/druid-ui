@@ -14,7 +14,7 @@ beforeEach(() =>
       file: "/app/public/client/index.wasm",
       dependencies: [
         "/app/src/client/index.ts",
-        "/app/wit/custom.wit",
+        "/app/world.wit",
         "/app/shared/helper.ts",
       ],
     }),
@@ -42,6 +42,7 @@ it("builds Rust guests, watches Rust/Cargo inputs, and ignores compiler outputs"
     expect.objectContaining({
       entry: "/app/guest/Cargo.toml",
       stagingDir: "/app/.cache/guests",
+      wit: "/app/world.wit",
       language: "rust",
     }),
   );
@@ -60,10 +61,14 @@ it("watches graph/WIT dependencies and ignores unrelated host changes", async ()
   await invoke(plugin.configureServer, host);
   await invoke(plugin.handleHotUpdate, { file: "/app/src/App.tsx" });
   expect(buildWasm).toHaveBeenCalledTimes(1);
-  await invoke(plugin.handleHotUpdate, { file: "/app/wit/custom.wit" });
+  await invoke(plugin.handleHotUpdate, { file: "/app/world.wit" });
   await invoke(plugin.handleHotUpdate, { file: "/app/shared/helper.ts" });
   expect(buildWasm).toHaveBeenCalledTimes(3);
-  expect(host.watcher.add).toHaveBeenCalledWith("/app/wit/custom.wit");
+  expect(host.watcher.add).toHaveBeenCalledWith("/app/world.wit");
+  await invoke(plugin.handleHotUpdate, { file: "/app/other/world.wit" });
+  expect(buildWasm).toHaveBeenCalledTimes(3);
+  await invoke(plugin.handleHotUpdate, { file: "/app/deps/custom/api.wit" });
+  expect(buildWasm).toHaveBeenCalledTimes(4);
 });
 
 it("rebuilds a document beside a same-named WASM output", async () => {
@@ -168,7 +173,7 @@ it("watches newly added shared Cargo workspace modules and ignores workspace cac
   const plugin = druidUI({
     entry: "guest/scenes/game/Cargo.toml",
     language: "rust",
-    worldName: "druid-canvas",
+    wit: "guest/scenes/game/world.wit",
   });
   const host = server();
   invoke(plugin.configResolved, { root: "/app" });

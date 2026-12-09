@@ -7,8 +7,7 @@ export default defineConfig({
       entry: "guest/main.c",
       language: "c",
       name: "index",
-      witFiles: ["wit/extension.wit"],
-      worldName: "native-client",
+
     }),
   ],
 });

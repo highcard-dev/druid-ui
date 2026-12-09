@@ -3,7 +3,7 @@
 set -eu
 
 if [ "$#" -lt 2 ]; then
-  echo "Usage: $0 <Cargo.toml> <output-dir> [--name=app] [--document=view.openui] [--watch]" >&2
+  echo "Usage: $0 <Cargo.toml> <output-dir> [--wit=world.wit] [--name=app] [--document=view.openui] [--watch]" >&2
   exit 1
 fi
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -12,9 +12,11 @@ output=$2
 shift 2
 name=app
 document=
+wit_file=${DRUID_WIT_PATH:-$(pwd)}/world.wit
 watch=0
 for option do
   case "$option" in
+    --wit=*) wit_file=${option#*=} ;;
     --name=*) name=${option#*=} ;;
     --document=*) document=${option#*=} ;;
     --watch) watch=1 ;;
@@ -32,7 +34,8 @@ command -v wasm-tools >/dev/null 2>&1 || {
   echo "wasm-tools is required; cargo install --locked wasm-tools --version 1.262.0" >&2
   exit 1
 }
-wit=$(CDPATH= cd -- "${DRUID_WIT_PATH:-$script_dir/wit}" && pwd)
+test -f "$wit_file" || { echo "Missing guest WIT: $wit_file" >&2; exit 1; }
+wit=$(CDPATH= cd -- "$(dirname -- "$wit_file")" && pwd)
 if [ -n "$document" ]; then
   test -s "$document" || { echo "OpenUI document is missing or empty: $document" >&2; exit 1; }
   document=$(CDPATH= cd -- "$(dirname -- "$document")" && pwd)/$(basename -- "$document")
@@ -48,11 +51,17 @@ if [ "$watch" = 1 ]; then
       find "$(dirname -- "$(cargo locate-project --workspace --message-format plain --manifest-path "$manifest")")" -type d \
         \( -path "$exclude_output" -o -name target -o -name .git -o -name node_modules -o -name .druid-cache -o -name '.build-*' -o -name '.wit-*' \) -prune -o \
         -type f \( -name '*.rs' -o -name '*.toml' -o -name '*.lock' -o -name '*.wgsl' -o -name '*.vert' -o -name '*.frag' \) -exec cksum {} +
-      find "$wit" -type f -name '*.wit' -exec cksum {} +
+      for file in "$wit/"*.wit; do
+        if [ -f "$file" ]; then cksum "$file"; fi
+      done
+      if [ -d "$wit/deps" ]; then find "$wit/deps" -type f -name '*.wit' -exec cksum {} +; fi
+      if [ -f "$script_dir/wit/client.wit" ]; then
+        find "$script_dir/wit" -type f -name '*.wit' -exec cksum {} +
+      fi
       if [ -n "$document" ]; then cksum "$document"; fi
     } | cksum
   }
-  set -- "$manifest" "$output" "--name=$name"
+  set -- "$manifest" "$output" "--name=$name" "--wit=$wit_file"
   if [ -n "$document" ]; then set -- "$@" "--document=$document"; fi
   previous=
   trap 'exit 0' HUP INT TERM
@@ -68,6 +77,28 @@ fi
 staging=$(mktemp -d "$output/.build-XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 trap 'exit 1' HUP INT TERM
+
+# The published starters carry a self-contained WIT package. In an SDK
+# checkout, supply the same interface dependencies from the adjacent SDK.
+if [ -f "$script_dir/wit/client.wit" ]; then
+  assembled="$staging/wit"
+  mkdir -p "$assembled/deps/openui"
+  cp "$wit/"*.wit "$assembled/"
+  if [ -d "$wit/deps" ]; then cp -R "$wit/deps/." "$assembled/deps/"; fi
+  for src in "$script_dir/wit/"*.wit "$script_dir/wit/deps/"*/*.wit; do
+    case "$src" in
+      "$script_dir/wit/deps/"*) dest="$assembled/deps/${src#"$script_dir/wit/deps/"}" ;;
+      *) dest="$assembled/deps/openui/${src##*/}" ;;
+    esac
+    if [ -f "$dest" ]; then
+      cmp -s "$src" "$dest" || { echo "Conflicting WIT definitions for ${dest#"$assembled/deps/"}" >&2; exit 1; }
+    else
+      mkdir -p "$(dirname -- "$dest")"
+      cp "$src" "$dest"
+    fi
+  done
+  wit="$assembled"
+fi
 
 # Explicit rustc output avoids assumptions about crate names, workspaces or target-dir.
 (

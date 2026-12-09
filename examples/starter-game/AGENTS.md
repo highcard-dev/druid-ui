@@ -1,6 +1,6 @@
 # Druid canvas game project
 
-Prefer Rust for the game in `guest/src/`. The guest selects `druid-game` and
+Prefer Rust for the game in `guest/src/`. The guest owns `world.wit` and
 implements the generated canvas, keyboard, pointer and game-session exports.
 `init` receives an already mounted, measured surface handle. Return after setup;
 use `wit_bindgen::spawn_local` with `async-spawn` for background animation.
@@ -8,8 +8,7 @@ use `wit_bindgen::spawn_local` with `async-spawn` for background animation.
 - Keep simulation in `game.rs`, independent of WIT and browser clocks. Run its
   native tests when changing gameplay. Rendering maps a fixed logical playfield
   into the backing dimensions; pointer coordinates are CSS pixels.
-- Bindings come from canonical `wit/` via `DRUID_WIT_PATH`. Keep Cargo.lock and
-  the selected world aligned with the Vite build options.
+- Bindings use the guest world and its dependencies via `DRUID_WIT_PATH`. Keep Cargo.lock.
 - Build without an OpenUI document: `./build.sh guest/Cargo.toml dist --name=game`.
   `npm run dev` runs the React host and rebuilds the real WASM guest through Vite.
   Rust-only builds require the WASM target and wasm-tools 1.262.0; Node 24+ is

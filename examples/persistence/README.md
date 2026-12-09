@@ -32,7 +32,7 @@ Tap a tile, or move the cursor with arrows and press Space. M changes theme; R r
 
 The guest writes a versioned PUZ1 payload after changes. It upgrades legacy PUZ0 saves and commits the migrated format before reporting success. The host supplies example:persistence:v1; only its default bucket is available. Writes are confirmed after IndexedDB commit.
 
-The source guest selects **druid-game**. Relevant imports: **wasi:keyvalue/store@0.2.0-draft2**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
+The source guest declares its interfaces in **world.wit**. Relevant imports: **wasi:keyvalue/store@0.2.0-draft2**, plus the existing drawing, animation and input interfaces. All four focused examples share example-only rendering and rules in ../game-support; each builds a separate WASM artifact. None mounts an OpenUI renderer. Editing shared Rust modules triggers the normal Vite rebuild and browser reload.
 
 Clocks/randomness are WASI Phase 3 proposals; key-value storage is a Phase 2 draft. Fullscreen and gamepad use Druid WIT over browser APIs. Exact definitions and upstream licenses ship with @druid-ui/client.
 

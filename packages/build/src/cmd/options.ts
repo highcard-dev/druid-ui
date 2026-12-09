@@ -5,8 +5,7 @@ export function parseOptions(
   typesOnly = false,
 ): BuildOptions & { watch: boolean } {
   const positional: string[] = [];
-  const witFiles: string[] = [];
-  let worldName = "openui-client";
+  let wit: string | undefined;
   let name: string | undefined;
   let document: string | undefined;
   let watch = false;
@@ -22,24 +21,24 @@ export function parseOptions(
       if (language && language !== selected)
         throw new Error("Conflicting language selections");
       language = selected as NonNullable<BuildOptions["language"]>;
-    } else if (arg.startsWith("--wit=")) witFiles.push(arg.slice(6));
-    else if (arg.startsWith("--world-name=")) worldName = arg.slice(13);
-    else if (arg.startsWith("--name=")) name = arg.slice(7);
+    } else if (arg.startsWith("--wit=")) {
+      if (wit || !arg.slice(6)) throw new Error("Specify one guest WIT file");
+      wit = arg.slice(6);
+    } else if (arg.startsWith("--name=")) name = arg.slice(7);
     else if (arg.startsWith("--document=")) document = arg.slice(11);
     else if (arg.startsWith("-")) throw new Error(`Unknown option: ${arg}`);
     else positional.push(arg);
   }
   if (!typesOnly && !positional[0])
     throw new Error(
-      "Usage: druid-ui-build <entry.ts|Cargo.toml|main.c|main.zig> [out-dir] [--language=typescript|rust|c|zig] [--rust] [--watch] [--wit=file] [--world-name=name] [--name=name] [--document=view.openui]",
+      "Usage: druid-ui-build <entry.ts|Cargo.toml|main.c|main.zig> [out-dir] [--language=typescript|rust|c|zig] [--rust] [--watch] [--wit=file] [--name=name] [--document=view.openui]",
     );
   return {
     entry: positional[0] ?? "",
     outDir: typesOnly
       ? (positional[0] ?? "generated")
       : (positional[1] ?? "dist"),
-    witFiles,
-    worldName,
+    wit,
     ...(name ? { name } : {}),
     ...(document ? { document } : {}),
     watch,

@@ -1,6 +1,9 @@
 import { detectUIMode, findOpenUiDocument } from "@druid-ui/client/format";
 import { embedOpenUi } from "./document";
-import { componentWit } from "@bytecodealliance/jco-transpile/wasm-tools";
+import {
+  componentWit,
+  componentWitMetadataForWorld,
+} from "@bytecodealliance/jco-transpile/wasm-tools";
 import {
   mkdir,
   mkdtemp,
@@ -16,7 +19,6 @@ import { typescriptBuilder } from "./languages/typescript";
 import { cBuilder } from "./languages/c";
 import { zigBuilder } from "./languages/zig";
 import { withWit } from "./wit";
-import { validateWasiImports } from "./imports";
 
 export const builders = {
   typescript: typescriptBuilder,
@@ -41,15 +43,24 @@ export async function buildWasm(options: BuildOptions): Promise<BuildResult> {
       throw new Error(`Unsupported guest language: ${options.language}`);
     const { value: guest, dependencies: witFiles } = await withWit(
       { ...options, outDir: staging },
-      (witDir) =>
-        builder.build({
+      async (witDir) => {
+        const { exports } = await componentWitMetadataForWorld(
+          { tag: "path", val: witDir },
+          undefined,
+        );
+        detectUIMode(
+          exports.map(
+            (item) => `${item.namespace}:${item.package}/${item.interface}`,
+          ),
+        );
+        return builder.build({
           entry,
           stagingDir: staging,
           outDir,
           name,
           witDir,
-          worldName: options.worldName ?? "openui-client",
-        }),
+        });
+      },
     );
     const { component, dependencies: sources, watchDirectories } = guest;
     const contract = await componentWit(component);
@@ -67,7 +78,6 @@ export async function buildWasm(options: BuildOptions): Promise<BuildResult> {
         "Canvas guests must not contain an OpenUI document or use --document",
       );
     }
-    validateWasiImports(contract, options.language ?? "typescript");
     const candidate = join(staging, `${name}.wasm`);
     const artifact = options.document
       ? await embedOpenUi(component, await readFile(resolve(options.document)))

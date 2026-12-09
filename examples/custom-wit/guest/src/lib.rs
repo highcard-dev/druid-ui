@@ -1,6 +1,6 @@
 use serde_json::json;
 
-wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), world: "custom-client", generate_all });
+wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 use druid::openui::state;
 use example::custom::extension;
 

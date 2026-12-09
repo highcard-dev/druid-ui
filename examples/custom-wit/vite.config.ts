@@ -7,8 +7,7 @@ export default defineConfig({
       entry: "guest/Cargo.toml",
       language: "rust",
       name: "index",
-      witFiles: ["wit/extension.wit"],
-      worldName: "custom-client",
+
     }),
   ],
 });

@@ -1,8 +1,4 @@
-/// <reference path="../generated/scrolling-client.d.ts" preserve="true" />
-/// <reference path="../generated/openui-client.d.ts" preserve="true" />
-/// <reference path="../generated/browser-client.d.ts" preserve="true" />
-/// <reference path="../generated/druid-canvas.d.ts" preserve="true" />
-/// <reference path="../generated/druid-game.d.ts" preserve="true" />
+/// <reference path="../generated/bindings.d.ts" preserve="true" />
 export type ScrollMetrics = import("druid:openui/scroll").ViewMetrics;
 export type GameSessionExports = typeof import("druid:openui/game-session");
 export type GamepadState = import("druid:openui/gamepad").State;

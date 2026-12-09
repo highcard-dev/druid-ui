@@ -1,0 +1,28 @@
+package sdk:types;
+
+world bindings {
+    import druid:openui/animation;
+    import druid:openui/audio;
+    export druid:openui/canvas-client;
+    import druid:openui/canvas;
+    export druid:openui/client;
+    export druid:openui/game-session;
+    import druid:openui/fullscreen;
+    import druid:openui/gamepad;
+    import druid:openui/host;
+    import druid:openui/http;
+    export druid:openui/keyboard;
+    export druid:openui/pointer;
+    import druid:openui/scroll;
+    import druid:openui/state;
+    import druid:openui/video;
+    import druid:openui/webgl;
+    import druid:openui/webgpu;
+    import wasi:clocks/wall-clock@0.2.8;
+    import wasi:clocks/monotonic-clock@0.2.8;
+    import wasi:io/poll@0.2.8;
+    import wasi:random/random@0.2.8;
+    import wasi:random/insecure@0.2.8;
+    import wasi:random/insecure-seed@0.2.8;
+    import wasi:keyvalue/store@0.2.0-draft2;
+}

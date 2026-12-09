@@ -28,8 +28,7 @@ const built = await buildWasm({
   language: "rust",
   outDir: ".verification/async-host-imports",
   name: "client",
-  witFiles: ["tests/fixtures/async-host-imports/world.wit"],
-  worldName: "async-host-imports",
+  wit: "tests/fixtures/async-host-imports/world.wit",
 });
 await $init;
 const { files } = generate(await readFile(built.file), {
