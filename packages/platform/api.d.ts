@@ -13,7 +13,6 @@ declare module 'druid:platform/api' {
   export function getArtifactMeta(artifact: string): Promise<Metadata>;
   export function getPublicArtifact(reference: string): Promise<Artifact>;
   export function getDeployments(): Promise<Array<Deployment>>;
-  export function getSubscribedDeployments(): Promise<Array<Deployment>>;
   export function getDeployment(id: string): Promise<Deployment>;
   export function getDeploymentStatus(id: string): Promise<Status>;
   export function getHealth(id: string): Promise<Health>;
@@ -36,9 +35,6 @@ declare module 'druid:platform/api' {
   export function createBackup(id: string, name: string): Promise<void>;
   export function restoreBackup(reference: string, targetDeploymentId: string): Promise<void>;
   export function deleteBackup(reference: string): Promise<void>;
-  export function addSubscribedDeployment(id: string): Promise<void>;
-  export function removeSubscribedDeployment(id: string): Promise<void>;
-  export function editDeploymentOrder(ids: Array<string>): Promise<void>;
   export function createDeployment(config: Selection): Promise<string>;
   export function resumeDeployment(id: string): Promise<void>;
   export function finishColdStart(id: string): Promise<void>;
@@ -68,9 +64,6 @@ declare module 'druid:platform/api' {
   export function spendManaOnDeployment(config: Selection): Promise<string>;
   export function unlockDeployment(id: string): Promise<void>;
   export function changeDeploymentPlan(id: string, plan: string, updateStorage: boolean): Promise<void>;
-  export function readDataFile(id: string, path: string): Promise<string>;
-  export function writeDataFile(id: string, path: string, content: string): Promise<void>;
-  export function writeDataFileIfMatch(id: string, path: string, content: string, fingerprint: string): Promise<FileResult>;
   export interface Viewer {
     signedIn: boolean,
     username?: string,
@@ -231,11 +224,6 @@ declare module 'druid:platform/api' {
     time: string,
     price: number,
     total: number,
-  }
-  export interface FileResult {
-    status: string,
-    fingerprint: string,
-    remote?: string,
   }
   export interface Selection {
     plan: string,

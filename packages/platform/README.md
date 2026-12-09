@@ -27,3 +27,12 @@ export async function restoreSelected(reference: string, destinationDeploymentId
 Omit the deployment filter to list the signed-in visitor’s backups. References belong to one guest instance.
 
 Platform methods run with the visiting user’s server permissions. For repository publication, pass the snapshot from `preview-scroll-publication`. For tag synchronization, pass the revision from `get-repository-tags`. Both methods forward the caller’s explicit `reviewed-public-content` value to the registry.
+
+## Migration to 4.0.0-rc.6
+
+Rebuild guests against this release if their component imports the previous
+`druid:platform/api` interface with deployment subscriptions or data file
+operations. Remove calls to the old subscription functions. Manage App
+favorites in Druid. For deployment files, use the contextual
+`load_file`, `save_file`, and `save_file_if_match` host tools in an App linked
+to a deployment you own.
