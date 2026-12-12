@@ -17,6 +17,21 @@ From the SDK checkout, use `npm run dev --workspace=druid-game-starter`.
 Generate an independent project with `create-druid-ui my-game --template game`.
 Node 24+ and a JSPI-capable browser are required. Keep `guest/Cargo.lock`.
 
+## Live preview in Druid
+
+Keep `npm run dev` running so Vite rebuilds the WASM on changes. Use its
+printed localhost origin and the stable path `/client/game.wasm`. With Vite
+on port 5173 and Druid on port 3000, open:
+
+```text
+http://localhost:3000/app-preview?wasm=http%3A%2F%2F127.0.0.1%3A5173%2Fclient%2Fgame.wasm&live=1
+```
+
+Edit the guest and verify that the preview updates after the build completes.
+When opening the preview on hosted Druid, serve the WASM from a localhost
+server that allows the exact Druid origin through CORS. Allow the browser's
+localhost access prompt if it appears. See the [Druid app guide](https://druid.gg/llm.txt).
+
 Click or tap to launch. Arrows/A/D move; Space starts/resumes; P pauses,
 R restarts, and M enables/disables sound. Move the pointer to steer the paddle.
 Touch controls are drawn inside the canvas. Focus loss pauses the simulation.

@@ -13,6 +13,7 @@ use `wit_bindgen::spawn_local` with `async-spawn` for background animation.
   `npm run dev` runs the React host and rebuilds the real WASM guest through Vite.
   Rust-only builds require the WASM target and wasm-tools 1.262.0; Node 24+ is
   needed for the browser host and npm tooling.
+- **Live preview** follows the [README](README.md#live-preview-in-druid). Verify a guest rebuild updates the open preview at the same WASM URL.
 - Application state, HUD and controls belong to the guest. Browser capabilities
   use the typed WIT imports. Audio starts muted and resumes from an input event.
 - Save versioned checkpoints during play and from `game-session.suspend`. Keep
