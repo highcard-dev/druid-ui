@@ -22,3 +22,5 @@ the trusted rendering host. Views are authored in `.openui` documents and embedd
 
 - Build with `--document=<source.openui>` to produce a self-contained WASM UI.
   Publish and watch only the `.wasm` output; separate `.openui` outputs are unsupported.
+
+- **Browser-only WASM preview** follows the [Druid app guide](https://druid.gg/llm.txt) when the guest uses Druid’s built-in host capabilities. Verify a rebuild at the same WASM URL.
