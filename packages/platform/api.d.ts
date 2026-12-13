@@ -37,7 +37,6 @@ declare module 'druid:platform/api' {
   export function deleteBackup(reference: string): Promise<void>;
   export function createDeployment(config: Selection): Promise<string>;
   export function resumeDeployment(id: string): Promise<void>;
-  export function finishColdStart(id: string): Promise<void>;
   export function restartDeployment(id: string): Promise<void>;
   export function runDeclaredCommand(id: string, command: string): Promise<void>;
   export function retireDeployment(id: string, backup: boolean): Promise<void>;

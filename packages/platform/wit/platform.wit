@@ -70,7 +70,6 @@ interface api {
     delete-backup: async func(reference: string) -> result<_, string>;
     create-deployment: async func(config: selection) -> result<string, string>;
     resume-deployment: async func(id: string) -> result<_, string>;
-    finish-cold-start: async func(id: string) -> result<_, string>;
     restart-deployment: async func(id: string) -> result<_, string>;
     run-declared-command: async func(id: string, command: string) -> result<_, string>;
     retire-deployment: async func(id: string, backup: bool) -> result<_, string>;
