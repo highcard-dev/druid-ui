@@ -41,7 +41,19 @@ export function observeCanvasSize(
   window.addEventListener("resize", measure);
   window.visualViewport?.addEventListener("resize", measure);
   watchResolution();
+  // Some embedded Chromium hosts change DPR without a resize or media query
+  // event. Read only the ratio until it changes, never poll layout.
+  const checkRatio = window.setInterval(() => {
+    if (
+      !document.hidden &&
+      last &&
+      last.pixelRatio !== window.devicePixelRatio
+    ) {
+      watchResolution();
+    }
+  }, 500);
   return () => {
+    window.clearInterval(checkRatio);
     window.visualViewport?.removeEventListener("resize", measure);
     observer.disconnect();
     resolution?.removeEventListener("change", watchResolution);
