@@ -1,6 +1,10 @@
 package sdk:types;
 
 world bindings {
+
+    import druid:openui/media-devices;
+    import druid:openui/media-stream;
+    import druid:openui/audio-capture;
     import druid:browser/websocket;
     import druid:openui/animation;
     import druid:openui/audio;

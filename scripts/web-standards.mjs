@@ -12,6 +12,13 @@ function spec(name) {
   return (key) => {
     const entry = definitions.find((d) => d.name === key && !d.partial);
     assert(entry, key);
+    if (entry.members)
+      return {
+        name: key,
+        members: definitions
+          .filter((d) => d.name === key)
+          .flatMap((d) => Array.from(d.members)),
+      };
     return entry;
   };
 }
@@ -91,4 +98,22 @@ check(
   "canvas",
   [enumeration(spec("html")("CanvasTextAlign"), "alignment")],
   [],
+);
+const media = spec("mediacapture-streams");
+primitives.MediaDeviceKind = "media-device-kind";
+check(
+  "media-devices",
+  [
+    enumeration(media("MediaDeviceKind")),
+    "record media-device-info { " + fields(media("MediaDeviceInfo")) + " }",
+  ],
+  [[media("MediaDevices"), "enumerateDevices getUserMedia"]],
+);
+check(
+  "media-stream",
+  [enumeration(media("MediaStreamTrackState"))],
+  [
+    [media("MediaStreamTrack"), "id kind label enabled muted readyState stop"],
+    [media("MediaStream"), "id active getTracks getAudioTracks getVideoTracks"],
+  ],
 );

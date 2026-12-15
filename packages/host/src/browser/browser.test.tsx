@@ -15,7 +15,7 @@ afterEach(() => {
 it("has a separate typed interface for each API, with no platform tools", () => {
   const browser = createBrowserInterop(new AbortController().signal);
   expect(Object.keys(browser.imports).sort()).toEqual(
-    [...["animation", "audio", "canvas", "fullscreen", "gamepad", "http", "video", "webgl", "webgpu"].map(
+    [...["animation", "audio", "audio-capture", "canvas", "fullscreen", "gamepad", "http", "media-devices", "media-stream", "video", "webgl", "webgpu"].map(
       (s) => `druid:openui/${s}`,
     ), "wasi:clocks/monotonic-clock", "wasi:clocks/wall-clock", "wasi:io/poll", "wasi:keyvalue/store", "wasi:random/insecure", "wasi:random/insecure-seed", "wasi:random/random"],
   );
