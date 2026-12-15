@@ -16,6 +16,7 @@
       "import": "./dist/types.js"
     },
     "./wit": "./wit/client.wit",
+    "./wit/websocket": "./wit/deps/druid-browser/websocket.wit",
     "./format": {
       "types": "./dist/format.d.ts",
       "import": "./dist/format.js"
