@@ -50,6 +50,8 @@ export function capture(resources: Resources, signal: AbortSignal) {
         const stop = () => {
           if (closed) return;
           closed = true;
+          signal.removeEventListener("abort", stop);
+          stream.getTracks().forEach(track => track.removeEventListener("ended", stop));
           document.removeEventListener("visibilitychange", hide);
           stream.getTracks().forEach(track => track.stop());
           node?.port.close();
