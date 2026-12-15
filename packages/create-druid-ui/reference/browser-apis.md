@@ -535,6 +535,31 @@ interface webgpu {
 }
 ```
 
+## webrtc.wit
+
+```wit
+package druid:openui;
+
+/// Exchange descriptions and ICE through your own signaling channel.
+interface webrtc {
+    record packet { channel: u32, bytes: list<u8> }
+    record track-info { handle: u32, kind: string }
+    variant event { ice(string), state(string), track(track-info), channel(u32), opened(u32), closed(u32), message(packet), failure(string) }
+    /// Camera and remote tracks are media-stream handles.
+    camera: async func(device-id: option<string>) -> result<u32, string>;
+    connect: async func() -> result<u32, string>;
+    attach: async func(peer: u32, handle: u32) -> result<_, string>;
+    /// Create and set the local offer or answer. Returns SDP.
+    describe: async func(peer: u32, offer: bool) -> result<string, string>;
+    accept: async func(peer: u32, offer: bool, sdp: string) -> result<_, string>;
+    add-ice: async func(peer: u32, candidate: string) -> result<_, string>;
+    open-channel: async func(peer: u32, label: string) -> result<u32, string>;
+    send: async func(channel: u32, bytes: list<u8>) -> result<_, string>;
+    poll: async func(peer: u32) -> result<option<event>, string>;
+    close: async func(handle: u32) -> result<_, string>;
+}
+```
+
 ## deps/druid-browser/websocket.wit
 
 ```wit

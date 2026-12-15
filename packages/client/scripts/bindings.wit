@@ -1,6 +1,7 @@
 package sdk:types;
 
 world bindings {
+    import druid:openui/webrtc;
 
     import druid:openui/media-devices;
     import druid:openui/media-stream;
