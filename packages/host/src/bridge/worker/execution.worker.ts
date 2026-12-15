@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { mediaBindings } from "../browser/capture";
 import { remoteOps } from "../browser/resource-api";
 import { socketBindings } from "../browser/websocket";
 import type {
@@ -219,6 +220,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
         : remote(name, methods),
     ]),
   );
+  const mediaCapture = mediaBindings(remoteOps(rpc, "druid:openui/media-devices"));
   const browser = {
     surfaces,
     imports: {
@@ -232,8 +234,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
-      "druid:openui/media-devices": remote("druid:openui/media-devices", ["audioInputs","microphone"]),
-      "druid:openui/media-stream": remote("druid:openui/media-stream", ["read","mute","stop"]),
+      ...mediaCapture.imports,
       "druid:openui/audio": remote("druid:openui/audio", [
         "open",
         "resume",

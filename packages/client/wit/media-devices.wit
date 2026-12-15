@@ -1,9 +1,15 @@
 package druid:openui;
 
-/// Browser inputs visible to the user. Device labels may be empty before permission.
+/// Secure contexts only. The host asks for consent before requesting hardware.
 interface media-devices {
-    record device { id: string, label: string }
-    audio-inputs: async func() -> result<list<device>, string>;
-    /// Call from a user action. The return value belongs to media-stream.
-    microphone: async func(device-id: option<string>) -> result<u32, string>;
+    use media-stream.{media-stream};
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum media-device-kind { audioinput, audiooutput, videoinput }
+    record media-device-info { device-id: string, kind: media-device-kind, label: string, group-id: string }
+    // End Web IDL
+    record media-track-constraints { device-id: option<string> }
+    /// None disables that input. An empty constraint record selects its default.
+    record media-stream-constraints { audio: option<media-track-constraints>, video: option<media-track-constraints> }
+    enumerate-devices: async func() -> result<list<media-device-info>, string>;
+    get-user-media: async func(constraints: media-stream-constraints) -> result<media-stream, string>;
 }

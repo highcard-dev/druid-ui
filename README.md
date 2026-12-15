@@ -455,3 +455,17 @@ track stops capture. Read mono PCM blocks and pass their sampleRate and
 samples to audio.create-buffer and audio.write-channel for playback.
 See examples/microphone.mjs for a WSS sender. Agree on sample rate with
 the receiver before playback. No audio is sent by the SDK automatically.
+
+### Media capture
+
+The [Media Capture and Streams](https://www.w3.org/TR/mediacapture-streams/)
+subset exposes enumerate-devices and get-user-media. Set audio and/or video
+to a constraint record, optionally with an exact device-id. An absent input
+is disabled. Camera capture uses this same API independently of WebRTC.
+
+Streams and tracks are owned resources. Dropping the last local owner stops
+the source. Stop explicitly to end capture for all references. Use set-enabled
+for user mute. The muted getter reports the browser source state. Poll for
+mute, unmute and ended events. The SDK-specific audio-capture.open borrows
+a live audio track and returns a bounded PCM reader backed by AudioWorklet.
+Drop the reader and release the stream and tracks when finished.

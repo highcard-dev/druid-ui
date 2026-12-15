@@ -14,6 +14,23 @@ interface animation {
 }
 ```
 
+## audio-capture.wit
+
+```wit
+package druid:openui;
+
+/// SDK extension using Web Audio. No processing starts until explicitly opened.
+interface audio-capture {
+    use media-stream.{media-stream-track};
+    record pcm-block { sample-rate: u32, samples: list<f32> }
+    resource pcm-reader {
+        /// Returns none when the bounded mono sample queue is empty.
+        read: async func() -> result<option<pcm-block>, string>;
+    }
+    open: async func(track: borrow<media-stream-track>) -> result<pcm-reader, string>;
+}
+```
+
 ## audio.wit
 
 ```wit
@@ -223,12 +240,18 @@ interface keyboard {
 ```wit
 package druid:openui;
 
-/// Browser inputs visible to the user. Device labels may be empty before permission.
+/// Secure contexts only. The host asks for consent before requesting hardware.
 interface media-devices {
-    record device { id: string, label: string }
-    audio-inputs: async func() -> result<list<device>, string>;
-    /// Call from a user action. The return value belongs to media-stream.
-    microphone: async func(device-id: option<string>) -> result<u32, string>;
+    use media-stream.{media-stream};
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum media-device-kind { audioinput, audiooutput, videoinput }
+    record media-device-info { device-id: string, kind: media-device-kind, label: string, group-id: string }
+    // End Web IDL
+    record media-track-constraints { device-id: option<string> }
+    /// None disables that input. An empty constraint record selects its default.
+    record media-stream-constraints { audio: option<media-track-constraints>, video: option<media-track-constraints> }
+    enumerate-devices: async func() -> result<list<media-device-info>, string>;
+    get-user-media: async func(constraints: media-stream-constraints) -> result<media-stream, string>;
 }
 ```
 
@@ -238,11 +261,29 @@ interface media-devices {
 package druid:openui;
 
 interface media-stream {
-    record block { sample-rate: u32, samples: list<f32> }
-    /// Read the oldest available mono PCM block. An empty queue returns none.
-    read: async func(handle: u32) -> result<option<block>, string>;
-    mute: async func(handle: u32, muted: bool) -> result<_, string>;
-    stop: async func(handle: u32) -> result<_, string>;
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum media-stream-track-state { live, ended }
+    // End Web IDL
+    enum track-kind { audio, video }
+    enum track-event { mute, unmute, ended }
+    resource media-stream-track {
+        id: async func() -> result<string, string>;
+        kind: async func() -> result<track-kind, string>;
+        label: async func() -> result<string, string>;
+        enabled: async func() -> result<bool, string>;
+        set-enabled: async func(enabled: bool) -> result<_, string>;
+        muted: async func() -> result<bool, string>;
+        ready-state: async func() -> result<media-stream-track-state, string>;
+        poll-event: async func() -> result<option<track-event>, string>;
+        stop: async func() -> result<_, string>;
+    }
+    resource media-stream {
+        id: async func() -> result<string, string>;
+        active: async func() -> result<bool, string>;
+        get-tracks: async func() -> result<list<media-stream-track>, string>;
+        get-audio-tracks: async func() -> result<list<media-stream-track>, string>;
+        get-video-tracks: async func() -> result<list<media-stream-track>, string>;
+    }
 }
 ```
 

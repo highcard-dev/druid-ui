@@ -1,0 +1,9 @@
+package druid:test;
+
+world browser-resources {
+    export druid:openui/client;
+    import druid:browser/websocket;
+    import druid:openui/media-devices;
+    import druid:openui/media-stream;
+    import druid:openui/audio-capture;
+}

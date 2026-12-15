@@ -60,8 +60,7 @@ export function createBrowserInterop(
     videoFrame: (player) =>
       createImageBitmap(resources.get<HTMLVideoElement>(player, "video")),
     imports: {
-      "druid:openui/media-devices": imports(mediaCapture.devices, signal),
-      "druid:openui/media-stream": imports(mediaCapture.streams, signal),
+      ...mediaCapture.imports,
       ...createWasi(signal, { ...options, resources }),
       "druid:openui/fullscreen": imports(
         createFullscreen(options.fullscreenTarget ?? (() => null)),

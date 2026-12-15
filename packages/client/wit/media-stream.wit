@@ -1,9 +1,27 @@
 package druid:openui;
 
 interface media-stream {
-    record block { sample-rate: u32, samples: list<f32> }
-    /// Read the oldest available mono PCM block. An empty queue returns none.
-    read: async func(handle: u32) -> result<option<block>, string>;
-    mute: async func(handle: u32, muted: bool) -> result<_, string>;
-    stop: async func(handle: u32) -> result<_, string>;
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum media-stream-track-state { live, ended }
+    // End Web IDL
+    enum track-kind { audio, video }
+    enum track-event { mute, unmute, ended }
+    resource media-stream-track {
+        id: async func() -> result<string, string>;
+        kind: async func() -> result<track-kind, string>;
+        label: async func() -> result<string, string>;
+        enabled: async func() -> result<bool, string>;
+        set-enabled: async func(enabled: bool) -> result<_, string>;
+        muted: async func() -> result<bool, string>;
+        ready-state: async func() -> result<media-stream-track-state, string>;
+        poll-event: async func() -> result<option<track-event>, string>;
+        stop: async func() -> result<_, string>;
+    }
+    resource media-stream {
+        id: async func() -> result<string, string>;
+        active: async func() -> result<bool, string>;
+        get-tracks: async func() -> result<list<media-stream-track>, string>;
+        get-audio-tracks: async func() -> result<list<media-stream-track>, string>;
+        get-video-tracks: async func() -> result<list<media-stream-track>, string>;
+    }
 }

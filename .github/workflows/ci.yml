@@ -78,6 +78,8 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:canvas:browser
+          node scripts/verify-media.mjs
+          node scripts/verify-browser-resources.mjs
           npm run test:game:browser
           node scripts/verify-standby-browser.mjs rust typescript
 
