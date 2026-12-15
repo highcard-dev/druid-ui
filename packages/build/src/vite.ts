@@ -75,6 +75,9 @@ export function druidUI(options: BuildOptions): Plugin {
         exclude: [
           "@bytecodealliance/jco-transpile/component",
           "@druid-ui/host",
+          "@druid-ui/client",
+          "@bytecodealliance/jco-transpile",
+          "@bytecodealliance/preview2-shim",
         ],
       },
       worker: { format: "es" },
@@ -90,7 +93,6 @@ export function druidUI(options: BuildOptions): Plugin {
     },
     async configureServer(instance) {
       server = instance;
-      await rebuild();
       server.watcher.add([
         dirname(resolvedOptions().entry),
         dirname(resolvedOptions().wit!),
@@ -99,7 +101,9 @@ export function druidUI(options: BuildOptions): Plugin {
         if (buildInput(file, resolvedOptions(), dependencies, watchDirectories))
           void rebuild();
       };
+      // Install before the initial build so fixes made during a failing build are observed.
       server.watcher.on("add", onFileAddedOrRemoved);
+      await rebuild();
       server.watcher.on("unlink", onFileAddedOrRemoved);
       server.httpServer?.once("close", () => {
         void installedWit?.close();

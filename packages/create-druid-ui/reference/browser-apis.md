@@ -80,7 +80,13 @@ interface canvas {
     record painted-rect { bounds: rect, color: string }
     record point { x: f32, y: f32 }
     record text { value: string, at: point, font: string, color: string }
+    record circle { center: point, radius: f32 }
+    record arc { center: point, radius: f32, start: f32, end: f32, counterclockwise: bool }
+    enum alignment { left, center, right, start, end }
+    /// Width in the current drawing coordinate system.
+    measure-text: func(surface: u32, font: string, value: string) -> result<f32, string>;
     variant draw-command {
+        circle(circle), arc(arc), text-align(alignment),
         clear(rect), fill-rect(painted-rect), stroke-rect(painted-rect),
         begin-path, move-to(point), line-to(point), close-path,
         fill(string), stroke(string), line-width(f32), fill-text(text), save, restore,
@@ -277,6 +283,17 @@ interface state {
     get-value: func(name: string) -> option<string>;
     /// Write a JSON value to top-level state, including a $variable.
     set-value: func(name: string, json: string);
+}
+```
+
+## storage.wit
+
+```wit
+package druid:openui;
+
+/// Host policy and API availability. An open or write may still fail at runtime.
+interface storage {
+    available: func() -> bool;
 }
 ```
 
