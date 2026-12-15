@@ -39,8 +39,10 @@ export function observeCanvasSize(
   const observer = new ResizeObserver(measure);
   observer.observe(element);
   window.addEventListener("resize", measure);
+  window.visualViewport?.addEventListener("resize", measure);
   watchResolution();
   return () => {
+    window.visualViewport?.removeEventListener("resize", measure);
     observer.disconnect();
     resolution?.removeEventListener("change", watchResolution);
     window.removeEventListener("resize", measure);

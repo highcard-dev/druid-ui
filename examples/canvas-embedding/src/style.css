@@ -9,7 +9,7 @@ body {
 #root {
   display: grid;
   place-items: center;
-  padding: 1rem;
+  min-height: 100%;
 }
 * {
   box-sizing: border-box;

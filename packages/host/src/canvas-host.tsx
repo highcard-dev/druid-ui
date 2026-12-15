@@ -130,7 +130,7 @@ export function CanvasSession({
   useEffect(() => {
     client?.setMuted(runtime.muted ?? false);
   }, [client, runtime.muted]);
-  const fill = { width: "100%", height: "100%" };
+  const fill = { width: "100%", height: "100%", minWidth: 0, minHeight: 0, overflow: "hidden" };
   return (
     <div
       data-druid-canvas-root

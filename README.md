@@ -417,3 +417,8 @@ This repository change does not migrate or deploy those applications.
 Verification: `npm run build:examples`, `npm run verify:packages`, and with the
 starter running `npm run test:assets --workspace=druid-openui-starter`.
 `npm run test:rust` compiles and executes the Rust starters and the dedicated Rust example.
+
+Responsive hosts use the parent content box on both axes. Size every ancestor,
+keep controls within safe areas and use ResizeObserver metrics for CSS and
+backing pixels. Run `node scripts/verify-responsive.mjs` after building the
+game starter. Pass another built directory and selector for other examples.

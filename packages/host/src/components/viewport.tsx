@@ -20,7 +20,7 @@ export const Viewport = defineComponent({
 
 /** A surface and ordinary accessible controls sharing the same bounds. */
 function BrowserViewport({
-  fill,
+  fill = true,
   surface,
   children,
 }: {
