@@ -17,10 +17,29 @@ export function canvas(
     getMetrics(handle) {
       return surfaces.metrics(handle);
     },
+    measureText(handle, font, value) {
+      const ctx = surfaces.context2d(handle);
+      ctx.save();
+      try {
+        ctx.font = font;
+        return ctx.measureText(value).width;
+      } finally { ctx.restore(); }
+    },
     draw(handle, commands) {
       const ctx = surfaces.context2d(handle);
       for (const command of commands) {
         switch (command.tag) {
+          case "circle":
+          case "arc": {
+            const {center, radius} = command.val;
+            if (!Number.isFinite(radius) || radius < 0) throw new RangeError("Invalid arc radius");
+            if (command.tag === "circle") ctx.arc(center.x, center.y, radius, 0, 2 * Math.PI);
+            else ctx.arc(center.x, center.y, radius, command.val.start, command.val.end, command.val.counterclockwise);
+            break;
+          }
+          case "text-align":
+            ctx.textAlign = command.val;
+            break;
           case "clear": {
             const r = command.val;
             ctx.clearRect(r.x, r.y, r.width, r.height);

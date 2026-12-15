@@ -113,6 +113,11 @@ it("requires a trusted save scope and reports missing storage rather than using 
     maxValueBytes: 4,
   });
   expect(() => storage.open("other")).toThrow();
+  vi.stubGlobal("indexedDB", undefined);
+  expect(() => storage.open("default")).toThrow(expect.objectContaining({
+    tag: "other", val: "IndexedDB is unavailable",
+  }));
+  vi.stubGlobal("indexedDB", { open: vi.fn() });
   const bucket = storage.open("default");
   await expect(bucket.set("key", new Uint8Array(5))).rejects.toMatchObject({
     tag: "other",
@@ -159,6 +164,7 @@ it("normalizes gamepad snapshots and supplies neutral input outside active focus
 
 it("shares the handle budget between timer resources and save buckets", () => {
   const controller = new AbortController();
+  vi.stubGlobal("indexedDB", { open: vi.fn() });
   const services = createWasi(controller.signal, {
     storageId: "budget",
     maxResources: 2,

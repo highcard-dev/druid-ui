@@ -439,3 +439,11 @@ Run `node scripts/web-standards.mjs --write` and `node scripts/update-reference.
 after updating the pinned W3C WebRef snapshot. CI verifies the generated
 declarations and selected browser members. Consent, pull events and async
 worker calls are SDK adaptations. These interfaces use Druid package names.
+
+After building the SDK and templates, run `node scripts/verify-dev-recovery.mjs` to exercise two generated game projects and recovery from an initial Rust compiler error.
+
+Storage uses the existing WASI KeyValue draft `wasi:keyvalue/store@0.2.0-draft2`.
+Call `open("default")` and handle typed errors. Missing scope returns
+`access-denied`, unknown names return `no-such-store`, and unavailable
+IndexedDB returns `other`. Handle later I/O failures too, since opening a
+bucket cannot guarantee persistence.

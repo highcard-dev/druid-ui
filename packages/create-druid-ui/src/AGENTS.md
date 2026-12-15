@@ -31,3 +31,17 @@ bundled deps/ for exact WIT signatures. For hosted sockets declare
 `import druid:browser/websocket;` in world.wit. A local host must supply the
 bridge and obtain permission. Use WSS on HTTPS. Never embed owner credentials.
 Fill the available viewport on both axes and respond to live resize and DPR changes.
+
+Use npm run dev -- --port 5180 to choose a port. A failed Rust compile
+should recover after saving the corrected source. Verify Rust, Cargo and
+the wasm32-unknown-unknown standard library before debugging browser imports.
+
+For saves call open("default") on wasi:keyvalue/store@0.2.0-draft2.
+Handle access-denied, no-such-store and other, including errors on subsequent I/O. A trusted host assigns storageId. Checkpoint small values
+during play and in game-session.suspend (500 ms budget). Restore in init.
+Ordinary resize must preserve state. Do not rely on unload to finish writing.
+For editable text use OpenUI Input or Textarea with state bindings so the host
+handles composition, selection and mobile keyboards. Draw committed text on
+the canvas. Raw key events cannot reconstruct IME composition.
+Use begin-path, circle or arc in radians, then fill or stroke. Set text-align
+before fill-text and measure-text with the same font for wrapping.

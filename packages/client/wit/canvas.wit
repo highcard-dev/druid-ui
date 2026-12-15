@@ -7,7 +7,15 @@ interface canvas {
     record painted-rect { bounds: rect, color: string }
     record point { x: f32, y: f32 }
     record text { value: string, at: point, font: string, color: string }
+    record circle { center: point, radius: f32 }
+    record arc { center: point, radius: f32, start: f32, end: f32, counterclockwise: bool }
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum alignment { start, end, left, right, center }
+    // End Web IDL
+    /// Width in the current drawing coordinate system.
+    measure-text: func(surface: u32, font: string, value: string) -> result<f32, string>;
     variant draw-command {
+        circle(circle), arc(arc), text-align(alignment),
         clear(rect), fill-rect(painted-rect), stroke-rect(painted-rect),
         begin-path, move-to(point), line-to(point), close-path,
         fill(string), stroke(string), line-width(f32), fill-text(text), save, restore,

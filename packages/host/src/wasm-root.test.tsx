@@ -350,7 +350,9 @@ it("scopes an OpenUI game's capabilities to its focused document and host limits
   const store = imports[
     "wasi:keyvalue/store"
   ] as typeof import("wasi:keyvalue/store@0.2.0-draft2");
+  vi.stubGlobal("indexedDB", { open: vi.fn() });
   const bucket = store.open("default");
+  vi.unstubAllGlobals();
   await expect(bucket.set("save", Uint8Array.of(1, 2))).rejects.toMatchObject({
     tag: "other",
     val: "Save value exceeds the 1 byte limit",

@@ -34,6 +34,8 @@ async function compileRust(entry: string, wit: string) {
       stderr?: string;
       stdout?: string;
     };
+    if (/wasm32-unknown-unknown.*not be installed|can't find crate for .(std|core)./s.test(failure.stderr ?? ""))
+      throw new Error("Missing Rust WASM standard library. Run rustup target add wasm32-unknown-unknown and restart the build.", { cause: error });
     if (failure.code === "ENOENT")
       throw new Error(
         "Rust/Cargo is required. Install Rust, then run: rustup target add wasm32-unknown-unknown",
