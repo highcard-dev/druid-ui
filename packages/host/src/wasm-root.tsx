@@ -334,7 +334,7 @@ function WasmProvider({
               <div
                 ref={region}
                 data-druid-openui-root
-                style={{ display: "contents" }}
+                style={{ display: "grid", width: "100%", height: "100%", gridTemplate: "minmax(0, 1fr) / minmax(0, 1fr)" }}
               >
                 {children}
               </div>

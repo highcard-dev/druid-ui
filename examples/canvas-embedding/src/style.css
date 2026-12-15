@@ -7,8 +7,8 @@ body {
   font: 14px system-ui;
 }
 #root {
-  display: grid;
-  place-items: center;
+  height: 100%;
+  overflow: hidden;
   min-height: 100%;
 }
 * {

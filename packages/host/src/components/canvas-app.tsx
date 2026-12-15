@@ -11,7 +11,7 @@ import type { CanvasRuntimeOptions, CanvasStatus } from "../bridge/session";
 export const CanvasApp = defineComponent({
   name: "CanvasApp",
   description:
-    "An independently hosted canvas-only WASM application. Layout width/height default to 640x360. Relative URLs resolve against the parent WASM. Each app has its own state and resources; overlays do not send commands to it.",
+    "An independently hosted canvas-only WASM application. Fills its parent by default. Supply width and height for an inline surface. Relative URLs resolve against the parent WASM. Each app has its own state and resources; overlays do not send commands to it.",
   props: z.object({
     id: z.string(),
     wasmUrl: z.string(),
@@ -38,15 +38,17 @@ export interface BrowserCanvasAppProps {
 export function BrowserCanvasApp({
   id,
   wasmUrl,
-  width = 640,
-  height = 360,
-  fill,
+  width,
+  height,
+  fill = width === undefined && height === undefined,
   activity,
   statusAction,
 }: BrowserCanvasAppProps) {
   const group = useRef({});
   const environment = useContext(RuntimeEnvironmentContext);
 
+  width ??= 640;
+  height ??= 360;
   dimensions(width, height);
   let url: string | undefined;
   let error: string | undefined;
