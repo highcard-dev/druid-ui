@@ -232,6 +232,8 @@ scope.addEventListener("message", (event: MessageEvent) => {
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
+      "druid:openui/media-devices": remote("druid:openui/media-devices", ["audioInputs","microphone"]),
+      "druid:openui/media-stream": remote("druid:openui/media-stream", ["read","mute","stop"]),
       "druid:openui/audio": remote("druid:openui/audio", [
         "open",
         "resume",

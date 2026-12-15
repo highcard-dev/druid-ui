@@ -1,0 +1,9 @@
+package druid:openui;
+
+interface media-stream {
+    record block { sample-rate: u32, samples: list<f32> }
+    /// Read the oldest available mono PCM block. An empty queue returns none.
+    read: async func(handle: u32) -> result<option<block>, string>;
+    mute: async func(handle: u32, muted: bool) -> result<_, string>;
+    stop: async func(handle: u32) -> result<_, string>;
+}

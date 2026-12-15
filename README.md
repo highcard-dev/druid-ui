@@ -447,3 +447,11 @@ Call `open("default")` and handle typed errors. Missing scope returns
 `access-denied`, unknown names return `no-such-store`, and unavailable
 IndexedDB returns `other`. Handle later I/O failures too, since opening a
 bucket cannot guarantee persistence.
+
+Microphone capture requires HTTPS or localhost, foreground confirmation,
+browser device permission and an AudioWorklet-compatible script policy.
+Start on user input and expose mute and stop. A hidden document or ended
+track stops capture. Read mono PCM blocks and pass their sampleRate and
+samples to audio.create-buffer and audio.write-channel for playback.
+See examples/microphone.mjs for a WSS sender. Agree on sample rate with
+the receiver before playback. No audio is sent by the SDK automatically.

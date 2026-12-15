@@ -218,6 +218,34 @@ interface keyboard {
 }
 ```
 
+## media-devices.wit
+
+```wit
+package druid:openui;
+
+/// Browser inputs visible to the user. Device labels may be empty before permission.
+interface media-devices {
+    record device { id: string, label: string }
+    audio-inputs: async func() -> result<list<device>, string>;
+    /// Call from a user action. The return value belongs to media-stream.
+    microphone: async func(device-id: option<string>) -> result<u32, string>;
+}
+```
+
+## media-stream.wit
+
+```wit
+package druid:openui;
+
+interface media-stream {
+    record block { sample-rate: u32, samples: list<f32> }
+    /// Read the oldest available mono PCM block. An empty queue returns none.
+    read: async func(handle: u32) -> result<option<block>, string>;
+    mute: async func(handle: u32, muted: bool) -> result<_, string>;
+    stop: async func(handle: u32) -> result<_, string>;
+}
+```
+
 ## pointer.wit
 
 ```wit

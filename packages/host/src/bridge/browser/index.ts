@@ -1,3 +1,4 @@
+import { capture } from "./capture";
 import type { BrowserImports } from "@druid-ui/client/types";
 import { Resources, imports } from "./resources";
 import { Surfaces, type CanvasSurface } from "./surfaces";
@@ -52,12 +53,15 @@ export function createBrowserInterop(
             id === "canvas" ? options.canvas! : document.createElement("canvas")
         : undefined,
     );
+  const mediaCapture = capture(resources, signal);
   const animation = options.animation ?? createAnimation(signal);
   return {
     surfaces,
     videoFrame: (player) =>
       createImageBitmap(resources.get<HTMLVideoElement>(player, "video")),
     imports: {
+      "druid:openui/media-devices": imports(mediaCapture.devices, signal),
+      "druid:openui/media-stream": imports(mediaCapture.streams, signal),
       ...createWasi(signal, { ...options, resources }),
       "druid:openui/fullscreen": imports(
         createFullscreen(options.fullscreenTarget ?? (() => null)),

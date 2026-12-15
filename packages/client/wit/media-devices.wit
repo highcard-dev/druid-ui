@@ -1,0 +1,9 @@
+package druid:openui;
+
+/// Browser inputs visible to the user. Device labels may be empty before permission.
+interface media-devices {
+    record device { id: string, label: string }
+    audio-inputs: async func() -> result<list<device>, string>;
+    /// Call from a user action. The return value belongs to media-stream.
+    microphone: async func(device-id: option<string>) -> result<u32, string>;
+}
