@@ -123,9 +123,6 @@ export function createWasi(
         return (seed ??= [randomU64(), randomU64()]);
       },
     },
-    "druid:openui/storage": {
-      available: () => !signal.aborted && !!options.storageId && !!globalThis.indexedDB,
-    },
     "wasi:keyvalue/store": createStorage(signal, { ...options, resources }),
   };
 }

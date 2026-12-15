@@ -36,8 +36,8 @@ Use npm run dev -- --port 5180 to choose a port. A failed Rust compile
 should recover after saving the corrected source. Verify Rust, Cargo and
 the wasm32-unknown-unknown standard library before debugging browser imports.
 
-For saves check druid:openui/storage.available and handle failures from
-wasi:keyvalue/store. A trusted host assigns storageId. Checkpoint small values
+For saves call open("default") on wasi:keyvalue/store@0.2.0-draft2.
+Handle access-denied, no-such-store and other, including errors on subsequent I/O. A trusted host assigns storageId. Checkpoint small values
 during play and in game-session.suspend (500 ms budget). Restore in init.
 Ordinary resize must preserve state. Do not rely on unload to finish writing.
 For editable text use OpenUI Input or Textarea with state bindings so the host

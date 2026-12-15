@@ -82,3 +82,13 @@ check(
   ],
   [[socket, "url protocol readyState bufferedAmount send close"]],
 );
+function enumeration(type, name = kebab(type.name)) {
+  return (
+    "enum " + name + " { " + type.values.map((v) => v.value).join(", ") + " }"
+  );
+}
+check(
+  "canvas",
+  [enumeration(spec("html")("CanvasTextAlign"), "alignment")],
+  [],
+);

@@ -1,6 +1,0 @@
-package druid:openui;
-
-/// Host policy and API availability. An open or write may still fail at runtime.
-interface storage {
-    available: func() -> bool;
-}

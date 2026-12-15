@@ -82,7 +82,9 @@ interface canvas {
     record text { value: string, at: point, font: string, color: string }
     record circle { center: point, radius: f32 }
     record arc { center: point, radius: f32, start: f32, end: f32, counterclockwise: bool }
-    enum alignment { left, center, right, start, end }
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum alignment { start, end, left, right, center }
+    // End Web IDL
     /// Width in the current drawing coordinate system.
     measure-text: func(surface: u32, font: string, value: string) -> result<f32, string>;
     variant draw-command {
@@ -283,17 +285,6 @@ interface state {
     get-value: func(name: string) -> option<string>;
     /// Write a JSON value to top-level state, including a $variable.
     set-value: func(name: string, json: string);
-}
-```
-
-## storage.wit
-
-```wit
-package druid:openui;
-
-/// Host policy and API availability. An open or write may still fail at runtime.
-interface storage {
-    available: func() -> bool;
 }
 ```
 

@@ -201,6 +201,8 @@ export function createStorage(signal: AbortSignal, options: SaveOptions = {}) {
       assertOpen();
       if (identifier !== "default") throw { tag: "no-such-store" };
       try {
+        if (typeof globalThis.indexedDB?.open !== "function")
+          throw new Error("IndexedDB is unavailable");
         return new Bucket();
       } catch (error) {
         throw failure(error instanceof Error ? error.message : String(error));
