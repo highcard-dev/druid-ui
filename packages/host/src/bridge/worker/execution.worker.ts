@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { rtcBindings } from "../browser/webrtc";
 import { mediaBindings } from "../browser/capture";
 import { remoteOps } from "../browser/resource-api";
 import { socketBindings } from "../browser/websocket";
@@ -235,6 +236,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
       ...mediaCapture.imports,
+      "druid:openui/webrtc": rtcBindings(remoteOps(rpc, "druid:openui/webrtc"), mediaCapture),
       "druid:openui/audio": remote("druid:openui/audio", [
         "open",
         "resume",

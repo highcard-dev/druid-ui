@@ -45,3 +45,10 @@ handles composition, selection and mobile keyboards. Draw committed text on
 the canvas. Raw key events cannot reconstruct IME composition.
 Use begin-path, circle or arc in radians, then fill or stroke. Set text-align
 before fill-text and measure-text with the same font for wrapping.
+
+Use the packaged browser reference for exact WIT signatures. Request audio
+or video with media-devices.get-user-media after a user action. Release
+streams, tracks and audio-capture readers when finished. Use set-enabled
+for mute and stop to end a track. A WebSocket connection is an owned
+resource. Await its methods and stop reading on a close event. WebRTC uses
+typed descriptions and candidates. The application supplies signaling.

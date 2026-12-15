@@ -80,6 +80,7 @@ jobs:
           npm run test:canvas:browser
           node scripts/verify-media.mjs
           node scripts/verify-browser-resources.mjs
+          node scripts/verify-webrtc.mjs
           npm run test:game:browser
           node scripts/verify-standby-browser.mjs rust typescript
 

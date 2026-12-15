@@ -39,6 +39,7 @@ import {createBrowserInterop} from "./packages/host/src/bridge/browser";
 import {RpcPeer} from "./packages/host/src/bridge/worker/rpc";
 import {transport,remoteOps} from "./packages/host/src/bridge/browser/resource-api";
 import {mediaBindings} from "./packages/host/src/bridge/browser/capture";
+import {rtcBindings} from "./packages/host/src/bridge/browser/webrtc";
 import {socketBindings,createWebSocketImports} from "./packages/host/src/bridge/browser/websocket";
 const ctl=new AbortController();
 const main={...createBrowserInterop(ctl.signal).imports,...createWebSocketImports(ctl.signal,async()=>{})};
@@ -47,7 +48,7 @@ port1.start();port2.start();
 new RpcPeer(port1,ctl.signal,([name,method],args)=>transport(main[name])[method](...args));
 const peer=new RpcPeer(port2,ctl.signal,()=>{throw Error("unexpected call")});
 const media=mediaBindings(remoteOps(peer,"druid:openui/media-devices"));
-const remote={...media.imports,"druid:browser/websocket":socketBindings(remoteOps(peer,"druid:browser/websocket"))};
+const remote={...media.imports,"druid:openui/webrtc":rtcBindings(remoteOps(peer,"druid:openui/webrtc"),media),"druid:browser/websocket":socketBindings(remoteOps(peer,"druid:browser/websocket"))};
 window.hosts=[main,remote];
 `,
     resolveDir: process.cwd(),

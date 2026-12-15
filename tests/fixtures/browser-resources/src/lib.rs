@@ -1,7 +1,7 @@
 wit_bindgen::generate!({ path: env!("DRUID_WIT_PATH"), generate_all });
 use druid::{
     browser::websocket,
-    openui::{audio_capture, media_devices::*},
+    openui::{audio_capture, media_devices::*, webrtc},
 };
 struct Client;
 export!(Client);
@@ -18,6 +18,15 @@ impl exports::druid::openui::client::Guest for Client {
         assert!(track.enabled().await.unwrap());
         track.set_enabled(false).await.unwrap();
         assert!(reader.read().await.unwrap().is_none());
+        let peer = webrtc::create_peer_connection().await.unwrap();
+        let sender = peer.add_track(&track).await.unwrap();
+        let channel = peer.create_data_channel("test".into()).await.unwrap();
+        assert_eq!(channel.label().await.unwrap(), "test");
+        let offer = peer.create_offer().await.unwrap();
+        assert!(matches!(offer.type_, webrtc::RtcSdpType::Offer));
+        peer.set_local_description(offer).await.unwrap();
+        peer.remove_track(&sender).await.unwrap();
+        peer.close().await.unwrap();
         track.stop().await.unwrap();
         let socket = websocket::connect("wss://localhost/guest".into(), vec![])
             .await

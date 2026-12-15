@@ -1,3 +1,4 @@
+import { webrtc } from "./webrtc";
 import { capture } from "./capture";
 import type { BrowserImports } from "@druid-ui/client/types";
 import { Resources, imports } from "./resources";
@@ -61,6 +62,7 @@ export function createBrowserInterop(
       createImageBitmap(resources.get<HTMLVideoElement>(player, "video")),
     imports: {
       ...mediaCapture.imports,
+      "druid:openui/webrtc": webrtc(resources, signal, mediaCapture),
       ...createWasi(signal, { ...options, resources }),
       "druid:openui/fullscreen": imports(
         createFullscreen(options.fullscreenTarget ?? (() => null)),

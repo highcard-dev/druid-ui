@@ -23,7 +23,10 @@ function spec(name) {
   };
 }
 const kebab = (name) =>
-  name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  name
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .toLowerCase();
 function check(file, generated, bindings) {
   const path = "packages/client/wit/" + file + ".wit";
   const source = readFileSync(path, "utf8");
@@ -115,5 +118,33 @@ check(
   [
     [media("MediaStreamTrack"), "id kind label enabled muted readyState stop"],
     [media("MediaStream"), "id active getTracks getAudioTracks getVideoTracks"],
+  ],
+);
+const rtc = spec("webrtc");
+primitives.RTCSdpType = "rtc-sdp-type";
+check(
+  "webrtc",
+  [
+    ...[
+      "SdpType",
+      "PeerConnectionState",
+      "DataChannelState",
+      "SignalingState",
+      "IceConnectionState",
+    ].map((name) => enumeration(rtc("RTC" + name), "rtc-" + kebab(name))),
+    "record rtc-session-description-init { " +
+      fields(rtc("RTCSessionDescriptionInit")).replace("type:", "%type:") +
+      " }",
+    "record rtc-ice-candidate-init { " +
+      fields(rtc("RTCIceCandidateInit")) +
+      " }",
+  ],
+  [
+    [
+      rtc("RTCPeerConnection"),
+      "connectionState signalingState iceConnectionState createOffer createAnswer setLocalDescription setRemoteDescription addIceCandidate addTrack removeTrack createDataChannel close",
+    ],
+    [rtc("RTCRtpSender"), "replaceTrack"],
+    [rtc("RTCDataChannel"), "label readyState bufferedAmount send close"],
   ],
 );

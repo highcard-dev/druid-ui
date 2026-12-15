@@ -469,3 +469,26 @@ for user mute. The muted getter reports the browser source state. Poll for
 mute, unmute and ended events. The SDK-specific audio-capture.open borrows
 a live audio track and returns a bounded PCM reader backed by AudioWorklet.
 Drop the reader and release the stream and tracks when finished.
+
+### Peer connections
+
+The [W3C WebRTC](https://www.w3.org/TR/webrtc/) subset maps peer connections,
+RTP senders and data channels to owned resources. Confirm peer access with
+create-peer-connection. Borrow a live media-stream-track for add-track and
+keep the capture source alive. Closing a peer leaves local hardware under
+the caller's control. Use remove-track to detach a sender.
+
+An offer or answer has a type and SDP. Explicitly set the local description
+and deliver it to the other peer through your own signaling channel. Set its
+remote description before forwarding queued ICE candidates. An absent
+candidate marks end of gathering. Poll each peer for track, data-channel,
+negotiation, state and ICE events. Poll each channel for messages and state
+events. Channel payloads may be text or bytes, up to 64 KiB per message.
+Queues hold 64 events and the send backlog is capped at 4 MiB. Drop owned
+resources when finished. No signaling service or relay configuration is supplied.
+
+Run `node scripts/verify-browser-resources.mjs`, `node scripts/verify-media.mjs`
+and `node scripts/verify-webrtc.mjs` after building the SDK. These exercise
+a Rust guest with direct and RPC bindings, simulated capture, WSS and local
+peer negotiation in Chromium. Real devices and cross-browser operation need
+separate testing.
