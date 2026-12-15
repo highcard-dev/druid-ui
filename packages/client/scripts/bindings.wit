@@ -1,6 +1,7 @@
 package sdk:types;
 
 world bindings {
+    import druid:browser/websocket;
     import druid:openui/animation;
     import druid:openui/audio;
     export druid:openui/canvas-client;

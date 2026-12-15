@@ -51,6 +51,7 @@ for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
     join(client, "build-rust.sh"),
     join(directory, "templates", name, "build.sh"),
   );
+  await cp(join(directory, "reference"), join(directory, "templates", name, "reference"), { recursive: true });
   const deps = join(directory, "templates", name, "deps");
   await mkdir(join(deps, "openui"), { recursive: true });
   for (const file of await readdir(join(client, "wit"))) {

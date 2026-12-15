@@ -417,3 +417,9 @@ This repository change does not migrate or deploy those applications.
 Verification: `npm run build:examples`, `npm run verify:packages`, and with the
 starter running `npm run test:assets --workspace=druid-openui-starter`.
 `npm run test:rust` compiles and executes the Rust starters and the dedicated Rust example.
+
+Refresh the bundled host catalog from the platform's generated artifact with
+`node scripts/update-reference.mjs /path/to/public/llm/components.md`.
+Run the script without arguments to regenerate browser-apis.md from client WIT.
+After regeneration check the diff and build create-druid-ui. The platform host
+supplies druid:browser/websocket. The SDK ships the interface in deps/druid-browser.
