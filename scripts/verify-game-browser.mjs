@@ -72,6 +72,10 @@ try {
   await drawn(page, "MOVES 001");
   await drawn(page, "Restored device checkpoint");
   await screenshot("persistence");
+  // Tear down the previous guest before seeding IndexedDB. Its suspend hook
+  // otherwise races the fixture and can replace MOVES 007 with MOVES 001.
+  await page.route("**/__storage-fixture", route => route.fulfill({ contentType:"text/html", body:"<main></main>" }));
+  await page.goto(host.url+"__storage-fixture");
   await page.evaluate(async () => {
     const { createStorage, createWasi } = await import("/__bridge-fixture.js");
     const controller = new AbortController();
@@ -143,7 +147,7 @@ try {
       .set("checkpoint", legacy);
     migration.abort();
   });
-  await page.reload();
+  await page.goto(url("persistence"));
   await drawn(page, "MOVES 007");
   await drawn(page, "Upgraded PUZ0 checkpoint to PUZ1");
   await page.goto(url("persistence") + "?deny-storage");
