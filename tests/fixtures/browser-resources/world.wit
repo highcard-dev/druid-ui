@@ -6,4 +6,5 @@ world browser-resources {
     import druid:openui/media-devices;
     import druid:openui/media-stream;
     import druid:openui/audio-capture;
+    import druid:openui/webrtc;
 }

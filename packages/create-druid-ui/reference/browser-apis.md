@@ -540,23 +540,55 @@ interface webgpu {
 ```wit
 package druid:openui;
 
-/// Exchange descriptions and ICE through your own signaling channel.
+/// W3C WebRTC subset. The application supplies its own signaling channel.
 interface webrtc {
-    record packet { channel: u32, bytes: list<u8> }
-    record track-info { handle: u32, kind: string }
-    variant event { ice(string), state(string), track(track-info), channel(u32), opened(u32), closed(u32), message(packet), failure(string) }
-    /// Camera and remote tracks are media-stream handles.
-    camera: async func(device-id: option<string>) -> result<u32, string>;
-    connect: async func() -> result<u32, string>;
-    attach: async func(peer: u32, handle: u32) -> result<_, string>;
-    /// Create and set the local offer or answer. Returns SDP.
-    describe: async func(peer: u32, offer: bool) -> result<string, string>;
-    accept: async func(peer: u32, offer: bool, sdp: string) -> result<_, string>;
-    add-ice: async func(peer: u32, candidate: string) -> result<_, string>;
-    open-channel: async func(peer: u32, label: string) -> result<u32, string>;
-    send: async func(channel: u32, bytes: list<u8>) -> result<_, string>;
-    poll: async func(peer: u32) -> result<option<event>, string>;
-    close: async func(handle: u32) -> result<_, string>;
+    use media-stream.{media-stream-track};
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum rtc-sdp-type { offer, pranswer, answer, rollback }
+    enum rtc-peer-connection-state { closed, failed, disconnected, new, connecting, connected }
+    enum rtc-data-channel-state { connecting, open, closing, closed }
+    enum rtc-signaling-state { stable, have-local-offer, have-remote-offer, have-local-pranswer, have-remote-pranswer, closed }
+    enum rtc-ice-connection-state { closed, failed, disconnected, new, checking, completed, connected }
+    record rtc-session-description-init { %type: rtc-sdp-type, sdp: string }
+    record rtc-ice-candidate-init { candidate: string, sdp-mid: option<string>, sdp-m-line-index: option<u16>, username-fragment: option<string> }
+    // End Web IDL
+    variant data { text(string), binary(list<u8>) }
+    variant channel-event { open, message(data), close, error(string) }
+    resource rtc-data-channel {
+        label: async func() -> result<string, string>;
+        ready-state: async func() -> result<rtc-data-channel-state, string>;
+        buffered-amount: async func() -> result<u32, string>;
+        send: async func(data: data) -> result<_, string>;
+        poll-event: async func() -> result<option<channel-event>, string>;
+        close: async func() -> result<_, string>;
+    }
+    variant peer-event {
+        connection-state-change(rtc-peer-connection-state),
+        ice-candidate(option<rtc-ice-candidate-init>),
+        data-channel(rtc-data-channel),
+        track(media-stream-track),
+        negotiation-needed,
+        error(string),
+    }
+    resource rtc-rtp-sender {
+        replace-track: async func(track: option<borrow<media-stream-track>>) -> result<_, string>;
+    }
+    resource rtc-peer-connection {
+        connection-state: async func() -> result<rtc-peer-connection-state, string>;
+        signaling-state: async func() -> result<rtc-signaling-state, string>;
+        ice-connection-state: async func() -> result<rtc-ice-connection-state, string>;
+        create-offer: async func() -> result<rtc-session-description-init, string>;
+        create-answer: async func() -> result<rtc-session-description-init, string>;
+        set-local-description: async func(description: rtc-session-description-init) -> result<_, string>;
+        set-remote-description: async func(description: rtc-session-description-init) -> result<_, string>;
+        add-ice-candidate: async func(candidate: option<rtc-ice-candidate-init>) -> result<_, string>;
+        add-track: async func(track: borrow<media-stream-track>) -> result<rtc-rtp-sender, string>;
+        remove-track: async func(sender: borrow<rtc-rtp-sender>) -> result<_, string>;
+        create-data-channel: async func(label: string) -> result<rtc-data-channel, string>;
+        poll-event: async func() -> result<option<peer-event>, string>;
+        close: async func() -> result<_, string>;
+    }
+    create-peer-connection: async func() -> result<rtc-peer-connection, string>;
 }
 ```
 
