@@ -1,17 +1,23 @@
 package druid:browser;
 
-/// Browser-native sockets, provided by the Druid platform host after confirmation.
+/// WHATWG WebSocket subset. The host asks for consent before opening.
 interface websocket {
-    record connection { id: u32, protocol: string }
+    // Begin Web IDL (scripts/web-standards.mjs)
+    enum ready-state { connecting, open, closing, closed }
+    record close-event { was-clean: bool, code: u16, reason: string }
+    // End Web IDL
     variant frame { text(string), binary(list<u8>) }
-    record close-info { code: u16, reason: string, clean: bool }
-    variant event { message(frame), closed(close-info) }
-    /// Requires customer confirmation. No custom headers or Druid token injection.
-    connect: async func(url: string, protocols: list<string>) -> result<connection, string>;
-    /// Browser send queues are bounded to 4 MiB. An accepted send is not a peer acknowledgement.
-    send: func(socket: u32, data: frame) -> result<_, string>;
-    /// Await one text/binary frame or remote close. Only one receive may wait per socket.
-    receive: async func(socket: u32) -> result<event, string>;
-    /// Release the handle. A pending receive rejects; no automatic reconnection.
-    close: func(socket: u32, code: u16, reason: string) -> result<_, string>;
+    variant event { message(frame), close(close-event) }
+    resource web-socket {
+        url: async func() -> result<string, string>;
+        protocol: async func() -> result<string, string>;
+        ready-state: async func() -> result<ready-state, string>;
+        buffered-amount: async func() -> result<u64, string>;
+        send: async func(data: frame) -> result<_, string>;
+        /// Pull one message or close event. Only one receive may wait per socket.
+        receive: async func() -> result<event, string>;
+        close: async func(code: option<u16>, reason: option<string>) -> result<_, string>;
+    }
+    /// Resolves on open. Dropping the owned resource closes the socket.
+    connect: async func(url: string, protocols: list<string>) -> result<web-socket, string>;
 }

@@ -1,3 +1,4 @@
+import { transport } from "./browser/resource-api";
 import type {
   CanvasMetrics,
   GamepadState,
@@ -196,6 +197,9 @@ export async function startCanvasSession(
         throw new Error(
           "Worker canvas execution requires OffscreenCanvas; choose the trusted main-thread backend explicitly if appropriate",
         );
+      custom = Object.fromEntries(
+        Object.entries(custom).map(([name, api]) => [name, transport(api)]),
+      );
       for (const [name, methods] of Object.entries(custom)) {
         if (name.startsWith("druid:openui/") || name.startsWith("wasi:"))
           throw new Error(`Reserved WIT import: ${name}`);
@@ -248,7 +252,7 @@ export async function startCanvasSession(
           }
           const object = Object.hasOwn(custom, namespace)
             ? custom[namespace]
-            : browser.imports[namespace];
+            : transport(browser.imports[namespace]);
           if (
             !object ||
             !Object.hasOwn(object, method) ||

@@ -1,4 +1,6 @@
 /// <reference lib="webworker" />
+import { remoteOps } from "../browser/resource-api";
+import { socketBindings } from "../browser/websocket";
 import type {
   CanvasMetrics,
   FullscreenStatus,
@@ -212,7 +214,9 @@ scope.addEventListener("message", (event: MessageEvent) => {
   const additionalImports = Object.fromEntries(
     Object.entries(boot.remote).map(([name, methods]) => [
       name,
-      remote(name, methods),
+      name === "druid:browser/websocket"
+        ? socketBindings(remoteOps(rpc, name))
+        : remote(name, methods),
     ]),
   );
   const browser = {

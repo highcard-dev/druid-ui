@@ -423,3 +423,19 @@ Refresh the bundled host catalog from the platform's generated artifact with
 Run the script without arguments to regenerate browser-apis.md from client WIT.
 After regeneration check the diff and build create-druid-ui. The platform host
 supplies druid:browser/websocket. The SDK ships the interface in deps/druid-browser.
+
+### Browser contracts
+
+The SDK projects a subset of [WHATWG WebSocket](https://websockets.spec.whatwg.org/)
+into Druid WIT. Hosts opt in with `createWebSocketImports(signal, confirm)`.
+Reject the confirmation promise to deny access. The asynchronous factory
+waits for open. Use the returned web-socket resource for protocol, url,
+ready-state, buffered-amount, send, receive and close. Receive delivers one
+message or close event. Drop releases the socket even after a pending read.
+Text and bytes are supported. Each receive queue holds up to 256 events and
+4 MiB. A 4 MiB send backlog rejects additional output.
+
+Run `node scripts/web-standards.mjs --write` and `node scripts/update-reference.mjs`
+after updating the pinned W3C WebRef snapshot. CI verifies the generated
+declarations and selected browser members. Consent, pull events and async
+worker calls are SDK adaptations. These interfaces use Druid package names.
