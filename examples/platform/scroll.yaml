@@ -1,0 +1,21 @@
+name: druid-platform
+desc: Druid UI guest
+version: 0.1.0
+app_version: dev
+volumes:
+  data:
+    size: 128Mi
+commands:
+  build_ui:
+    run: once
+    procedures:
+      - image: artifacts.druid.gg/druid-team/druid-workspace:1
+        mounts:
+          - volume: data
+            path: /workspace
+        working_dir: /workspace
+        command: ["sh", "build.sh", "guest/Cargo.toml", "dist", "--name=index", "--document=src/view.openui"]
+ui:
+  volume: data
+  wasm: dist/index.wasm
+  buildcommand: build_ui

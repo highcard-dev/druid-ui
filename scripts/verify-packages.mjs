@@ -75,6 +75,7 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
   }
   if (name === "create-druid-ui") {
     for (const template of [
+      "platform",
       "starter",
       "starter-client",
       "custom-wit",
@@ -108,7 +109,7 @@ const unpacked = join(work, "scaffolder");
 await mkdir(unpacked);
 run("tar", ["-xzf", packed.get("create-druid-ui"), "-C", unpacked]);
 const command = join(unpacked, "package/bin/create.js");
-for (const template of ["starter", "starter-client", "custom-wit", "game"]) {
+for (const template of ["platform", "starter", "starter-client", "custom-wit", "game"]) {
   const directory = join(work, template);
   run(process.execPath, [
     command,
