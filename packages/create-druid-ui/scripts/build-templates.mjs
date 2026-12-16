@@ -14,7 +14,13 @@ await rm(join(directory, "templates"), { recursive: true, force: true });
 const version = JSON.parse(
   await readFile(join(directory, "package.json"), "utf8"),
 ).version;
-for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
+for (const name of [
+  "platform",
+  "starter",
+  "starter-client",
+  "custom-wit",
+  "game",
+]) {
   const example =
     name === "starter-client"
       ? "starter-component"
@@ -39,6 +45,18 @@ for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
       ].includes(basename(file)) ||
         file.endsWith("src/client")),
   });
+  const instructions = ["game", "platform"].includes(name)
+    ? join(source, "AGENTS.md")
+    : join(directory, "src/AGENTS.md");
+  const guide = await readFile(join(directory, "src/guide.md"), "utf8");
+  const specific = (await readFile(instructions, "utf8")).replaceAll(
+    "src/view.openui",
+    name === "starter" ? "src/settings.openui" : "src/view.openui",
+  );
+  await writeFile(
+    join(directory, "templates", name, "AGENTS.md"),
+    specific + "\n" + guide.split("## Start with")[0],
+  );
   const manifestPath = join(directory, "templates", name, "package.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   delete manifest.scripts["test:assets"];
@@ -60,4 +78,3 @@ for (const name of ["starter", "starter-client", "custom-wit", "game"]) {
   }
   await cp(join(client, "wit/deps"), deps, { recursive: true });
 }
-await copyFile(join(directory, "src/AGENTS.md"), join(directory, "AGENTS.md"));

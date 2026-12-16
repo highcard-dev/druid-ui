@@ -1,0 +1,6 @@
+package example:platform;
+
+world platform {
+    import druid:openui/state;
+    export druid:openui/client;
+}
