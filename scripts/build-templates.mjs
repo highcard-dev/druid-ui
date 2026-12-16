@@ -9,10 +9,10 @@ import {
 } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { basename, join } from "node:path";
-const directory = fileURLToPath(new URL("../", import.meta.url));
-await rm(join(directory, "templates"), { recursive: true, force: true });
-const version = JSON.parse(
-  await readFile(join(directory, "package.json"), "utf8"),
+const directory = fileURLToPath(new URL("../templates/", import.meta.url));
+await rm(join(directory, "dist"), { recursive: true, force: true });
+const version = process.argv[2] ?? JSON.parse(
+  await readFile(join(directory, "../packages/client/package.json"), "utf8"),
 ).version;
 for (const name of [
   "platform",
@@ -28,9 +28,9 @@ for (const name of [
         ? "starter-game"
         : name;
   const source = fileURLToPath(
-    new URL(`../../../examples/${example}/`, import.meta.url),
+    new URL(`../examples/${example}/`, import.meta.url),
   );
-  await cp(source, join(directory, "templates", name), {
+  await cp(source, join(directory, "dist", name), {
     recursive: true,
     filter: (file) =>
       !/\.test\.[cm]?[jt]sx?$/.test(file) &&
@@ -54,23 +54,23 @@ for (const name of [
     name === "starter" ? "src/settings.openui" : "src/view.openui",
   );
   await writeFile(
-    join(directory, "templates", name, "AGENTS.md"),
+    join(directory, "dist", name, "AGENTS.md"),
     specific + "\n" + guide.split("## Start with")[0],
   );
-  const manifestPath = join(directory, "templates", name, "package.json");
+  const manifestPath = join(directory, "dist", name, "package.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   delete manifest.scripts["test:assets"];
   for (const section of ["dependencies", "devDependencies"])
     for (const pkg of Object.keys(manifest[section] ?? {}))
       if (pkg.startsWith("@druid-ui/")) manifest[section][pkg] = version;
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-  const client = fileURLToPath(new URL("../../client/", import.meta.url));
+  const client = fileURLToPath(new URL("../packages/client/", import.meta.url));
   await copyFile(
     join(client, "build-rust.sh"),
-    join(directory, "templates", name, "build.sh"),
+    join(directory, "dist", name, "build.sh"),
   );
-  await cp(join(directory, "reference"), join(directory, "templates", name, "reference"), { recursive: true });
-  const deps = join(directory, "templates", name, "deps");
+  await cp(join(directory, "reference"), join(directory, "dist", name, "reference"), { recursive: true });
+  const deps = join(directory, "dist", name, "deps");
   await mkdir(join(deps, "openui"), { recursive: true });
   for (const file of await readdir(join(client, "wit"))) {
     if (file.endsWith(".wit"))

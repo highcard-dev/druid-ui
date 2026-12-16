@@ -54,7 +54,7 @@ jobs:
           node scripts/web-standards.mjs
           node scripts/test-reference.mjs
           node scripts/update-reference.mjs
-          git diff --exit-code -- packages/create-druid-ui/reference
+          git diff --exit-code -- templates/reference
 
       - name: Test SDK
         run: npm test
@@ -131,3 +131,25 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node scripts/verify-standby-browser.mjs c zig
+
+  templates:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    concurrency: publish-ui-templates
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare examples with the published SDK
+        run: |
+          version=$(npm view @druid-ui/client@next version)
+          for package in build host; do npm view "@druid-ui/$package@$version" version; done
+          node scripts/build-templates.mjs "$version"
+      - uses: highcard-dev/scrolls/.github/actions/publish-templates@9e1c5d4b3c255eba61ff83650b4a1c68085e44dd
+        with:
+          directory: templates/dist
+          token: ${{ secrets.DRUID_REGISTRY_CI_API_KEY }}

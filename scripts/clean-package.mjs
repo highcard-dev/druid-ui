@@ -6,7 +6,6 @@ if (
     "@druid-ui/client",
     "@druid-ui/host",
     "@druid-ui/build",
-    "create-druid-ui",
   ].includes(pkg.name)
 )
   throw new Error("Run only in a known SDK package");

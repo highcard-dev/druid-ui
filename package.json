@@ -12,7 +12,8 @@
   ],
   "scripts": {
     "build": "turbo build --filter='./packages/*'",
-    "postbuild": "npm rebuild --ignore-scripts @druid-ui/build create-druid-ui",
+    "postbuild": "npm rebuild --ignore-scripts @druid-ui/build && npm run build:templates",
+    "build:templates": "node scripts/build-templates.mjs",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "npm run build && changeset publish --tag next",

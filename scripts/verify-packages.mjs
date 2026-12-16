@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  cp,
   mkdir,
   mkdtemp,
   readFile,
@@ -29,7 +30,7 @@ function run(command, args, cwd = root) {
   return result.stdout;
 }
 const packed = new Map();
-for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
+for (const name of ["client", "platform", "host", "build"]) {
   const [metadata] = JSON.parse(
     run(
       npm,
@@ -40,7 +41,7 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
   const files = metadata.files.map((file) => file.path);
   assert.ok(
     files.some((file) =>
-      file.startsWith(name === "create-druid-ui" ? "bin/" : name === "platform" ? "wit/" : "dist/"),
+      file.startsWith(name === "platform" ? "wit/" : "dist/"),
     ),
   );
   if (name === "platform") {
@@ -73,30 +74,6 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
     );
     assert.ok(files.includes("dist/index.d.ts"));
   }
-  if (name === "create-druid-ui") {
-    for (const template of [
-      "platform",
-      "starter",
-      "starter-client",
-      "custom-wit",
-      "game",
-    ]) {
-      assert.ok(files.includes(`templates/${template}/world.wit`));
-      assert.ok(files.includes(`templates/${template}/deps/openui/client.wit`));
-      assert.ok(files.includes(`templates/${template}/package.json`));
-      for (const file of ["Cargo.toml", "Cargo.lock", "src/lib.rs"])
-        assert.ok(
-          files.includes(`templates/${template}/guest/${file}`),
-          `Missing Rust template source: ${template}/${file}`,
-        );
-      assert.ok(
-        !files.some((file) =>
-          file.startsWith(`templates/${template}/guest/target/`),
-        ),
-      );
-      assert.ok(!files.includes(`templates/${template}/src/client/index.ts`));
-    }
-  }
   assert.ok(
     !files.some(
       (file) => file.includes("node_modules/") || file.endsWith(".test.tsx"),
@@ -105,19 +82,13 @@ for (const name of ["client", "platform", "host", "build", "create-druid-ui"]) {
   packed.set(metadata.name, join(work, metadata.filename));
 }
 
-const unpacked = join(work, "scaffolder");
-await mkdir(unpacked);
-run("tar", ["-xzf", packed.get("create-druid-ui"), "-C", unpacked]);
-const command = join(unpacked, "package/bin/create.js");
 for (const template of ["platform", "starter", "starter-client", "custom-wit", "game"]) {
   const directory = join(work, template);
-  run(process.execPath, [
-    command,
-    directory,
-    "--template",
-    template,
-    "--no-install",
-  ]);
+  await cp(join(root, "templates/dist", template), directory, { recursive: true });
+  const files = await readdir(directory, { recursive: true });
+  for (const file of ["world.wit", "deps/openui/client.wit", "guest/Cargo.toml",
+    "guest/Cargo.lock", "guest/src/lib.rs"]) assert.ok(files.includes(file), file);
+  assert.ok(!files.some(file => file.startsWith("guest/target/") || file === "src/client/index.ts"));
   const manifestFile = join(directory, "package.json");
   const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
   for (const section of ["dependencies", "devDependencies"])
@@ -164,18 +135,7 @@ for (const template of ["platform", "starter", "starter-client", "custom-wit", "
   // Keep source fixtures for inspection without retaining three dependency trees.
   await rm(join(directory, "node_modules"), { recursive: true, force: true });
 }
-const existing = spawnSync(
-  process.execPath,
-  [command, join(work, "starter"), "--no-install"],
-  { encoding: "utf8" },
-);
-assert.notEqual(
-  existing.status,
-  0,
-  "Scaffolder must refuse to overwrite an existing project",
-);
-const defaultDirectory = join(work, "default-rust");
-run(process.execPath, [command, defaultDirectory, "--no-install"]);
+const defaultDirectory = join(work, "starter");
 assert.ok(
   (await readFile(join(defaultDirectory, "guest/src/lib.rs"), "utf8")).includes(
     "SettingsClient",

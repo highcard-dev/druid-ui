@@ -46,4 +46,4 @@ examples/*/generated
 examples/*/public/client
 examples/*/guest/target
 .verification
-packages/create-druid-ui/templates
+templates/dist

@@ -1,6 +1,6 @@
 import { readFile,writeFile,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-const target='packages/create-druid-ui/reference';
+const target='templates/reference';
 if(process.argv[2]){
  const catalog=await readFile(process.argv[2],'utf8');
  for(const host of ['Public App','Private dashboard','Deployment-linked App'])
