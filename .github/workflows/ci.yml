@@ -54,7 +54,7 @@ jobs:
           node scripts/web-standards.mjs
           node scripts/test-reference.mjs
           node scripts/update-reference.mjs
-          git diff --exit-code -- packages/create-druid-ui/reference
+          git diff --exit-code -- templates/reference
 
       - name: Test SDK
         run: npm test

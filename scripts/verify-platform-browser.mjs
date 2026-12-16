@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 import {
+  cp,
   mkdir,
   mkdtemp,
   writeFile,
@@ -12,13 +13,7 @@ import { execFileSync } from "node:child_process";
 await mkdir(".verification", { recursive: true });
 const root = await mkdtemp(resolve(".verification/platform-"));
 const guest = root + "/app";
-execFileSync(process.execPath, [
-  "packages/create-druid-ui/bin/create.js",
-  guest,
-  "--template",
-  "platform",
-  "--no-install",
-]);
+await cp("templates/dist/platform", guest, { recursive: true });
 await writeFile(
   root + "/index.html",
   '<!doctype html><div id="root"></div><script type="module" src="/main.jsx"></script>',

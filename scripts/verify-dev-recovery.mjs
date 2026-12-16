@@ -11,7 +11,7 @@ try {
   const guest = join(directory, "broken", "guest/src/lib.rs");
   for (const id of ["healthy", "broken"]) {
     const root = join(directory, id);
-    await cp("packages/create-druid-ui/templates/game", root, { recursive: true });
+    await cp("templates/dist/game", root, { recursive: true });
     if (id === "broken") await writeFile(guest, 'compile_error!("failure fixture");');
     const server = await createServer({
       root,

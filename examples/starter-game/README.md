@@ -14,7 +14,7 @@ npm run build
 ```
 
 From the SDK checkout, use `npm run dev --workspace=druid-game-starter`.
-Generate an independent project with `create-druid-ui my-game --template game`.
+Generate an independent project with `druid init my-game --template game`.
 Node 24+ and a JSPI-capable browser are required. Keep `guest/Cargo.lock`.
 
 ## Live preview in Druid

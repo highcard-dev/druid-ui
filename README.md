@@ -17,7 +17,15 @@ bindings. Each artifact implements exactly one lifecycle.
 | `@druid-ui/client` | Lightweight async guest SDK and canonical WIT                  |
 | `@druid-ui/platform` | Typed Druid platform API for page and canvas guests         |
 | `@druid-ui/build`  | Guest builds, type generation, Vite integration (`/vite`)      |
-| `create-druid-ui`  | Full-app, guest-only, custom-WIT, and Rust game scaffolding    |
+
+## Create a standalone project
+
+Run `druid init` or `npx --yes @highcard-dev/druid-cli@latest init` for the
+wizard. For automation, use `druid init my-app --template starter --yes`.
+The SDK supplies starter, starter-client, platform, custom-wit and game
+sources. The CLI downloads them from artifacts.druid.gg.
+
+## Develop the SDK
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -138,7 +146,7 @@ setup and use `wit_bindgen::spawn_local` with `async-spawn` for animation.
 Create a complete Rust Breakout app with:
 
 ```sh
-create-druid-ui my-game --template game
+druid init my-game --template game
 ```
 
 See [the game starter](examples/starter-game) for controls, deterministic
@@ -421,7 +429,7 @@ starter running `npm run test:assets --workspace=druid-openui-starter`.
 Refresh the bundled host catalog from the platform's generated artifact with
 `node scripts/update-reference.mjs /path/to/public/llm/components.md`.
 Run the script without arguments to regenerate browser-apis.md from client WIT.
-After regeneration check the diff and build create-druid-ui. The platform host
+After regeneration check the diff and run `npm run build:templates`. The platform host
 supplies druid:browser/websocket. The SDK ships the interface in deps/druid-browser.
 
 ### Browser contracts

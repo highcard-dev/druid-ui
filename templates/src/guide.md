@@ -16,7 +16,7 @@ Prefer Rust guest logic, OpenUI documents and JSON state for pages. Keep custom 
 
 ## Start with the workspace
 
-Inspect the repository and available MCP tools first. Use [MCP](llm/mcp.md)
+Inspect the repository and available MCP tools first. For a new local project, use `druid init my-app --template starter --yes` or `npx --yes @highcard-dev/druid-cli init my-app --template starter --yes` if Druid CLI is missing. Use the game template for canvas. Reuse existing Druid access. New project connections default to guest access without creating accounts. Use [MCP](llm/mcp.md)
 when authorized. Check installed versions before using new commands. Keep
 credentials out of prompts and logs. Confirm publication, spending and visibility.
 
@@ -24,6 +24,7 @@ credentials out of prompts and logs. Confirm publication, spending and visibilit
 | --- | --- |
 | Browser UI, forms or local state | [Standalone App](llm/apps.md) with --template starter |
 | Canvas, WebGL or WebGPU | [Rendering](llm/games.md) with --template game |
+| Publish a server tool or invoke one | [Scroll MCP](llm/mcp.md) with search_tools, describe_tool and call_tool |
 | Server-hosted website or API | [Scroll packaging](llm/scrolls.md) |
 | App with a backend | [Client and server](llm/client-server.md) |
 | HTTPS, WebSocket or WSS | [Networking](llm/networking.md) and publicRoutes |
