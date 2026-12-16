@@ -1,6 +1,11 @@
 declare module 'druid:platform/api' {
   /**
-   * Returns the current visitor’s public username when signed in.
+   * Local avatar generation from a known user UUID, not a user lookup.
+   */
+  export function getAvatarUrl(id: string): string;
+  export function getAvatarPixels(id: string): Image;
+  /**
+   * Returns the visitor’s username and stable user UUID when available.
    */
   export function getViewer(): Promise<Viewer>;
   export function getRouteContext(): Promise<RouteContext>;
@@ -67,6 +72,15 @@ declare module 'druid:platform/api' {
   export interface Viewer {
     signedIn: boolean,
     username?: string,
+    id?: string,
+  }
+  /**
+   * Tightly packed, top-left origin, row-major RGBA8.
+   */
+  export interface Image {
+    width: number,
+    height: number,
+    pixels: Uint8Array,
   }
   export interface RouteContext {
     path: string,

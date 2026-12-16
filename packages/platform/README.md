@@ -24,6 +24,24 @@ export async function restoreSelected(reference: string, destinationDeploymentId
 }
 ```
 
+## Avatars
+
+`(await getViewer()).id` is the optional stable Druid user UUID, not a session ID or proof of identity. Apps can correlate this identifier across visits. If it is absent, skip the viewer avatar. Both synchronous helpers also accept another user UUID already known to the app:
+
+```ts
+import { getAvatarUrl, getAvatarPixels } from 'druid:platform/api';
+
+export function avatar(id: string) {
+  const url = getAvatarUrl(id); // SVG data URI
+  const { width, height, pixels } = getAvatarPixels(id); // RGBA8 Uint8Array
+  return { url, width, height, pixels };
+}
+```
+
+The Druid host generates both forms locally, without checking whether the user exists. Pass a hyphenated UUID; malformed input can trap. Pixels start at the top left with `width * 4` bytes per row. Reuse the result rather than calling per frame. Deploy the supporting host before loading newly built guests.
+
+## Backups
+
 Omit the deployment filter to list the signed-in visitor’s backups. References belong to one guest instance.
 
 Platform methods run with the visiting user’s server permissions. For repository publication, pass the snapshot from `preview-scroll-publication`. For tag synchronization, pass the revision from `get-repository-tags`. Both methods forward the caller’s explicit `reviewed-public-content` value to the registry.
