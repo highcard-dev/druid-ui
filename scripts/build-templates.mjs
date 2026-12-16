@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { basename, join } from "node:path";
 const directory = fileURLToPath(new URL("../templates/", import.meta.url));
 await rm(join(directory, "dist"), { recursive: true, force: true });
-const version = JSON.parse(
+const version = process.argv[2] ?? JSON.parse(
   await readFile(join(directory, "../packages/client/package.json"), "utf8"),
 ).version;
 for (const name of [
