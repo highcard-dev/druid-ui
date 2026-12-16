@@ -344,9 +344,14 @@ it("runs a platform-only page without any browser, state, or tool imports", asyn
   await writeFile(
     entry,
     `
-    import { getViewer } from "druid:platform/api";
+    import { getViewer, getAvatarUrl, getAvatarPixels } from "druid:platform/api";
     export const client = {
-      async init() { await getViewer(); },
+      async init() {
+        const { id } = await getViewer();
+        if (!id || getAvatarUrl(id) !== 'avatar:' + id) throw Error('avatar URL');
+        const { width, height, pixels } = getAvatarPixels(id);
+        if (width !== 1 || height !== 1 || pixels[3] !== 255) throw Error('RGBA');
+      },
       async handleAction() {},
     };
   `,
@@ -373,11 +378,22 @@ it("runs a platform-only page without any browser, state, or tool imports", asyn
       "druid:platform/api": new Proxy(
         {},
         {
-          get: (_, method) => async () => {
+          get: (_, method) => (id: string) => {
+            if (method === "getAvatarUrl") return "avatar:" + id;
+            if (method === "getAvatarPixels")
+              return {
+                width: 1,
+                height: 1,
+                pixels: new Uint8Array([0, 0, 0, 255]),
+              };
             if (method !== "getViewer")
               throw new Error(`Unexpected platform call: ${String(method)}`);
             reads++;
-            return { signedIn: true, username: "alice" };
+            return Promise.resolve({
+              id: "550e8400-e29b-41d4-a716-446655440000",
+              signedIn: true,
+              username: "alice",
+            });
           },
         },
       ),

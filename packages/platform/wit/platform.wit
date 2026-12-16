@@ -1,7 +1,9 @@
 package druid:platform;
 
 interface api {
-    record viewer { signed-in: bool, username: option<string> }
+    record viewer { signed-in: bool, username: option<string>, id: option<string> }
+    /// Tightly packed, top-left origin, row-major RGBA8.
+    record image { width: u32, height: u32, pixels: list<u8> }
     record route-context { path: string, base-path: string }
     record listing { deployment-id: string, title: string, description: string, wasm-url: string }
     record repository { id: option<string>, name: string, tags: list<string> }
@@ -34,7 +36,10 @@ interface api {
     record usage { time: string, price: f64, total: f64 }
     record selection { plan: string, kind: string, icon: string, image: string, artifact: string }
 
-    /// Returns the current visitor’s public username when signed in.
+    /// Local avatar generation from a known user UUID, not a user lookup.
+    get-avatar-url: func(id: string) -> string;
+    get-avatar-pixels: func(id: string) -> image;
+    /// Returns the visitor’s username and stable user UUID when available.
     get-viewer: async func() -> result<viewer, string>;
     get-route-context: async func() -> result<route-context, string>;
     get-public-deployments: async func() -> result<list<listing>, string>;
