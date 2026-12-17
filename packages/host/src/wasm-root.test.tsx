@@ -166,7 +166,7 @@ it("owns loading, action dispatch and reactive state without an external client 
       <Renderer.Content />
     </WasmRoot>,
   );
-  expect(screen.getByText("Loading OpenUI and WASM…")).toBeInTheDocument();
+  expect(screen.getByText("Waiting").closest("[inert]")).toBeTruthy();
   expect(await screen.findByText("Waiting")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Update" }));
   expect(await screen.findByText("Updated by WASM")).toBeInTheDocument();
@@ -204,8 +204,9 @@ it("renders caller-provided children without inserting OpenUI content or reloadi
       <p>Custom content</p>
     </WasmRoot>,
   );
-  expect(screen.queryByText("Custom content")).not.toBeInTheDocument();
-  expect(await screen.findByText("Custom content")).toBeInTheDocument();
+  const content = screen.getByText("Custom content");
+  expect(content.closest("[inert]")).toBeTruthy();
+  await waitFor(() => expect(content.closest("[inert]")).toBeNull());
   expect(screen.queryByText("Waiting")).not.toBeInTheDocument();
   rerender(
     <WasmRoot wasmUrl="/client.wasm" response={source} library={library}>

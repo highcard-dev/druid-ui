@@ -64,6 +64,17 @@ children. `OpenUIHost` fetches one WASM component, extracts its embedded documen
 Omit `wasmUrl` for ordinary OpenUI without guest behavior. Theme/styles belong
 to the application, not the runtime.
 
+The host shows the initial OpenUI document while the WASM runtime starts.
+The root stays inert with `aria-busy="true"` until initialization succeeds.
+Custom children mount early too. Embedded canvas apps wait for the parent
+runtime. Give the document useful defaults for fields populated by `init`.
+
+Each URL load still goes through the configured fetcher and its HTTP cache
+policy. Within a page, identical OpenUI bytes can reuse generated bindings
+and compiled core modules across mounts. The cache keeps up to eight artifacts
+with a combined 32 MiB limit on source and generated files. Each mount creates
+a fresh guest with its own state and permissions.
+
 ## Single-file UI artifacts
 
 Build with `--document=src/view.openui` (or `buildWasm({ document })`) to embed

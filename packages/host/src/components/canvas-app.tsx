@@ -62,6 +62,7 @@ export function BrowserCanvasApp({
   } catch (cause) {
     error = String(cause);
   }
+  if (environment?.initializing) return <div style={{ width, height }} />;
   if (!environment) return <span>Canvas app unavailable in this preview</span>;
   if (!url) return <p data-druid-error>Invalid canvas app URL: {error}</p>;
   const render = (

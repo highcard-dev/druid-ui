@@ -298,3 +298,76 @@ it("instantiates a canvas guest with its own import-factory signal and tool sess
   second.abort();
   expect(disposed).toHaveBeenCalledTimes(2);
 });
+
+it("reuses generated OpenUI code only after checking the current bytes and limit", async () => {
+  const signal = new AbortController().signal;
+  const fetcher = vi.fn(async () => new Response(Uint8Array.of(42, 1)));
+  worker.postMessage.mockImplementation(() =>
+    worker.onmessage?.(
+      new MessageEvent("message", {
+        data: {
+          files: [["client.js", new Uint8Array()]],
+          exports: [["druid:openui/client", "instance"]],
+        },
+      }),
+    ),
+  );
+  await prepareWasm("/mutable.wasm", signal, fetcher);
+  await prepareWasm("/mutable.wasm", signal, fetcher);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(worker.postMessage).toHaveBeenCalledTimes(1);
+  await expect(
+    prepareWasm("/mutable.wasm", signal, fetcher, 1),
+  ).rejects.toThrow("byte limit");
+  fetcher.mockResolvedValueOnce(new Response(Uint8Array.of(42, 2)));
+  await prepareWasm("/mutable.wasm", signal, fetcher);
+  expect(worker.postMessage).toHaveBeenCalledTimes(2);
+});
+
+it("compiles identical core modules once but initializes independent guests", async () => {
+  const script = `export async function instantiate(compile) {
+    await compile("core.wasm");
+    let count = 0;
+    return { client: {
+      init: async () => globalThis.reportGuestInit(++count),
+      handleAction: async () => {},
+    } };
+  }`;
+  const report = vi.fn();
+  vi.stubGlobal("reportGuestInit", report);
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL() {
+        return `data:text/javascript,${encodeURIComponent(script)}`;
+      }
+      static revokeObjectURL = vi.fn();
+    },
+  );
+  worker.postMessage.mockImplementation(() =>
+    worker.onmessage?.(
+      new MessageEvent("message", {
+        data: {
+          files: [
+            ["client.js", new TextEncoder().encode(script)],
+            ["core.wasm", Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0)],
+          ],
+          exports: [["druid:openui/client", "instance"]],
+        },
+      }),
+    ),
+  );
+  const compile = vi.spyOn(WebAssembly, "compile");
+  try {
+    for (let i = 0; i < 2; i++) {
+      const controller = new AbortController();
+      await loadWasmClient(Uint8Array.of(19, 83), controller.signal, state);
+      controller.abort();
+    }
+    expect(worker.postMessage).toHaveBeenCalledOnce();
+    expect(compile).toHaveBeenCalledOnce();
+    expect(report.mock.calls).toEqual([[1], [1]]);
+  } finally {
+    compile.mockRestore();
+  }
+});

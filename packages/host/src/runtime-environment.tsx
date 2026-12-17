@@ -6,6 +6,7 @@ import type { ConfirmHttpRequest } from "./bridge/browser/http";
 
 /** Trusted host configuration; each embedded guest creates its own sessions. */
 export interface RuntimeEnvironment {
+  initializing?: boolean;
   preparationCache?: import("./bridge/preparation-cache").CanvasPreparationCache;
   canvasRuntime?: CanvasRuntimeOptions;
   sourceUrl?: string;

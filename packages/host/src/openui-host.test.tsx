@@ -192,7 +192,7 @@ it("cancels a pending WASM load and blocks its state writes after a URL change",
     />,
   );
   await waitFor(() => expect(loadWasmClient).toHaveBeenCalledTimes(1));
-  expect(screen.queryByText("First document")).not.toBeInTheDocument();
+  expect(screen.getByText("First document").closest("[inert]")).toBeTruthy();
   const [, signal, state] = vi.mocked(loadWasmClient).mock.calls[0]!;
   rerender(
     <OpenUIHost

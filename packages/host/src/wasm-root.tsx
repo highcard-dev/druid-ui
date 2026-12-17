@@ -46,8 +46,8 @@ export type WasmRootProps<L extends Library<any>> = Omit<
   reloadKey?: string | number;
   fetchCanvasResource?: ResourceFetcher;
   canvasRuntime?: import("./bridge/session").CanvasRuntimeOptions;
-  /** @internal Prepared by the automatic host. */
-  prepared?: PreparedWasm;
+  /** @internal Null while the automatic host validates and prepares the guest. */
+  prepared?: PreparedWasm | null;
   /** @internal Original URL when instantiated from bytes. */
   sourceUrl?: string;
   fetchResource?: ResourceFetcher;
@@ -181,7 +181,7 @@ function WasmProvider({
 }: {
   wasmUrl: string | undefined;
   wasmBytes: Uint8Array | undefined;
-  prepared: PreparedWasm | undefined;
+  prepared: PreparedWasm | null | undefined;
   environment: RuntimeEnvironment;
   clientRef: RefObject<WasmClient | null>;
   sessionRef: RefObject<ToolSession | null>;
@@ -251,10 +251,10 @@ function WasmProvider({
       controller.signal,
       () => latest.current.toolProvider ?? {},
     );
-    sessionRef.current = session;
     setReady(false);
     setError(undefined);
     const load = async () => {
+      if (prepared === null) return;
       if (wasmUrl && wasmBytes)
         throw new Error("Use either wasmUrl or wasmBytes");
       if (wasmUrl || wasmBytes) {
@@ -285,7 +285,10 @@ function WasmProvider({
         if (controller.signal.aborted) return;
         clientRef.current = loaded;
       }
-      if (!controller.signal.aborted) setReady(true);
+      if (!controller.signal.aborted) {
+        sessionRef.current = session;
+        setReady(true);
+      }
     };
     void load().catch((cause) => {
       if (controller.signal.aborted) return;
@@ -313,12 +316,13 @@ function WasmProvider({
     runtime?.limits?.maxResources,
   ]);
   if (error) return <p data-druid-error>Could not load UI: {error}</p>;
-  if (!ready) return <p data-druid-status>Loading OpenUI and WASM…</p>;
+  if (!signal) return null;
   return (
     <RuntimeEnvironmentContext.Provider
       value={{
         ...environment,
         preparationCache,
+        initializing: !ready,
         signal,
         dispatch: (name, params) => clientRef.current?.dispatch(name, params),
       }}
@@ -333,6 +337,8 @@ function WasmProvider({
             <ScrollContext.Provider value={views}>
               <div
                 ref={region}
+                inert={!ready}
+                aria-busy={!ready}
                 data-druid-openui-root
                 style={{ display: "contents" }}
               >
