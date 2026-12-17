@@ -317,7 +317,7 @@ it("reuses generated OpenUI code only after checking the current bytes and limit
   expect(fetcher).toHaveBeenCalledTimes(2);
   expect(worker.postMessage).toHaveBeenCalledTimes(1);
   await expect(
-    prepareWasm("/mutable.wasm", signal, fetcher, 1),
+    prepareWasm("/mutable.wasm", signal, fetcher, { maxArtifactBytes: 1 }),
   ).rejects.toThrow("byte limit");
   fetcher.mockResolvedValueOnce(new Response(Uint8Array.of(42, 2)));
   await prepareWasm("/mutable.wasm", signal, fetcher);

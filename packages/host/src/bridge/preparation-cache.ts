@@ -35,7 +35,7 @@ export class CanvasPreparationCache {
         url,
         controller.signal,
         this.fetchResource,
-        this.maxArtifactBytes,
+        { maxArtifactBytes: this.maxArtifactBytes, persist: false },
       )
         .then((prepared) => {
           if (prepared.mode !== "canvas")

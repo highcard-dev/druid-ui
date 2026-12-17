@@ -78,12 +78,10 @@ export function DruidUIHost<L extends Library<any>>({
         wasmUrl,
         controller.signal,
       ) ??
-        prepareWasm(
-          wasmUrl,
-          controller.signal,
-          latest.current.fetchResource,
-          canvasRuntime.limits?.maxArtifactBytes,
-          (bytes) => {
+        prepareWasm(wasmUrl, controller.signal, latest.current.fetchResource, {
+          maxArtifactBytes: canvasRuntime.limits?.maxArtifactBytes,
+          persist: !canvasOnly,
+          onBytes(bytes) {
             if (canvasOnly || !library) return;
             const document = findOpenUiDocument(bytes);
             if (document !== undefined)
@@ -95,7 +93,7 @@ export function DruidUIHost<L extends Library<any>>({
                 prepared: null,
               });
           },
-        ));
+        }));
       if (canvasOnly && prepared.mode !== "canvas")
         throw new Error("CanvasApp requires a canvas guest");
       let document: string | undefined;

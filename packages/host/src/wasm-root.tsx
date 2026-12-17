@@ -48,6 +48,8 @@ export type WasmRootProps<L extends Library<any>> = Omit<
   canvasRuntime?: import("./bridge/session").CanvasRuntimeOptions;
   /** @internal Null while the automatic host validates and prepares the guest. */
   prepared?: PreparedWasm | null;
+  /** @internal Honor the source response cache policy. */
+  persist?: boolean;
   /** @internal Original URL when instantiated from bytes. */
   sourceUrl?: string;
   fetchResource?: ResourceFetcher;
@@ -87,6 +89,7 @@ function RootSession<L extends Library<any>>({
   wasmUrl,
   wasmBytes,
   prepared,
+  persist,
   sourceUrl,
   fetchCanvasResource,
   canvasRuntime,
@@ -151,6 +154,7 @@ function RootSession<L extends Library<any>>({
         wasmUrl={wasmUrl}
         wasmBytes={wasmBytes}
         prepared={prepared}
+        persist={persist}
         environment={{
           sourceUrl: sourceUrl ?? wasmUrl,
           fetchCanvasResource,
@@ -173,6 +177,7 @@ function WasmProvider({
   wasmUrl,
   wasmBytes,
   prepared,
+  persist,
   environment,
   clientRef,
   sessionRef,
@@ -182,6 +187,7 @@ function WasmProvider({
   wasmUrl: string | undefined;
   wasmBytes: Uint8Array | undefined;
   prepared: PreparedWasm | null | undefined;
+  persist?: boolean;
   environment: RuntimeEnvironment;
   clientRef: RefObject<WasmClient | null>;
   sessionRef: RefObject<ToolSession | null>;
@@ -273,6 +279,7 @@ function WasmProvider({
             },
           },
           {
+            persist,
             ...(prepared ? { prepared } : {}),
             fetchResource: latest.current.fetchResource,
             additionalImports: latest.current.additionalImports,
@@ -305,6 +312,7 @@ function WasmProvider({
     wasmUrl,
     wasmBytes,
     prepared,
+    persist,
     getFieldValue,
     setFieldValue,
     clientRef,

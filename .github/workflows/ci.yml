@@ -77,6 +77,7 @@ jobs:
         if: matrix.node-version == 24
         run: |
           npx playwright install --with-deps chromium
+          node scripts/verify-transpile-cache.mjs
           npm run test:canvas:browser
           node scripts/verify-media.mjs
           node scripts/verify-browser-resources.mjs
