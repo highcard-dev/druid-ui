@@ -47,7 +47,8 @@ export function DruidUIHost<L extends Library<any>>({
   const [loaded, setLoaded] = useState<{
     url: string;
     key: typeof reloadKey;
-    prepared: PreparedWasm;
+    prepared: PreparedWasm | null;
+    bytes: Uint8Array;
     document?: string;
   }>();
   const [error, setError] = useState<string>();
@@ -60,7 +61,7 @@ export function DruidUIHost<L extends Library<any>>({
       : undefined;
   const active = (canvasRuntime.active ?? true) && visible;
   useEffect(() => {
-    if (loaded?.prepared.mode === "canvas" && !active)
+    if (loaded?.prepared?.mode === "canvas" && !active)
       status.current?.("inactive");
   }, [loaded, active]);
   useEffect(() => {
@@ -77,12 +78,22 @@ export function DruidUIHost<L extends Library<any>>({
         wasmUrl,
         controller.signal,
       ) ??
-        prepareWasm(
-          wasmUrl,
-          controller.signal,
-          latest.current.fetchResource,
-          canvasRuntime.limits?.maxArtifactBytes,
-        ));
+        prepareWasm(wasmUrl, controller.signal, latest.current.fetchResource, {
+          maxArtifactBytes: canvasRuntime.limits?.maxArtifactBytes,
+          persist: !canvasOnly,
+          onBytes(bytes) {
+            if (canvasOnly || !library) return;
+            const document = findOpenUiDocument(bytes);
+            if (document !== undefined)
+              setLoaded({
+                url: wasmUrl,
+                key: reloadKey,
+                bytes,
+                document,
+                prepared: null,
+              });
+          },
+        }));
       if (canvasOnly && prepared.mode !== "canvas")
         throw new Error("CanvasApp requires a canvas guest");
       let document: string | undefined;
@@ -91,7 +102,13 @@ export function DruidUIHost<L extends Library<any>>({
       else if (findOpenUiDocument(prepared.bytes) !== undefined)
         throw new Error("Canvas guests must not contain an OpenUI document");
       controller.signal.throwIfAborted();
-      setLoaded({ url: wasmUrl, key: reloadKey, prepared, document });
+      setLoaded({
+        url: wasmUrl,
+        key: reloadKey,
+        bytes: prepared.bytes,
+        prepared,
+        document,
+      });
     })().catch((cause) => {
       if (controller.signal.aborted) return;
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -122,7 +139,7 @@ export function DruidUIHost<L extends Library<any>>({
     confirmHttpRequest: props.confirmHttpRequest,
     canvasRuntime,
   };
-  if (loaded.prepared.mode === "canvas") {
+  if (loaded.prepared?.mode === "canvas") {
     if (!active)
       return parentHandlesLoading ? null : (
         <div data-druid-status style={{ width: "100%", height: "100%" }}>
@@ -153,7 +170,7 @@ export function DruidUIHost<L extends Library<any>>({
     <WasmRoot
       {...props}
       library={library}
-      wasmBytes={loaded.prepared.bytes}
+      wasmBytes={loaded.bytes}
       prepared={loaded.prepared}
       sourceUrl={wasmUrl}
       reloadKey={reloadKey}

@@ -15,6 +15,12 @@ import { createToolSession, type ToolSession } from "../tools";
 import { createBrowserInterop, type GuestInterop } from "./browser/index";
 import type { ConfirmHttpRequest } from "./browser/http";
 import { deniedRuntimeImports } from "./capabilities/wasi";
+import {
+  allowPersistence,
+  cacheKey,
+  readOutput,
+  saveOutput,
+} from "./transpile-cache";
 import type { CanvasSurface } from "./browser/surfaces";
 
 export interface WasmClient {
@@ -37,6 +43,7 @@ export interface WasmLoadOptions {
   browserInterop?: GuestInterop<CanvasSurface>;
   /** @internal Already fetched/transpiled by DruidUIHost. */
   prepared?: PreparedWasm;
+  persist?: boolean;
 }
 
 type TranspiledFiles = Array<[string, Uint8Array]>;
@@ -105,11 +112,42 @@ function transpile(
   });
 }
 
+// Only reuse generated code after the caller has fetched the same artifact.
+// Keep guest instances, imports and state out of the page-local cache.
+const recent: PreparedWasm[] = [];
+const cacheBudget = 32 * 1024 * 1024;
+function remember(prepared: PreparedWasm) {
+  if (prepared.mode !== "openui") return;
+  const size = (item: PreparedWasm) =>
+    item.bytes.byteLength +
+    item.files.reduce((sum, [, data]) => sum + data.byteLength, 0);
+  let total = size(prepared);
+  if (total > cacheBudget) return;
+  for (const entry of recent) total += size(entry);
+  while (total > cacheBudget || recent.length >= 8)
+    total -= size(recent.shift()!);
+  recent.push(prepared);
+}
+
+function matches(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 export async function prepareWasm(
   source: string | Uint8Array,
   signal: AbortSignal,
   fetchResource?: ResourceFetcher,
-  maxArtifactBytes = 32 * 1024 * 1024,
+  {
+    maxArtifactBytes = 32 * 1024 * 1024,
+    onBytes,
+    persist = true,
+  }: {
+    maxArtifactBytes?: number;
+    onBytes?: (bytes: Uint8Array) => void;
+    persist?: boolean;
+  } = {},
 ): Promise<PreparedWasm> {
   signal.throwIfAborted();
   const engine = WebAssembly as typeof WebAssembly & {
@@ -130,6 +168,7 @@ export async function prepareWasm(
     });
     if (!response.ok)
       throw new Error(`WASM request failed (${response.status})`);
+    persist &&= allowPersistence(response);
     if (Number(response.headers?.get("content-length")) > maxArtifactBytes)
       throw new Error("WASM artifact exceeds its byte limit");
     if (response.body) {
@@ -164,16 +203,43 @@ export async function prepareWasm(
   const bytes = new Uint8Array(buffer);
   if (bytes.byteLength > maxArtifactBytes)
     throw new Error("WASM artifact exceeds its byte limit");
+  signal.throwIfAborted();
+  const hit = recent.findIndex((entry) => matches(bytes, entry.bytes));
+  if (hit !== -1) {
+    const cached = recent.splice(hit, 1)[0]!;
+    recent.push(cached);
+    return { ...cached, bytes };
+  }
+  onBytes?.(bytes);
+  const key = persist ? await cacheKey(bytes) : undefined;
+  signal.throwIfAborted();
+  if (key) {
+    const output = await readOutput(key);
+    signal.throwIfAborted();
+    if (output) {
+      const prepared: PreparedWasm = {
+        bytes,
+        mode: "openui",
+        files: output.files,
+        imports: output.imports,
+      };
+      remember(prepared);
+      return prepared;
+    }
+  }
   const result = await transpile(new Uint8Array(bytes).buffer, signal);
   signal.throwIfAborted();
   if (!result.files.some(([name]) => name === "client.js"))
     throw new Error("WASM transpiler did not return client.js");
-  return {
+  const prepared = {
     bytes,
     files: result.files,
     imports: result.imports,
     mode: detectUIMode(result.exports.map(([name]) => name)),
   };
+  remember(prepared);
+  if (key && prepared.mode === "openui") void saveOutput(key, prepared);
+  return prepared;
 }
 
 function customImports(
@@ -207,7 +273,9 @@ export async function loadWasmClient(
   const imports = customImports(options, signal);
   const prepared =
     options.prepared ??
-    (await prepareWasm(source, signal, options.fetchResource));
+    (await prepareWasm(source, signal, options.fetchResource, {
+      persist: options.persist,
+    }));
   if (prepared.mode !== "openui") throw new Error("Expected an OpenUI guest");
   const loaded = await instantiateWasm(
     prepared,
@@ -252,6 +320,8 @@ export async function loadCanvasClient(
     ...(loaded.gameSession && { suspend: loaded.gameSession.suspend }),
   };
 }
+
+const compiled = new WeakMap<Uint8Array, WebAssembly.Module>();
 
 async function instantiateWasm(
   prepared: Omit<PreparedWasm, "bytes">,
@@ -298,7 +368,11 @@ async function instantiateWasm(
         signal.throwIfAborted();
         const file = files.find(([name]) => name === filename);
         if (!file) throw new Error(`Missing WASM core module: ${filename}`);
-        return WebAssembly.compile(new Uint8Array(file[1]));
+        const cached = compiled.get(file[1]);
+        if (cached) return cached;
+        const module = await WebAssembly.compile(new Uint8Array(file[1]));
+        compiled.set(file[1], module);
+        return module;
       },
       {
         ...deniedRuntimeImports(prepared.imports),

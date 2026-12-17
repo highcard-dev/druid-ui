@@ -64,6 +64,30 @@ children. `OpenUIHost` fetches one WASM component, extracts its embedded documen
 Omit `wasmUrl` for ordinary OpenUI without guest behavior. Theme/styles belong
 to the application, not the runtime.
 
+The host shows the initial OpenUI document while the WASM runtime starts.
+The root stays inert with `aria-busy="true"` until initialization succeeds.
+Custom children mount early too. Embedded canvas apps wait for the parent
+runtime. Give the document useful defaults for fields populated by `init`.
+
+Each URL load still goes through the configured fetcher and its HTTP cache
+policy. Within a page, identical OpenUI bytes can reuse generated bindings
+and compiled core modules across mounts. The cache keeps up to eight artifacts
+with a combined 32 MiB limit on source and generated files. Each mount creates
+a fresh guest with its own state and permissions.
+
+The packaged host also keeps up to 128 MiB of generated OpenUI JavaScript
+and core WASM files in IndexedDB per origin, evicting least recently used
+entries first. The key combines the artifact SHA-256 with a build fingerprint
+of the pinned JCO version and transpiler worker source. A reload still fetches
+the artifact and compiles core modules, but a disk hit skips the JCO worker.
+The host checks cached output for corruption before use. Like other site
+storage, this cache assumes scripts on the same origin are trusted.
+
+Generated code can survive logout and browser restarts. Serve sensitive
+artifacts with `Cache-Control: no-store` to bypass persistent reads and writes.
+This does not purge previously stored entries. If storage is unavailable or
+the browser evicts entries, the host transpiles on demand.
+
 ## Single-file UI artifacts
 
 Build with `--document=src/view.openui` (or `buildWasm({ document })`) to embed
