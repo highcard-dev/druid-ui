@@ -2,9 +2,6 @@ package druid:openui;
 
 /// A canvas application owns its state and starts background animation after init returns.
 interface canvas-client {
-    use canvas.{metrics};
     /// The host has mounted and measured this surface before initialization.
     init: async func(surface: u32);
-    /// Backing dimensions have already changed. Resize callbacks are serialized.
-    resize: async func(size: metrics);
 }

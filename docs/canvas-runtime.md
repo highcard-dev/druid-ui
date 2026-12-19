@@ -17,8 +17,8 @@ druidUI({
 });
 ```
 
-Define the game in `world.wit`. Export `druid:openui/canvas-client` and
-implement `init` and `resize`. Export keyboard, pointer and game-session
+Define the game in `world.wit`. Export `druid:openui/canvas-client` for
+`init` and `druid:openui/viewport-client` for `resize`. Export keyboard, pointer and game-session
 callbacks as needed. Import the browser and WASI interfaces the game uses.
 
 ```tsx

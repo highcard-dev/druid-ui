@@ -5,7 +5,9 @@ impl exports::druid::openui::canvas_client::Guest for App {
     async fn init(surface: u32) {
         runtime::init(surface);
     }
-    async fn resize(_: druid::openui::canvas::Metrics) {
+}
+impl exports::druid::openui::viewport_client::Guest for App {
+    async fn resize(_: exports::druid::openui::viewport_client::Metrics) {
         runtime::draw();
     }
 }

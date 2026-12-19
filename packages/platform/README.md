@@ -11,7 +11,7 @@ world backups {
 }
 ```
 
-The SDK resolves the installed platform WIT when building the guest. A canvas exports `druid:openui/canvas-client` and implements both `init` and `resize`. The application hosting the guest supplies the platform interface.
+The SDK resolves the installed platform WIT when building the guest. A canvas exports `druid:openui/canvas-client` for `init` and `druid:openui/viewport-client` for `resize`. The application hosting the guest supplies the platform interface.
 
 ```ts
 import { getViewer, getBackups, restoreBackup } from 'druid:platform/api';

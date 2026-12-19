@@ -67,5 +67,7 @@ export function detectUIMode(exports: readonly string[]): UIMode {
     throw new Error(
       "The guest must export druid:openui/client or druid:openui/canvas-client, exactly one lifecycle",
     );
+  if (canvas && !exports.includes("druid:openui/viewport-client"))
+    throw new Error("Canvas guests must export druid:openui/viewport-client for resize");
   return canvas ? "canvas" : "openui";
 }

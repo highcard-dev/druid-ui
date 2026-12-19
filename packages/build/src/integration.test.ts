@@ -18,7 +18,8 @@ it("builds the additive game world without trapping explicitly requested WASI im
     `
     import {createCanvasClient} from "@druid-ui/client/canvas";
     import {now} from "wasi:clocks/monotonic-clock@0.2.8";
-    export const canvasClient=createCanvasClient(({log})=>({init(){log(String(now()));},resize(){}}));
+    export const canvasClient=createCanvasClient(({log})=>({init(){log(String(now()));}}));
+    export const viewportClient = { async resize() {} };
     export const gameSession = { async suspend() {} };
   `,
   );
@@ -259,6 +260,7 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
   expect(generated.imports.sort()).toEqual([
     "druid:openui/canvas",
     "druid:openui/host",
+    "druid:openui/viewport",
   ]);
   expect(generated.exports.map(([name]) => name)).toContain(
     "druid:openui/canvas-client",
@@ -287,10 +289,11 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
       ],
     ),
   );
-  const { canvasClient, keyboard, pointer } = await module.instantiate(
+  const { canvasClient, viewportClient, keyboard, pointer } = await module.instantiate(
     (name: string) => WebAssembly.compile(new Uint8Array(files.get(name)!)),
     {
       ...imports,
+      "druid:openui/viewport": { getMetrics: () => ({width: 50, height: 25, pixelRatio: 2}) },
       "druid:openui/host": {
         log: (message: string) => logs.push(message),
         call: () =>
@@ -305,14 +308,12 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
   expect(logs).toEqual([]);
   release('"ready 🌍"');
   await init;
-  await canvasClient.resize({
-    cssWidth: 50,
-    cssHeight: 25,
-    backingWidth: 100,
-    backingHeight: 50,
+  await viewportClient.resize({
+    width: 50,
+    height: 25,
     pixelRatio: 2,
   });
-  expect(logs).toEqual(["ready 🌍", "size 100×50"]);
+  expect(logs).toEqual(["ready 🌍", "size 50×25"]);
   expect(keyboard).toBeUndefined();
   expect(pointer.handleEvent).toBeTypeOf("function");
   const document = join(outDir, "view.openui");
@@ -324,7 +325,7 @@ it("compiles the canvas world, awaits init, and rejects documents while retainin
   const extension = join(outDir, "extension.wit");
   await writeFile(
     extension,
-    "package example:canvas; interface extension { ping: func(); } world custom-canvas { import druid:openui/host; import druid:openui/canvas; export druid:openui/canvas-client; export druid:openui/pointer; import extension; }",
+    "package example:canvas; interface extension { ping: func(); } world custom-canvas { import druid:openui/host; import druid:openui/canvas; import druid:openui/viewport; export druid:openui/canvas-client; export druid:openui/viewport-client; export druid:openui/pointer; import extension; }",
   );
   const custom = await buildWasm({
     ...options,
@@ -436,6 +437,6 @@ it("rejects a canvas entry without resize before publishing", async () => {
   );
   await expect(
     buildWasm({ entry, outDir, wit: "packages/build/test/canvas/world.wit" }),
-  ).rejects.toThrow(/resize/);
+  ).rejects.toThrow(/viewport|resize/i);
   expect(await readdir(outDir)).not.toContain("guest.wasm");
 });

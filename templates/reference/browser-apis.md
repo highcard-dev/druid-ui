@@ -77,11 +77,8 @@ package druid:openui;
 
 /// A canvas application owns its state and starts background animation after init returns.
 interface canvas-client {
-    use canvas.{metrics};
     /// The host has mounted and measured this surface before initialization.
     init: async func(surface: u32);
-    /// Backing dimensions have already changed. Resize callbacks are serialized.
-    resize: async func(size: metrics);
 }
 ```
 
@@ -378,6 +375,24 @@ interface video {
     queue-size: func(decoder: u32) -> result<u32, string>;
     flush: async func(decoder: u32) -> result<_, string>;
     close: func(object: u32) -> result<_, string>;
+}
+```
+
+## viewport.wit
+
+```wit
+package druid:openui;
+
+/// The area allocated to this app, in CSS pixels.
+interface viewport {
+    record metrics { width: f32, height: f32, pixel-ratio: f32 }
+    get-metrics: func() -> metrics;
+}
+
+interface viewport-client {
+    use viewport.{metrics};
+    /// Called after init and on size or pixel ratio changes. Intermediate sizes may be skipped.
+    resize: async func(size: metrics);
 }
 ```
 

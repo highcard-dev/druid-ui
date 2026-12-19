@@ -1,9 +1,8 @@
 import { host, type HostContext } from "./host";
-import type { CanvasClientExports, CanvasMetrics } from "./types";
+import type { CanvasClientExports } from "./types";
 
 export interface CanvasHandlers {
   init(surface: number): void | Promise<void>;
-  resize(metrics: CanvasMetrics): void | Promise<void>;
 }
 
 export function createCanvasClient(
@@ -12,6 +11,5 @@ export function createCanvasClient(
   const handlers = setup(host);
   return {
     init: async (surface) => handlers.init(surface),
-    resize: async (metrics) => handlers.resize(metrics),
   };
 }

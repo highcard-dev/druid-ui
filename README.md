@@ -149,8 +149,27 @@ callbacks. It defers zero-size initialization. Pointer input focuses the canvas;
 keyboard input is scoped to focus, with Tab and browser shortcuts preserved.
 Pointer capture, cancel/blur and abort cleanup use the existing browser bindings.
 
-A canvas guest exports `druid:openui/canvas-client` and implements both
-`init(surface)` and `resize(metrics)`. Add `import druid:openui/canvas;` for
+### App viewport
+
+OpenUI and Canvas guests can read the space allocated to their own app during
+`init` using `viewport.get-metrics()`. Give the host a definite width and height.
+Each embedded CanvasApp has its own viewport. Add these lines to the guest world
+to read the size and receive live updates:
+
+```wit
+import druid:openui/viewport;
+export druid:openui/viewport-client;
+```
+
+Metrics contain `width` and `height` in CSS pixels and `pixel-ratio`. The host
+calls `viewport-client.resize(metrics)` after initialization at a positive size,
+then serializes and coalesces changes, including changes to pixel ratio alone.
+OpenUI can omit either declaration when unused. Use `scroll.metrics(id)` for
+a ScrollView's content extent.
+
+Canvas guests must export `druid:openui/canvas-client` for `init(surface)` and
+`druid:openui/viewport-client` for resize. Read backing dimensions from
+`canvas.get-metrics(surface)`. Add `import druid:openui/canvas;` for
 drawing and `export druid:openui/pointer;` for pointer events. Omit the
 OpenUI document when building a canvas guest.
 

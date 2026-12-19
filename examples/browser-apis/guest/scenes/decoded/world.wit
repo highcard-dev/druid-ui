@@ -9,6 +9,8 @@ world decoded {
     import druid:openui/webgl;
     import druid:openui/webgpu;
     export druid:openui/canvas-client;
+    import druid:openui/viewport;
+    export druid:openui/viewport-client;
     export druid:openui/keyboard;
     export druid:openui/pointer;
 }

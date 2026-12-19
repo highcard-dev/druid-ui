@@ -81,6 +81,7 @@ cp -R "$project/deps" "$fixture/game/"
 cp -R "$root/examples/starter-game/guest" "$fixture/game/guest"
 DRUID_WIT_PATH="$fixture/game" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game
 wasm-tools component wit "$fixture/game/dist/game.wasm" | grep 'export druid:openui/canvas-client;'
+wasm-tools component wit "$fixture/game/dist/game.wasm" | grep 'export druid:openui/viewport-client;'
 original=$(cksum "$fixture/game/dist/game.wasm")
 if DRUID_WIT_PATH="$fixture/game" "$project/build-rust.sh" "$fixture/game/guest/Cargo.toml" "$fixture/game/dist" --name=game "--document=$project/view.openui"; then
   echo 'Canvas document unexpectedly accepted' >&2; exit 1

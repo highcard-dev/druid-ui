@@ -4,5 +4,7 @@ world drawing {
     import druid:openui/host;
     import druid:openui/canvas;
     export druid:openui/canvas-client;
+    import druid:openui/viewport;
+    export druid:openui/viewport-client;
     export druid:openui/pointer;
 }

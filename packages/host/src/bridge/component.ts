@@ -1,6 +1,7 @@
 import type {
   ClientExports,
   CanvasClientExports,
+  ViewportClientExports,
   CanvasMetrics,
   KeyboardExports,
   KeyEvent,
@@ -10,6 +11,7 @@ import type {
   StateImports,
   HostImports,
 } from "@druid-ui/client/types";
+import { viewportMetrics } from "../browser/viewport";
 import { detectUIMode, type UIMode } from "@druid-ui/client/format";
 import { createToolSession, type ToolSession } from "../tools";
 import { createBrowserInterop, type GuestInterop } from "./browser/index";
@@ -24,6 +26,7 @@ import {
 import type { CanvasSurface } from "./browser/surfaces";
 
 export interface WasmClient {
+  resize?: ViewportClientExports["resize"];
   dispatch(action: string, params: unknown): void;
   dispatchKey?: (event: KeyEvent) => void;
   dispatchPointer?: (event: PointerEvent) => void;
@@ -251,14 +254,21 @@ function customImports(
     typeof options.additionalImports === "function"
       ? options.additionalImports(signal)
       : options.additionalImports;
-  for (const name of ["druid:openui/host", "druid:openui/state"]) {
+  for (const name of [
+    "druid:openui/host",
+    "druid:openui/state",
+    "druid:openui/viewport",
+  ]) {
     if (Object.hasOwn(imports ?? {}, name))
       throw new Error(`Reserved WIT import: ${name}`);
   }
   return imports;
 }
 
-export interface CanvasWasmClient extends Omit<WasmClient, "dispatch"> {
+export interface CanvasWasmClient extends Omit<
+  WasmClient,
+  "dispatch" | "resize"
+> {
   init(surface: number): Promise<void>;
   resize(metrics: CanvasMetrics): Promise<void>;
   suspend?(reason: Parameters<GameSessionExports["suspend"]>[0]): Promise<void>;
@@ -289,6 +299,7 @@ export async function loadWasmClient(
   signal.throwIfAborted();
   return {
     ...loaded.input,
+    ...(loaded.viewportClient && { resize: loaded.viewportClient.resize }),
     dispatch(action, params) {
       signal.throwIfAborted();
       void loaded
@@ -312,11 +323,13 @@ export async function loadCanvasClient(
     options,
     customImports(options, signal),
   );
+  if (!loaded.viewportClient) throw new Error("Missing viewport-client resize");
   if (!loaded.canvasClient) throw new Error("Missing canvas client lifecycle");
   return {
     ...loaded.input,
     init: (surface) => loaded.canvasClient!.init(surface),
-    resize: (metrics) => loaded.canvasClient!.resize(metrics),
+    resize: (metrics) =>
+      loaded.viewportClient!.resize(viewportMetrics(metrics)),
     ...(loaded.gameSession && { suspend: loaded.gameSession.suspend }),
   };
 }
@@ -348,6 +361,8 @@ async function instantiateWasm(
         } & ImportMap,
       ): Promise<{
         client?: ClientExports;
+        viewportClient?: ViewportClientExports;
+        "druid:openui/viewport-client"?: ViewportClientExports;
         canvasClient?: CanvasClientExports;
         "druid:openui/canvas-client"?: CanvasClientExports;
         keyboard?: KeyboardExports;
@@ -400,6 +415,8 @@ async function instantiateWasm(
     };
     return {
       client,
+      viewportClient:
+        instance.viewportClient ?? instance["druid:openui/viewport-client"],
       gameSession: instance.gameSession,
       canvasClient:
         instance.canvasClient ?? instance["druid:openui/canvas-client"],

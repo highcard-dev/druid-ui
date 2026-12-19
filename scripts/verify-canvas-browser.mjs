@@ -107,7 +107,19 @@ export async function verifyCanvasBrowser(page, { game, gallery, embedding }) {
     "PASS browser Breakout: real canvas lifecycle, DPR, resize, keyboard/touch, audio, Tab",
   );
 
+  await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto(embedding);
+  const shell = page.locator("[data-druid-openui-root]");
+  await shell.waitFor();
+  const checkSize = async () => {
+    const { width, height } = await shell.boundingBox();
+    await shell.getByText(`${width} × ${height} CSS px`).waitFor();
+    return width;
+  };
+  const initialWidth = await checkSize();
+  // Change only the parent allocation, keeping the browser and child game intact.
+  await page.locator("#root").evaluate((root) => { root.style.width = "1100px"; });
+  assert.equal(await checkSize(), initialWidth - 100);
   await drawn("BREAKOUT");
   assert.equal(await page.locator("[data-druid-viewport]").count(), 1);
   assert.equal(await page.locator("[data-druid-overlay]").count(), 1);

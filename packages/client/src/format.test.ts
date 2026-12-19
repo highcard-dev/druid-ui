@@ -77,7 +77,17 @@ it("detects exclusive canonical lifecycle exports without guessing from other in
   const { detectUIMode } = await import("./format");
   expect(detectUIMode(["druid:openui/client"])).toBe("openui");
   expect(
-    detectUIMode(["druid:openui/canvas-client", "druid:openui/keyboard"]),
+    detectUIMode(["druid:openui/client", "druid:openui/viewport-client"]),
+  ).toBe("openui");
+  expect(() => detectUIMode(["druid:openui/canvas-client"])).toThrow(
+    "viewport-client",
+  );
+  expect(
+    detectUIMode([
+      "druid:openui/canvas-client",
+      "druid:openui/viewport-client",
+      "druid:openui/keyboard",
+    ]),
   ).toBe("canvas");
   for (const names of [
     [],

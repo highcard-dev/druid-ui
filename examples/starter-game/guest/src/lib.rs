@@ -260,7 +260,9 @@ impl exports::druid::openui::canvas_client::Guest for App {
             }
         });
     }
-    async fn resize(_: canvas::Metrics) {
+}
+impl exports::druid::openui::viewport_client::Guest for App {
+    async fn resize(_: exports::druid::openui::viewport_client::Metrics) {
         FRAME.with(|f| {
             if let Some(frame) = f.borrow().as_ref() {
                 let _ = frame.draw();

@@ -340,9 +340,9 @@ nativeTests("canvas world native compilation", () => {
         const functions = [
           ["canvas_client_init", "uint32_t surface", "surface:u32"],
           [
-            "canvas_client_resize",
-            "exports_druid_openui_canvas_client_metrics_t *size",
-            "size:*d.exports_druid_openui_canvas_client_metrics_t",
+            "viewport_client_resize",
+            "exports_druid_openui_viewport_client_metrics_t *size",
+            "size:*d.exports_druid_openui_viewport_client_metrics_t",
           ],
           [
             "keyboard_handle_event",

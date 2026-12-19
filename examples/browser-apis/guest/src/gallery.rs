@@ -464,7 +464,7 @@ pub async fn init(surface: u32, kind: &str) -> Result<(), String> {
     });
     Ok(())
 }
-pub fn resize(_: canvas::Metrics) -> Result<(), String> {
+pub fn resize() -> Result<(), String> {
     SCENE.with(|s| {
         if let Some(gpu) = s.borrow().as_ref().and_then(|s| s.gpu.as_ref()) {
             let m = canvas::get_metrics(gpu.surface)?;

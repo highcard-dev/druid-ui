@@ -1,5 +1,8 @@
 package example:canvas-embedding;
 
 world canvas-embedding {
+    import druid:openui/state;
+    import druid:openui/viewport;
     export druid:openui/client;
+    export druid:openui/viewport-client;
 }

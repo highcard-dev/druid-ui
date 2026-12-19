@@ -5,5 +5,7 @@ world checkpoint {
     import druid:openui/canvas;
     import wasi:clocks/monotonic-clock@0.2.8;
     export druid:openui/canvas-client;
+    import druid:openui/viewport;
+    export druid:openui/viewport-client;
     export druid:openui/game-session;
 }

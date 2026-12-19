@@ -33,6 +33,9 @@ credentials out of prompts and logs. Confirm publication, spending and visibilit
 | Host components and browser imports | [Component signatures](llm/components.md) and [browser APIs](llm/browser-apis.md) |
 
 Use the full available viewport horizontally and vertically. Verify live resizing.
+For OpenUI and Canvas, import `druid:openui/viewport` to read `get-metrics()`
+during init. Export `druid:openui/viewport-client` for live `resize` callbacks
+(required for Canvas). Width and height are CSS pixels. Use `pixel-ratio` for scale.
 Publishing a standalone App requires no running deployment. Check the real
 external paths and published revision before reporting success. Report any
 unverified step explicitly. See [troubleshooting](llm/troubleshooting.md).
