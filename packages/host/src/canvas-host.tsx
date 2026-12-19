@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { CanvasMetrics } from "@druid-ui/client/types";
-import { observeCanvasSize } from "./browser/canvas-size";
+import { canvasMetrics, observeResizes } from "./browser/viewport";
 import { BrowserKeyboard } from "./components/keyboard";
 import { KeyboardContext } from "./browser/keyboard";
 import { BrowserPointer } from "./components/pointer";
@@ -71,43 +70,29 @@ export function CanvasSession({
     });
     element.append(canvas);
     let session: CanvasBridgeSession | undefined;
-    let pending: CanvasMetrics | null = null;
-    let updating = false;
-    // Only the latest size matters while init or the previous resize is pending.
-    const update = async (size: CanvasMetrics | null) => {
-      pending = size;
-      if (!size || updating || signal.aborted) return;
-      updating = true;
-      try {
-        if (!session) {
-          session = await startCanvasSession(
-            canvas,
-            prepared,
-            size,
-            latest.current.environment,
-            latest.current.runtime,
-            signal,
-            fail,
-          );
-          signal.throwIfAborted();
-          session.setMuted(latest.current.runtime.muted ?? false);
-          setClient(session);
-          latest.current.onStatusChange?.("ready");
-        }
-        while (pending && !signal.aborted) {
-          const next = pending;
-          pending = null;
-          await session.resize(next);
-        }
-      } catch (cause) {
-        fail(cause);
-      } finally {
-        updating = false;
-      }
-    };
-    const stopObserving = observeCanvasSize(element, update);
+    observeResizes(
+      element,
+      signal,
+      (viewport) => session!.resize(canvasMetrics(viewport)),
+      fail,
+      async (viewport) => {
+        const size = canvasMetrics(viewport);
+        session = await startCanvasSession(
+          canvas,
+          prepared,
+          size,
+          latest.current.environment,
+          latest.current.runtime,
+          signal,
+          fail,
+        );
+        signal.throwIfAborted();
+        session.setMuted(latest.current.runtime.muted ?? false);
+        setClient(session);
+        latest.current.onStatusChange?.("ready");
+      },
+    );
     return () => {
-      stopObserving();
       parent?.removeEventListener("abort", abortParent);
       controller.abort();
       canvas.remove();

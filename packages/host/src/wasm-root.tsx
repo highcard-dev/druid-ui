@@ -35,6 +35,7 @@ import {
   type RuntimeEnvironment,
 } from "./runtime-environment";
 import { CanvasPreparationCache } from "./bridge/preparation-cache";
+import { measureViewport, observeResizes } from "./browser/viewport";
 import { ScrollContext, ScrollViews } from "./browser/scroll";
 import { imports } from "./bridge/browser/resources";
 import { PointerContext } from "./browser/pointer";
@@ -173,6 +174,8 @@ function RootSession<L extends Library<any>>({
   );
 }
 
+const allocation = { width: "100%", height: "100%", minWidth: 0, minHeight: 0 };
+
 function WasmProvider({
   wasmUrl,
   wasmBytes,
@@ -248,6 +251,9 @@ function WasmProvider({
           ) === region.current,
       },
     );
+    browser.imports["druid:openui/viewport"] = {
+      getMetrics: () => measureViewport(region.current!),
+    };
     browser.imports["druid:openui/scroll"] = imports(
       { metrics: views.metrics, scrollTo: views.scrollTo },
       controller.signal,
@@ -291,6 +297,14 @@ function WasmProvider({
         );
         if (controller.signal.aborted) return;
         clientRef.current = loaded;
+        if (loaded.resize) {
+          observeResizes(
+            region.current!,
+            controller.signal,
+            loaded.resize,
+            (error) => (latest.current.onRuntimeError ?? console.error)(error),
+          );
+        }
       }
       if (!controller.signal.aborted) {
         sessionRef.current = session;
@@ -324,38 +338,40 @@ function WasmProvider({
     runtime?.limits?.maxResources,
   ]);
   if (error) return <p data-druid-error>Could not load UI: {error}</p>;
-  if (!signal) return null;
   return (
-    <RuntimeEnvironmentContext.Provider
-      value={{
-        ...environment,
-        preparationCache,
-        initializing: !ready,
-        signal,
-        dispatch: (name, params) => clientRef.current?.dispatch(name, params),
-      }}
+    <div
+      ref={region}
+      inert={!ready}
+      aria-busy={!ready}
+      data-druid-openui-root
+      style={allocation}
     >
-      <BrowserSurfacesContext.Provider value={surfaces}>
-        <KeyboardContext.Provider
-          value={clientRef.current?.dispatchKey ?? null}
+      {signal && (
+        <RuntimeEnvironmentContext.Provider
+          value={{
+            ...environment,
+            preparationCache,
+            initializing: !ready,
+            signal,
+            dispatch: (name, params) =>
+              clientRef.current?.dispatch(name, params),
+          }}
         >
-          <PointerContext.Provider
-            value={clientRef.current?.dispatchPointer ?? null}
-          >
-            <ScrollContext.Provider value={views}>
-              <div
-                ref={region}
-                inert={!ready}
-                aria-busy={!ready}
-                data-druid-openui-root
-                style={{ display: "contents" }}
+          <BrowserSurfacesContext.Provider value={surfaces}>
+            <KeyboardContext.Provider
+              value={clientRef.current?.dispatchKey ?? null}
+            >
+              <PointerContext.Provider
+                value={clientRef.current?.dispatchPointer ?? null}
               >
-                {children}
-              </div>
-            </ScrollContext.Provider>
-          </PointerContext.Provider>
-        </KeyboardContext.Provider>
-      </BrowserSurfacesContext.Provider>
-    </RuntimeEnvironmentContext.Provider>
+                <ScrollContext.Provider value={views}>
+                  {children}
+                </ScrollContext.Provider>
+              </PointerContext.Provider>
+            </KeyboardContext.Provider>
+          </BrowserSurfacesContext.Provider>
+        </RuntimeEnvironmentContext.Provider>
+      )}
+    </div>
   );
 }

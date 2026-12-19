@@ -10,6 +10,8 @@ world bindings {
     import druid:openui/animation;
     import druid:openui/audio;
     export druid:openui/canvas-client;
+    import druid:openui/viewport;
+    export druid:openui/viewport-client;
     import druid:openui/canvas;
     export druid:openui/client;
     export druid:openui/game-session;

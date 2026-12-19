@@ -12,7 +12,6 @@ import { writePixels } from "druid:openui/canvas";
 import { open as bucket } from "wasi:keyvalue/store@0.2.0-draft2";
 
 export const canvasClient = createCanvasClient(({ callTool }) => ({
-    resize() {},
     async init(surface) {
       let context: number;
       try {
@@ -44,3 +43,5 @@ export const canvasClient = createCanvasClient(({ callTool }) => ({
       writePixels(surface, Uint8Array.of(0, 255, 0, 255), 1, 1, 0, 0);
     },
   }));
+
+export const viewportClient = { async resize() {} };

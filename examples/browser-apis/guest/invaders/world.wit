@@ -7,6 +7,8 @@ world invaders {
     import druid:openui/host;
     import wasi:keyvalue/store@0.2.0-draft2;
     export druid:openui/canvas-client;
+    import druid:openui/viewport;
+    export druid:openui/viewport-client;
     export druid:openui/keyboard;
     export druid:openui/pointer;
     export druid:openui/game-session;

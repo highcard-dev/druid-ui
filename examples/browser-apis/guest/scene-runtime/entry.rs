@@ -6,8 +6,10 @@ impl rt::exports::druid::openui::canvas_client::Guest for App {
             rt::druid::openui::host::log(&e);
         }
     }
-    async fn resize(metrics: rt::druid::openui::canvas::Metrics) {
-        if let Err(e) = rt::scene::resize(metrics) {
+}
+impl rt::exports::druid::openui::viewport_client::Guest for App {
+    async fn resize(_: rt::exports::druid::openui::viewport_client::Metrics) {
+        if let Err(e) = rt::scene::resize() {
             rt::druid::openui::host::log(&e);
         }
     }

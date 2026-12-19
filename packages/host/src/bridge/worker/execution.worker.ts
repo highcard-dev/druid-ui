@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { viewportMetrics } from "../../browser/viewport";
 import { rtcBindings } from "../browser/webrtc";
 import { mediaBindings } from "../browser/capture";
 import { remoteOps } from "../browser/resource-api";
@@ -260,6 +261,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
         request: () => rpc.call(["druid:openui/fullscreen", "request"]),
         exit: () => rpc.call(["druid:openui/fullscreen", "exit"]),
       },
+      "druid:openui/viewport": { getMetrics: () => viewportMetrics(metrics) },
       "druid:openui/gamepad": { snapshot: () => gamepads },
       "druid:openui/animation": {
         now: animation.now,

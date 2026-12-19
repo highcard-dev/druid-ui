@@ -12,7 +12,13 @@ const worker = {
 };
 
 it.each([
-  { exports: [["druid:openui/canvas-client", "instance"]], valid: true },
+  {
+    exports: [
+      ["druid:openui/canvas-client", "instance"],
+      ["druid:openui/viewport-client", "instance"],
+    ],
+    valid: true,
+  },
   {
     exports: [
       ["druid:openui/client", "instance"],
@@ -246,7 +252,7 @@ it("dispatches optional pointer exports directly and stops them after guest disp
 });
 
 it("instantiates a canvas guest with its own import-factory signal and tool session", async () => {
-  const script = `export async function instantiate(_,imports){return {canvasClient:{init:async surface=>{await imports['druid:openui/host'].call('ready',JSON.stringify({surface}));},resize:async()=>{}}};}`;
+  const script = `export async function instantiate(_,imports){return {canvasClient:{init:async surface=>{await imports['druid:openui/host'].call('ready',JSON.stringify({surface}));}},viewportClient:{resize:async()=>{}}};}`;
   const revoke = vi.fn();
   vi.stubGlobal(
     "URL",

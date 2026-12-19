@@ -115,6 +115,9 @@ if [ "$(grep -Ec '^[[:space:]]*export druid:openui/(client|canvas-client);' "$st
 fi
 wasm-tools objdump "$staging/$name.wasm" > "$staging/sections.txt"
 if grep -Eq '^[[:space:]]*export druid:openui/canvas-client;' "$staging/component.wit"; then
+  if ! grep -Eq '^[[:space:]]*export druid:openui/viewport-client;' "$staging/component.wit"; then
+    echo "Canvas guests must export druid:openui/viewport-client for resize" >&2; exit 1
+  fi
   if [ -n "$document" ] || grep -Eq '^  custom "druid:openui/v1"[[:space:]]' "$staging/sections.txt"; then
     echo "Canvas guests must not contain an OpenUI document or use --document" >&2; exit 1
   fi

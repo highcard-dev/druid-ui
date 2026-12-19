@@ -14,13 +14,13 @@ exports_druid_openui_canvas_client_init_callback(druid_event_t *event) {
   return DRUID_CALLBACK_CODE_EXIT;
 }
 
-druid_callback_code_t exports_druid_openui_canvas_client_resize(
-    exports_druid_openui_canvas_client_metrics_t *size) {
-  exports_druid_openui_canvas_client_resize_return();
+druid_callback_code_t exports_druid_openui_viewport_client_resize(
+    exports_druid_openui_viewport_client_metrics_t *size) {
+  exports_druid_openui_viewport_client_resize_return();
   return DRUID_CALLBACK_CODE_EXIT;
 }
 druid_callback_code_t
-exports_druid_openui_canvas_client_resize_callback(druid_event_t *event) {
+exports_druid_openui_viewport_client_resize_callback(druid_event_t *event) {
   return DRUID_CALLBACK_CODE_EXIT;
 }
 

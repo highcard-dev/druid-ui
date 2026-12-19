@@ -7,12 +7,18 @@ body {
   font: 14px system-ui;
 }
 #root {
+  height: 100dvh;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 1rem;
 }
 * {
   box-sizing: border-box;
+}
+[data-druid-openui-root] {
+  display: grid;
+  place-items: center;
 }
 p {
   margin: 0;

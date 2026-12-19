@@ -51,6 +51,7 @@ for (const name of ["client", "platform", "host", "build"]) {
   }
   if (name === "client") {
     assert.ok(files.includes("wit/canvas-client.wit"));
+    assert.ok(files.includes("wit/viewport.wit"));
     assert.ok(files.includes("generated/bindings.d.ts"));
     assert.ok(files.includes("wit/scroll.wit"));
     assert.ok(files.includes("wit/game.wit"));

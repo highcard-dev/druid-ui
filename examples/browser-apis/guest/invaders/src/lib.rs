@@ -15,8 +15,10 @@ impl exports::druid::openui::canvas_client::Guest for App {
             invaders::report(e);
         }
     }
-    async fn resize(metrics: druid::openui::canvas::Metrics) {
-        if let Err(e) = invaders::resize(metrics) {
+}
+impl exports::druid::openui::viewport_client::Guest for App {
+    async fn resize(_: exports::druid::openui::viewport_client::Metrics) {
+        if let Err(e) = invaders::resize() {
             invaders::report(e);
         }
     }

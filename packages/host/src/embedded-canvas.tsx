@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { CanvasRuntimeOptions, CanvasStatus } from "./bridge/session";
 
-import { observeCanvasSize } from "./browser/canvas-size";
+import { observeViewport } from "./browser/viewport";
 import { usePageVisible } from "./hooks/use-page-visible";
-import type { CanvasMetrics } from "@druid-ui/client/types";
+import type { ViewportMetrics } from "@druid-ui/client/types";
 
 export type ChildActivity = "active" | "standby" | "inactive";
 type Instance = {
@@ -37,10 +37,10 @@ export function EmbeddedCanvas({
   const current = useRef<Instance | null>(null);
   const serial = useRef(0);
   const [instance, setInstance] = useState<Instance | null>(null);
-  const [size, setSize] = useState<CanvasMetrics | null>(null);
+  const [size, setSize] = useState<ViewportMetrics | null>(null);
   const visible = usePageVisible();
   useLayoutEffect(() => {
-    const stop = observeCanvasSize(mount.current!, setSize);
+    const stop = observeViewport(mount.current!, setSize);
     return () => {
       stop();
       current.current = null;

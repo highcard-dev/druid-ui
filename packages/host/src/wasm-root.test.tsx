@@ -384,3 +384,66 @@ it("gives an embedded guest only the child imports and named tools", async () =>
   await screen.findByText("Embedded guest");
   expect(rootTools.trusted).toHaveBeenCalledOnce();
 });
+
+it("measures the app during init and serializes viewport changes until disposal", async () => {
+  let width = 400;
+  const rect = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(() => ({ width, height: 240 }) as DOMRect);
+  let measure!: () => void;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        measure = callback;
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  const first = Promise.withResolvers<void>();
+  const resize = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValue(undefined);
+  vi.mocked(loadWasmClient).mockImplementation(
+    async (_, _signal, _state, options) => {
+      const viewport =
+        options!.browserInterop!.imports["druid:openui/viewport"]!;
+      expect((viewport.getMetrics as () => unknown)()).toEqual({
+        width,
+        height: 240,
+        pixelRatio: 1,
+      });
+      return { dispatch: vi.fn(), resize };
+    },
+  );
+  try {
+    const { unmount } = render(
+      <WasmRoot wasmUrl="/responsive.wasm" response={source} library={library}>
+        <Renderer.Content />
+      </WasmRoot>,
+    );
+    await waitFor(() => expect(resize).toHaveBeenCalledTimes(1));
+    width = 360;
+    measure();
+    width = 300;
+    measure();
+    expect(resize).toHaveBeenCalledTimes(1);
+    first.resolve();
+    await waitFor(() => expect(resize).toHaveBeenCalledTimes(2));
+    expect(resize).toHaveBeenLastCalledWith({
+      width,
+      height: 240,
+      pixelRatio: 1,
+    });
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+    width = 320;
+    measure();
+    expect(resize).toHaveBeenCalledTimes(2);
+  } finally {
+    rect.mockRestore();
+  }
+});

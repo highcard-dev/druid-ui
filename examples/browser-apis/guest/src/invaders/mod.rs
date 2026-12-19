@@ -431,7 +431,7 @@ async fn control(action: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn resize(_: canvas::Metrics) -> Result<(), String> {
+pub fn resize() -> Result<(), String> {
     FRAME.with(|f| {
         if let Some(frame) = f.borrow_mut().as_mut() {
             frame.draw()

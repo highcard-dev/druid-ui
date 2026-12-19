@@ -13,12 +13,12 @@ export fn exports_druid_openui_canvas_client_init_callback(event: *d.druid_event
     return d.DRUID_CALLBACK_CODE_EXIT;
 }
 
-export fn exports_druid_openui_canvas_client_resize(size: *d.exports_druid_openui_canvas_client_metrics_t) u32 {
+export fn exports_druid_openui_viewport_client_resize(size: *d.exports_druid_openui_viewport_client_metrics_t) u32 {
     _ = size;
-    d.exports_druid_openui_canvas_client_resize_return();
+    d.exports_druid_openui_viewport_client_resize_return();
     return d.DRUID_CALLBACK_CODE_EXIT;
 }
-export fn exports_druid_openui_canvas_client_resize_callback(event: *d.druid_event_t) u32 {
+export fn exports_druid_openui_viewport_client_resize_callback(event: *d.druid_event_t) u32 {
     _ = event;
     return d.DRUID_CALLBACK_CODE_EXIT;
 }

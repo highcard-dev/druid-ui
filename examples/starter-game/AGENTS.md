@@ -1,7 +1,7 @@
 # Druid canvas game project
 
 Prefer Rust for the game in `guest/src/`. The guest owns `world.wit` and
-implements the generated canvas, keyboard, pointer and game-session exports.
+implements the generated canvas, viewport, keyboard, pointer and game-session exports.
 `init` receives an already mounted, measured surface handle. Return after setup;
 use `wit_bindgen::spawn_local` with `async-spawn` for background animation.
 

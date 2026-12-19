@@ -1,3 +1,4 @@
+import { viewportMetrics } from "../browser/viewport";
 import { transport } from "./browser/resource-api";
 import type {
   CanvasMetrics,
@@ -179,6 +180,7 @@ export async function startCanvasSession(
         height: "100%",
         maxWidth: "none",
       });
+      browser.imports["druid:openui/viewport"] = { getMetrics: () => viewportMetrics(metrics) };
       client = await loadCanvasClient(prepared, controller.signal, {
         browserInterop: browser,
         additionalImports: custom,
@@ -188,6 +190,7 @@ export async function startCanvasSession(
       await client.init(handle);
       const resize = client.resize;
       client.resize = (size) => {
+        metrics = size;
         if (canvas.width !== size.backingWidth) canvas.width = size.backingWidth;
         if (canvas.height !== size.backingHeight) canvas.height = size.backingHeight;
         return resize(size);
