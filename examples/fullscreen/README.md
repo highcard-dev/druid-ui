@@ -62,3 +62,5 @@ For a document-free build without Node/npm, install wasm-tools 1.262.0 and run f
 ```
 
 Keep Cargo.lock and the selected world together. Native C/Zig toolchains are not required to run this Rust example.
+
+Click the canvas with a mouse to start relative mouse look. Move to change yaw and pitch. Press Escape to return control to the browser or L to toggle the lock from the WASM guest. If the browser denies a worker request, click again.

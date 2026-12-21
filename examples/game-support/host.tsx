@@ -39,6 +39,7 @@ function CapabilityExample({
           canvasRuntime={{
             storageId: restricted ? undefined : storageId,
             fullscreenTarget: root,
+            pointerLock: storageId === "example:fullscreen:v1",
           }}
         />
       </div>

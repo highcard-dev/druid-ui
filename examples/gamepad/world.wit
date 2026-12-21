@@ -4,6 +4,7 @@ world gamepad {
     import druid:openui/animation;
     import druid:openui/canvas;
     import druid:openui/fullscreen;
+    import druid:openui/pointer-lock;
     import druid:openui/gamepad;
     import druid:openui/host;
     import wasi:clocks/monotonic-clock@0.2.8;

@@ -353,3 +353,46 @@ it("cancels pending frames/listeners on unmount and is inert without a guest exp
   expect(fireEvent.wheel(preview)).toBe(true);
   expect(fireEvent.contextMenu(preview)).toBe(true);
 });
+
+it("coalesces native locked deltas, clears held buttons on unlock and resets the absolute baseline", () => {
+  const { dispatch, region } = setup();
+  const lock = (target: Element | null) => {
+    Object.defineProperty(document, "pointerLockElement", {
+      configurable: true,
+      value: target,
+    });
+    document.dispatchEvent(new Event("pointerlockchange"));
+  };
+  try {
+    lock(region);
+    for (const delta of [9, -2]) {
+      const move = new PointerEvent("pointermove", {
+        bubbles: true,
+        clientX: 42,
+        clientY: 45,
+        buttons: 1,
+      });
+      Object.defineProperties(move, {
+        movementX: { value: delta },
+        movementY: { value: -3 },
+      });
+      fireEvent(region, move);
+    }
+    nextFrame();
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ movementX: 7, movementY: -6, buttons: 1 }),
+    );
+    lock(null);
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "blur", buttons: 0 }),
+    );
+    fireEvent.pointerMove(region, { clientX: 200 });
+    nextFrame();
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ movementX: 0 }),
+    );
+  } finally {
+    Reflect.deleteProperty(document, "pointerLockElement");
+  }
+});

@@ -137,6 +137,7 @@ export function CanvasSession({
             <BrowserPointer
               id="canvas"
               events={pointerEvents}
+              pointerLock={runtime.pointerLock}
               style={fill}
               focusable={false}
             >

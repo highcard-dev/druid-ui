@@ -1,5 +1,5 @@
 //! Example glue shared by four independent guests; no SDK implementation lives here.
-use crate::druid::openui::{animation, canvas, fullscreen, gamepad, host};
+use crate::druid::openui::{animation, canvas, fullscreen, gamepad, host, pointer_lock};
 use crate::wasi::{
     clocks::{monotonic_clock as clock, wall_clock},
     io::poll::Pollable,
@@ -36,6 +36,7 @@ thread_local! {
     static FRAME: RefCell<Option<Frame>> = const { RefCell::new(None) };
     static TIMER: RefCell<Option<Pollable>> = const { RefCell::new(None) };
     static KEYS: Cell<u16> = const { Cell::new(0) };
+    static LOOK: Cell<(f32,f32)> = const { Cell::new((0., 0.)) };
     static AIM: Cell<(f32,f32)> = const { Cell::new((480., 120.)) };
     static TOUCH: Cell<Option<(f32,f32)>> = const { Cell::new(None) };
     static ACTIVE: Cell<bool> = const { Cell::new(true) };
@@ -472,7 +473,9 @@ pub fn draw() {
             _ => {
                 let metrics = canvas::get_metrics(frame.surface)?;
                 let state = fullscreen::state();
+                let locked = pointer_lock::state().region.as_deref() == Some("canvas");
                 commands.extend([
+                    text(32., 144., format!("POINTER LOCK {locked} / CLICK TO AIM / L TO TOGGLE"), 17, "#9db3ce"),
                     text(32., 42., "DISPLAY / FULLSCREEN", 25, "#80edcf"),
                     text(
                         32.,
@@ -591,6 +594,16 @@ pub async fn key(event: crate::exports::druid::openui::keyboard::KeyEvent) {
             TIMER.with(|timer| timer.replace(None));
             message("Timer cancelled and pollable dropped");
         }
+        "KeyL" if crate::KIND == "fullscreen" => {
+            let result = if pointer_lock::state().active {
+                pointer_lock::exit().await
+            } else {
+                pointer_lock::request("canvas".to_owned()).await
+            };
+            if let Err(error) = result {
+                message(format!("Click the canvas to aim: {error}"));
+            }
+        }
         "KeyF" => match fullscreen::request().await {
             Ok(()) => message("Fullscreen entered"),
             Err(error) => message(format!("Use the host fullscreen button: {error}")),
@@ -626,6 +639,16 @@ pub async fn pointer(event: crate::exports::druid::openui::pointer::PointerEvent
     ) {
         TOUCH.set(None);
         KEYS.set(KEYS.get() & !16);
+        return;
+    }
+    if crate::KIND == "fullscreen" && pointer_lock::state().active {
+        if event.kind == EventKind::Move && (event.movement_x != 0. || event.movement_y != 0.) {
+            let (yaw, pitch) = LOOK.get();
+            let yaw = (yaw + event.movement_x * 0.15).rem_euclid(360.);
+            let pitch = (pitch - event.movement_y * 0.15).clamp(-89., 89.);
+            LOOK.set((yaw, pitch));
+            message(format!("Mouse look / yaw {yaw:.1} / pitch {pitch:.1}"));
+        }
         return;
     }
     let (x, y) = if crate::KIND == "gamepad" {

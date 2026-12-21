@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import type { PointerEvent as Input } from "@druid-ui/client/types";
+import { lockPointer } from "../bridge/capabilities/pointer-lock";
 import { interactive } from "../browser/input-target";
 
 import { ScrollContext } from "../browser/scroll";
@@ -16,7 +17,7 @@ import { PointerContext, pointerEvents } from "../browser/pointer";
 export const Pointer = defineComponent({
   name: "Pointer",
   description:
-    "A region-scoped pointer listener. Events are typed mouse/pen/touch input to the guest's pointer.handle-event, with region-relative CSS coordinates. Moves coalesce once per pointer/frame; down/up and wheel are immediate. Captures drags, ignores native controls and stays inert without a pointer-enabled guest. Cancel/blur release held state regardless of selected events.",
+    "A region-scoped pointer listener. Events are typed mouse/pen/touch input to the guest's pointer.handle-event, with region-relative CSS coordinates. Moves coalesce once per pointer/frame; down/up and wheel are immediate. Enable pointerLock for relative FPS mouse movement on click. Captures drags, ignores native controls and stays inert without a pointer-enabled guest. Cancel/blur release held state regardless of selected events.",
   props: z.object({
     id: z.string(),
     events: z.array(z.enum(pointerEvents)),
@@ -24,6 +25,7 @@ export const Pointer = defineComponent({
     label: z.string().optional(),
     preventContextMenu: z.boolean().optional(),
     coordinateReference: z.string().optional(),
+    pointerLock: z.boolean().optional(),
   }),
   component: ({ props, renderNode }) => (
     <BrowserPointer {...props}>{renderNode(props.children)}</BrowserPointer>
@@ -36,6 +38,7 @@ export function BrowserPointer({
   events,
   coordinateReference,
   preventContextMenu = false,
+  pointerLock = false,
   children,
   label,
   style,
@@ -46,6 +49,7 @@ export function BrowserPointer({
   label?: string;
   coordinateReference?: string;
   preventContextMenu?: boolean;
+  pointerLock?: boolean | undefined;
   children: ReactNode;
   style?: CSSProperties;
   focusable?: boolean;
@@ -59,6 +63,11 @@ export function BrowserPointer({
   useEffect(() => {
     const element = region.current;
     if (!dispatch || !element || !active) return;
+    const locked = () => document.pointerLockElement === element;
+    const release = () => {
+      if (locked()) document.exitPointerLock();
+    };
+    let wasLocked = locked();
     const captured = new Set<number>(),
       pending = new Map<number, Input>();
     const positions = new Map<number, { x: number; y: number }>();
@@ -77,6 +86,8 @@ export function BrowserPointer({
       const x = event.clientX - bounds.left,
         y = event.clientY - bounds.top;
       const previous = p ? positions.get(p.pointerId) : undefined;
+      const relative = kind === "move" && locked();
+      const from = kind === "move" ? previous : undefined;
       if (p) positions.set(p.pointerId, { x, y });
       return {
         region: id,
@@ -92,8 +103,8 @@ export function BrowserPointer({
         y,
         width: bounds.width,
         height: bounds.height,
-        movementX: kind === "move" && previous ? x - previous.x : 0,
-        movementY: kind === "move" && previous ? y - previous.y : 0,
+        movementX: relative ? event.movementX : from ? x - from.x : 0,
+        movementY: relative ? event.movementY : from ? y - from.y : 0,
         wheelX: 0,
         wheelY: 0,
         button: kind === "wheel" ? -1 : event.button,
@@ -133,7 +144,7 @@ export function BrowserPointer({
       flush();
       if (kind === "down") {
         if (focusable) element.focus({ preventScroll: true });
-        element.setPointerCapture(event.pointerId);
+        if (!locked()) element.setPointerCapture(event.pointerId);
         captured.add(event.pointerId);
         event.preventDefault();
       }
@@ -200,7 +211,16 @@ export function BrowserPointer({
         }
       },
       click: (e: MouseEvent) => {
-        if (accepts(e) && selected.current.includes("click")) {
+        if (!accepts(e)) return;
+        if (
+          pointerLock &&
+          e.isTrusted &&
+          e.button === 0 &&
+          !locked() &&
+          (!(e instanceof PointerEvent) || e.pointerType === "mouse")
+        )
+          void lockPointer(element).catch(() => {}); // Keep ordinary pointer controls on denial.
+        if (selected.current.includes("click")) {
           flush();
           e.stopPropagation();
           dispatch(value(e, "click"));
@@ -235,8 +255,10 @@ export function BrowserPointer({
         if (
           !element.contains(e.relatedTarget as Node | null) ||
           interactive(e.relatedTarget)
-        )
+        ) {
           reset(e);
+          release();
+        }
       },
     };
     for (const [name, handler] of Object.entries(handlers))
@@ -244,8 +266,22 @@ export function BrowserPointer({
         passive: false,
       });
     const blur = (e: Event) => {
-      if (captured.size || element.contains(document.activeElement)) reset(e);
+      if (locked() || captured.size || element.contains(document.activeElement))
+        reset(e);
+      release();
     };
+    const lockChange = (event: Event) => {
+      if (locked() === wasLocked) return;
+      wasLocked = locked();
+      pending.clear();
+      positions.clear();
+      if (!wasLocked) reset(event);
+    };
+    const hidden = () => {
+      if (document.hidden) release();
+    };
+    document.addEventListener("pointerlockchange", lockChange);
+    document.addEventListener("visibilitychange", hidden);
     window.addEventListener("blur", blur);
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
@@ -253,6 +289,9 @@ export function BrowserPointer({
       for (const [name, handler] of Object.entries(handlers))
         element.removeEventListener(name, handler as EventListener);
       window.removeEventListener("blur", blur);
+      document.removeEventListener("pointerlockchange", lockChange);
+      document.removeEventListener("visibilitychange", hidden);
+      release();
       for (const id of captured)
         if (element.hasPointerCapture(id)) element.releasePointerCapture(id);
     };
@@ -260,6 +299,7 @@ export function BrowserPointer({
     dispatch,
     id,
     preventContextMenu,
+    pointerLock,
     active,
     focusable,
     views,
@@ -271,6 +311,7 @@ export function BrowserPointer({
       role={label ? "group" : undefined}
       aria-label={label}
       data-druid-pointer={id}
+      data-pointer-enabled={active ? "" : undefined}
       tabIndex={active && focusable ? 0 : undefined}
       style={{ ...style, ...(active ? { touchAction: "none" } : {}) }}
     >

@@ -7,6 +7,7 @@ import { socketBindings } from "../browser/websocket";
 import type {
   CanvasMetrics,
   FullscreenStatus,
+  PointerLockStatus,
   GamepadState,
 } from "@druid-ui/client/types";
 import {
@@ -33,6 +34,11 @@ const scope = globalThis as unknown as DedicatedWorkerGlobalScope;
 const controller = new AbortController();
 let ready: Promise<CanvasWasmClient> | undefined;
 let gamepads: GamepadState[] = [];
+let pointerLock: PointerLockStatus = {
+  supported: false,
+  active: false,
+  region: undefined,
+};
 let fullscreen: FullscreenStatus = { supported: false, active: false };
 let metrics: CanvasMetrics;
 let surface: OffscreenCanvas;
@@ -103,6 +109,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
   }
   if (event.data?.kind === "browser-state") {
     gamepads = active ? event.data.gamepads : [];
+    pointerLock = event.data.pointerLock;
     fullscreen = event.data.fullscreen;
     return;
   }
@@ -222,7 +229,9 @@ scope.addEventListener("message", (event: MessageEvent) => {
         : remote(name, methods),
     ]),
   );
-  const mediaCapture = mediaBindings(remoteOps(rpc, "druid:openui/media-devices"));
+  const mediaCapture = mediaBindings(
+    remoteOps(rpc, "druid:openui/media-devices"),
+  );
   const browser = {
     surfaces,
     imports: {
@@ -237,7 +246,10 @@ scope.addEventListener("message", (event: MessageEvent) => {
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
       ...mediaCapture.imports,
-      "druid:openui/webrtc": rtcBindings(remoteOps(rpc, "druid:openui/webrtc"), mediaCapture),
+      "druid:openui/webrtc": rtcBindings(
+        remoteOps(rpc, "druid:openui/webrtc"),
+        mediaCapture,
+      ),
       "druid:openui/audio": remote("druid:openui/audio", [
         "open",
         "resume",
@@ -256,6 +268,10 @@ scope.addEventListener("message", (event: MessageEvent) => {
       ]),
       "druid:openui/video": imports(workerVideo, signal),
       "druid:openui/http": remote("druid:openui/http", ["request"]),
+      "druid:openui/pointer-lock": {
+        state: () => pointerLock,
+        ...remote("druid:openui/pointer-lock", ["request", "exit"]),
+      },
       "druid:openui/fullscreen": {
         state: () => fullscreen,
         request: () => rpc.call(["druid:openui/fullscreen", "request"]),
