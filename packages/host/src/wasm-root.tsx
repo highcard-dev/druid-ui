@@ -239,6 +239,7 @@ function WasmProvider({
         maxBytes: runtime?.limits?.maxSaveBytes,
         maxValueBytes: runtime?.limits?.maxSaveValueBytes,
         maxResources: runtime?.limits?.maxResources,
+        pointerRoot: () => region.current,
         fullscreenTarget: () =>
           currentRuntime.current?.fullscreenTarget?.current ?? null,
         focused: () =>
@@ -362,7 +363,7 @@ function WasmProvider({
               value={clientRef.current?.dispatchKey ?? null}
             >
               <PointerContext.Provider
-                value={clientRef.current?.dispatchPointer ?? null}
+                value={runtime?.active === false ? null : clientRef.current?.dispatchPointer ?? null}
               >
                 <ScrollContext.Provider value={views}>
                   {children}

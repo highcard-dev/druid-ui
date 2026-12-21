@@ -2,6 +2,7 @@
 export type ScrollMetrics = import("druid:openui/scroll").ViewMetrics;
 export type GameSessionExports = typeof import("druid:openui/game-session");
 export type GamepadState = import("druid:openui/gamepad").State;
+export type PointerLockStatus = import("druid:openui/pointer-lock").Status;
 export type FullscreenStatus = import("druid:openui/fullscreen").Status;
 export type ViewportMetrics = import("druid:openui/viewport").Metrics;
 export type ViewportClientExports = typeof import("druid:openui/viewport-client");

@@ -12,6 +12,7 @@ import { http, type ConfirmHttpRequest } from "./http";
 import { createWasi } from "../capabilities/wasi";
 import type { SaveOptions } from "../capabilities/storage";
 import type { MediaFocus } from "../capabilities/media-focus";
+import { createPointerLock } from "../capabilities/pointer-lock";
 import { createFullscreen } from "../capabilities/fullscreen";
 import { sampleGamepads } from "../capabilities/gamepad";
 import {
@@ -28,6 +29,7 @@ export interface BrowserInterop<
 > extends GuestInterop<C> {
   imports: BrowserImports & {
     "druid:openui/gamepad": typeof import("druid:openui/gamepad");
+    "druid:openui/pointer-lock": ReturnType<typeof createPointerLock>;
     "druid:openui/fullscreen": ReturnType<typeof createFullscreen>;
   } & Record<string, Record<string, unknown>>;
   videoFrame?(player: number): Promise<ImageBitmap>;
@@ -39,6 +41,7 @@ export function createBrowserInterop(
   confirmHttpRequest?: ConfirmHttpRequest,
   options: SaveOptions & {
     media?: MediaFocus;
+    pointerRoot?: () => HTMLElement | null;
     fullscreenTarget?: () => HTMLElement | null;
     focused?: () => boolean;
     maxResources?: number;
@@ -64,6 +67,10 @@ export function createBrowserInterop(
       ...mediaCapture.imports,
       "druid:openui/webrtc": webrtc(resources, signal, mediaCapture),
       ...createWasi(signal, { ...options, resources }),
+      "druid:openui/pointer-lock": imports(
+        createPointerLock(options.pointerRoot ?? (() => null), signal),
+        signal,
+      ),
       "druid:openui/fullscreen": imports(
         createFullscreen(options.fullscreenTarget ?? (() => null)),
         signal,

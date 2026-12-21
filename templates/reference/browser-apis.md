@@ -168,6 +168,21 @@ interface gamepad {
     /// Empty when disconnected, inactive, or outside the host's focus region.
     snapshot: func() -> list<state>;
 }
+
+/// Exclusive relative mouse input for a Pointer region in this guest.
+interface pointer-lock {
+    record status {
+        supported: bool,
+        active: bool,
+        region: option<string>,
+    }
+    /// Worker guests receive a snapshot each animation frame.
+    state: func() -> status;
+    /// Requires user activation. The built-in Canvas region is "canvas".
+    request: async func(region: string) -> result<_, string>;
+    /// Releases only this guest's lock. Escape can also release it.
+    exit: async func() -> result<_, string>;
+}
 ```
 
 ## host.wit
@@ -303,7 +318,8 @@ interface pointer {
         y: f32,
         width: f32,
         height: f32,
-        /// Movement accumulated since the previous delivered move, in CSS pixels.
+        /// Movement accumulated since the previous delivered move. Unlocked deltas use CSS pixels.
+        /// While locked, x/y stay fixed and movement uses native relative mouse units.
         movement-x: f32,
         movement-y: f32,
         /// Wheel deltas normalized to CSS pixels (line=16px, page=region dimensions).

@@ -16,6 +16,7 @@ world bindings {
     export druid:openui/client;
     export druid:openui/game-session;
     import druid:openui/fullscreen;
+    import druid:openui/pointer-lock;
     import druid:openui/gamepad;
     import druid:openui/host;
     import druid:openui/http;

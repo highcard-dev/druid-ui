@@ -14,7 +14,8 @@ interface pointer {
         y: f32,
         width: f32,
         height: f32,
-        /// Movement accumulated since the previous delivered move, in CSS pixels.
+        /// Movement accumulated since the previous delivered move. Unlocked deltas use CSS pixels.
+        /// While locked, x/y stay fixed and movement uses native relative mouse units.
         movement-x: f32,
         movement-y: f32,
         /// Wheel deltas normalized to CSS pixels (line=16px, page=region dimensions).

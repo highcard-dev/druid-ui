@@ -16,6 +16,8 @@ Inspect deployment_health, inspect_scroll, list_consoles and read_logs. Use run_
 
 Prefer Rust guest logic, OpenUI documents and JSON state for pages. Keep custom host imports out of platform apps. Use inline action objects such as `Button("Say hello", {type: "Greet", params: {}})` for guest actions. Named custom actions require host registration. Use the game template for canvas, map pointer coordinates to the logical playfield, drive animation from frame time and test suspend, save and restore. Test the actual interaction and a rebuild at the same URL.
 
+For FPS mouse look, import `druid:openui/pointer-lock` and export `druid:openui/pointer`. Request the focused region (`canvas` for Canvas) on a player gesture. While locked use movement-x/y, clear held input on blur and let Escape release the mouse.
+
 ## Start with the workspace
 
 Inspect the repository and available MCP tools first. For a new local project, use `druid init my-app --template starter --yes` or `npx --yes @highcard-dev/druid-cli init my-app --template starter --yes` if Druid CLI is missing. Use the game template for canvas. Reuse existing Druid access. New project connections default to guest access without creating accounts. Use [MCP](llm/mcp.md)

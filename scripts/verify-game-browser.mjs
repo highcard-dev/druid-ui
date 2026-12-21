@@ -1,3 +1,4 @@
+import { verifyPointerLock } from "./pointer-lock-browser.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -37,7 +38,7 @@ const host = await serve("examples");
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
-    : {}),
+    : { channel: "chromium" }), // Headless shell rejects pointer lock.
   args: browserLaunchArgs(),
 });
 try {
@@ -159,6 +160,7 @@ try {
   await page.goto(url("fullscreen"));
   await drawn(page, "DISPLAY / FULLSCREEN");
   await screenshot("fullscreen");
+  await verifyPointerLock(page);
   await page.getByRole("button", { name: "Fullscreen", exact: true }).click();
   await until(
     () => page.evaluate(() => !!document.fullscreenElement),

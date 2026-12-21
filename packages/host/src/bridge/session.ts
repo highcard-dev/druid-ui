@@ -4,6 +4,7 @@ import type {
   CanvasMetrics,
   GamepadState,
   FullscreenStatus,
+  PointerLockStatus,
 } from "@druid-ui/client/types";
 import { createBrowserInterop } from "./browser";
 import { MediaFocus } from "./capabilities/media-focus";
@@ -35,6 +36,8 @@ export interface CanvasRuntimeLimits {
 export interface CanvasRuntimeOptions {
   execution?: "worker" | "main-thread";
   active?: boolean;
+  /** Lock the Canvas pointer on a trusted click. */
+  pointerLock?: boolean;
   /** @internal Owned by the embedding document. */
   standby?: CanvasStandby;
   muted?: boolean;
@@ -104,6 +107,7 @@ export async function startCanvasSession(
       animation,
       canvas: options.execution === "main-thread" ? canvas : undefined,
       focused,
+      pointerRoot: () => canvas.closest<HTMLElement>("[data-druid-canvas-root]"),
       fullscreenTarget: () =>
         options.fullscreenTarget?.current ??
         canvas.closest<HTMLElement>("[data-druid-canvas-root]"),
@@ -339,6 +343,7 @@ export async function startCanvasSession(
           worker.postMessage({
             kind: "browser-state",
             gamepads: browser.imports["druid:openui/gamepad"].snapshot(),
+            pointerLock: browser.imports["druid:openui/pointer-lock"].state(),
             fullscreen: browser.imports["druid:openui/fullscreen"].state(),
           } satisfies BrowserState);
         frame = requestAnimationFrame(snapshot);
@@ -430,4 +435,5 @@ export interface BrowserState {
   kind: "browser-state";
   gamepads: GamepadState[];
   fullscreen: FullscreenStatus;
+  pointerLock: PointerLockStatus;
 }
