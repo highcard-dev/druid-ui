@@ -34,7 +34,7 @@ after editing Rust.
   component bindings and WebGPU implementation. The game ships no JavaScript.
 - The guest runs crates.io Bevy 0.20.1 including RenderPlugin, its render
   graph, PBR, core pipeline, text and UI. See [the game](game/src/lib.rs) for
-  the app configurator. The scene uses procedural geometry and the bundled font.
+  the app configurator. The scene uses procedural geometry and a separately loaded HUD font.
 - [bevy-druid](../../packages/bevy-druid) drives the app from Druid frames,
   owns the window handle, translates input and viewport changes, and supplies
   a WebGPU device to Bevy. Cargo replaces two platform dependencies, web-time
@@ -44,6 +44,33 @@ after editing Rust.
   backend over the pinned WASI WebGPU proposal. Druid supplies the canvas ID.
   A GPU texture holds the frame across browser turns and presentation uses one
   GPU copy. There is no CPU pixel readback in the rendering path.
+
+## Asset loading
+
+Use ordinary Bevy handles. The platform adapter registers readers before
+DefaultPlugins so the AssetServer uses Druid HTTP for all three sources.
+
+```rust
+let packaged: Handle<Font> = server.load("hud.ttf");
+let remote: Handle<Font> = server.load("https://cdn.example.org/ui/body.ttf");
+```
+
+For package paths the reader sends a plain GET for `druid-asset:///hud.ttf`
+through `druid:openui/http`. The **trusted host** sets
+`canvasRuntime.packageAssets` from its own release manifest. Each logical
+path maps to an immutable URL and a SHA-256 integrity string. Never install
+a manifest provided by an untrusted guest. [The build script](package-assets.mjs)
+extracts Fira Mono from the locked Bevy dependency and writes a content-hashed
+file, its license and the manifest. Serve the assets alongside the component.
+Deploy the matching manifest with the host for each release.
+
+The host deduplicates reads per session, checks integrity via Fetch, refuses
+redirects and sends no credentials. Unlisted package names fail locally.
+Direct HTTP(S) URLs still require approval on each fetch, even if the same
+URL appears in the manifest. External servers must allow CORS. Asset reads
+are buffered and subject to worker message limits (16 MiB by default).
+There is no directory listing or implicit .meta fetch. Enable the appropriate
+Bevy loaders for additional file formats. This example exercises TrueType.
 
 ## What the checks prove
 
@@ -55,7 +82,7 @@ required. See [the proposal integration](../../docs/wasi-webgpu.md).
 
 The browser test checks pixels for the course, HUD and boat, then plays through
 keyboard input, a portrait resize, touch, a crash, mouse replay and the finish
-in both modes. It checks the guest request and rejects iframes or runtime errors.
+in both modes. It checks the guest and font requests and rejects prompts, iframes and runtime errors.
 Screenshots are saved under game/target. For smaller checks run
 
 ```sh
@@ -76,7 +103,6 @@ Stock wasm32 dependencies still compile browser-specific code. The build-time
 [link step](../../packages/bevy-druid/link.mjs) turns a reviewed terminal
 group of wasm-bindgen function imports into typed local traps. It rejects
 unreviewed symbols and incompatible layouts. A trap reports its index in
-`game/target/core.wasm.traps.json`. Browser HTTP asset loading, clipboard
-access and other browser-dependent features require platform implementations
-before use. Keep assets embedded or procedural. Review the symbol list and
+`game/target/core.wasm.traps.json`. Direct browser fetch and clipboard calls still trap. Load files through
+Bevy’s AssetServer to use Druid HTTP. Review the symbol list and
 rerun both browser modes after dependency or Rust toolchain changes.

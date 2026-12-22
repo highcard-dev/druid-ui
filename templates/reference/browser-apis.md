@@ -227,7 +227,9 @@ interface http {
         headers: list<tuple<string, string>>,
         body: list<u8>,
     }
-    /// Every request asks for approval, including retries. Non-2xx responses fail.
+    /// Every HTTP(S) request asks for approval, including retries. Non-2xx responses fail.
+    /// A plain GET for druid-asset:///path reads only an exact host-approved
+    /// package entry. Missing entries fail without a network fallback.
     /// GET/HEAD ignore body. Cancelled when the guest is disposed. No JSON transport.
     request: async func(options: request-options) -> result<response, string>;
 }

@@ -14,6 +14,10 @@ try {
       hasTouch: true,
     });
     const errors = [];
+    page.on("dialog", async (dialog) => {
+      errors.push("Unexpected approval prompt " + dialog.message());
+      await dialog.dismiss();
+    });
     const assets = [];
     page.on("request", (r) => {
       const url = new URL(r.url());
@@ -78,7 +82,9 @@ try {
       assert.fail(name + " " + JSON.stringify(frame));
     }
     await expectScene("Dock", (s) => s.title > 500, 60000);
-    assert.deepEqual(assets, ["/", "/game.wasm"]);
+    assert.deepEqual(assets.slice(0, 2), ["/", "/game.wasm"]);
+    assert.equal(assets.length, 3);
+    assert.match(assets[2], /^\/hud-[a-f0-9]{64}\.ttf$/);
     assert.equal(await page.locator("iframe").count(), 0);
     assert.equal(await page.locator("canvas").count(), 1);
     await page.screenshot({ path: "game/target/" + mode + ".png" });

@@ -1,3 +1,4 @@
+mod assets;
 use bevy::{
     prelude::*,
     render::{RenderPlugin, renderer::*, settings::RenderCreation},
@@ -43,6 +44,7 @@ pub fn run(surface: u32, configure: fn(&mut App)) {
             RenderInstance::new(instance),
         );
         let mut app = App::new();
+        assets::register(&mut app);
         app.add_plugins(
             DefaultPlugins
                 .build()

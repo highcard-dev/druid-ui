@@ -95,6 +95,7 @@ fn sky() -> Mesh {
 }
 
 pub fn setup(
+    server: Res<AssetServer>,
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut mats: ResMut<Assets<StandardMaterial>>,
@@ -434,7 +435,7 @@ pub fn setup(
             }),
             label,
             Text::new(""),
-            TextFont::from_font_size(px(20)),
+            TextFont::from_font_size(px(20)).with_font(server.load("hud.ttf")),
             TextColor(Color::WHITE),
             TextLayout::justify(Justify::Center),
             Node {

@@ -46,6 +46,7 @@ export function createBrowserInterop(
     fullscreenTarget?: () => HTMLElement | null;
     focused?: () => boolean;
     maxResources?: number;
+    packageAssets?: import("./package-assets").PackageAssets;
     canvas?: HTMLCanvasElement;
     animation?: AnimationClock;
   } = {},
@@ -79,7 +80,10 @@ export function createBrowserInterop(
       "druid:openui/gamepad": {
         snapshot: () => sampleGamepads(options.focused?.() ?? false),
       },
-      "druid:openui/http": imports(http(signal, confirmHttpRequest), signal),
+      "druid:openui/http": imports(
+        http(signal, confirmHttpRequest, options.packageAssets),
+        signal,
+      ),
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
       ...wasiWebgpu(surfaces, resources, signal),

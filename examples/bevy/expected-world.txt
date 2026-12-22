@@ -2,6 +2,7 @@ world root {
   import druid:openui/animation;
   import druid:openui/viewport;
   import druid:openui/host;
+  import druid:openui/http;
   import wasi:webgpu/webgpu@0.3.0-rc.2;
   import druid:openui/gpu-surface;
 

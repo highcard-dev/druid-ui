@@ -6,7 +6,7 @@ publish=false
 [lib]
 crate-type=["cdylib"]
 [dependencies]
-bevy = { version = "=0.20.1", default-features = false, features = ["bevy_ui_render","bevy_ui","default_font","bevy_text","bevy_pbr","bevy_core_pipeline","bevy_render","bevy_asset","bevy_window","std","async_executor"] }
+bevy = { version = "=0.20.1", default-features = false, features = ["bevy_ui_render","bevy_ui","bevy_text","bevy_pbr","bevy_core_pipeline","bevy_render","bevy_asset","bevy_window","std","async_executor"] }
 bevy-druid = {path="../../../packages/bevy-druid"}
 [profile.release]
 opt-level = 1

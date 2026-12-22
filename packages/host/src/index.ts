@@ -1,3 +1,4 @@
+export type { PackageAssets } from "./bridge/browser/package-assets";
 export { DruidUIHost, type DruidUIHostProps } from "./druid-ui-host";
 export { useFullscreen } from "./hooks/use-fullscreen";
 export type {
