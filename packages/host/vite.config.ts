@@ -8,7 +8,6 @@ const transpiler = createHash("sha256")
   .update(
     readFileSync(new URL("./src/bridge/transpile.worker.ts", import.meta.url)),
   )
-  .update(readFileSync(new URL("./src/bridge/scheduler.ts", import.meta.url)))
   .digest("hex");
 
 export default defineConfig({

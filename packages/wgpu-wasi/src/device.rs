@@ -24,6 +24,9 @@ use crate::{
 #[derive(Debug)]
 pub struct WasdkDevice {
     pub(crate) device: Arc<GpuDevice>,
+    // Immutable for this handle. Adapter capabilities and enabled device features differ.
+    features: Features,
+    limits: Limits,
     /// How many error scopes are open, so a pop out of order is caught here.
     open_error_scopes: AtomicU32,
 }
@@ -33,6 +36,8 @@ downcast!(WasdkDevice: dispatch DispatchDevice);
 impl WasdkDevice {
     pub(crate) fn new(device: GpuDevice) -> Self {
         WasdkDevice {
+            features: convert::features_from_wasi(&device.features()),
+            limits: convert::limits_from_wasi(&device.limits()),
             device: Arc::new(device),
             open_error_scopes: AtomicU32::new(0),
         }
@@ -50,11 +55,11 @@ impl WasdkDevice {
 #[allow(unsafe_code)]
 impl DeviceInterface for WasdkDevice {
     fn features(&self) -> Features {
-        convert::features_from_wasi(&self.device.features())
+        self.features
     }
 
     fn limits(&self) -> Limits {
-        convert::limits_from_wasi(&self.device.limits())
+        self.limits.clone()
     }
 
     fn adapter_info(&self) -> AdapterInfo {
