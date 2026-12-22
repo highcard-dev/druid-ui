@@ -5,7 +5,7 @@ npm run dev --workspace=druid-canvas-embedding
 ```
 
 The parent embeds its OpenUI document in `app.wasm`. Its `CanvasApp` loads
-`game.wasm`, built from the adjacent Breakout starter's unchanged Rust guest.
+`game.wasm`, built from the adjacent Breakout example's unchanged Rust guest.
 The static overlay demonstrates click-through controls with no game state or
 command bridge. Each artifact has its own lifecycle, resources and cancellation.
 

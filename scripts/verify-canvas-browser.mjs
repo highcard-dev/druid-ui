@@ -313,7 +313,7 @@ if (
 ) {
   const { chromium } = await import("playwright");
   const hosts = await Promise.all(
-    ["starter-game", "browser-apis", "canvas-embedding"].map((name) =>
+    ["breakout", "browser-apis", "canvas-embedding"].map((name) =>
       serve(`examples/${name}/dist`),
     ),
   );

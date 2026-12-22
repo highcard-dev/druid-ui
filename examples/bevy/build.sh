@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+export CARGO_TARGET_DIR="$PWD/game/target"
 export DRUID_WIT_PATH="$PWD/game/target/wit"
 mkdir -p game/target/public
 rm -rf "$DRUID_WIT_PATH"

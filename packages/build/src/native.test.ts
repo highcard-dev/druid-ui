@@ -388,7 +388,7 @@ nativeTests("canvas world native compilation", () => {
           language,
           wit:
             lifecycle === "game"
-              ? "examples/starter-game/world.wit"
+              ? "examples/breakout/world.wit"
               : "tests/fixtures/standby/world.wit",
           outDir: join(directory, "out"),
         });

@@ -1,4 +1,4 @@
-# Druid canvas game project
+# Breakout Canvas example
 
 Prefer Rust for the game in `guest/src/`. The guest owns `world.wit` and
 implements the generated canvas, viewport, keyboard, pointer and game-session exports.

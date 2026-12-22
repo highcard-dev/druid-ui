@@ -25,9 +25,9 @@ for (const language of languages.length
     language === "rust"
       ? (
           await buildWasm({
-            entry: "examples/starter-game/guest/Cargo.toml",
+            entry: "examples/breakout/guest/Cargo.toml",
             language: "rust",
-            wit: "examples/starter-game/world.wit",
+            wit: "examples/breakout/world.wit",
             name: "rust",
             outDir: ".verification/standby-browser",
           })

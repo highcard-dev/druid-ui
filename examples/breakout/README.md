@@ -1,4 +1,4 @@
-# Rust Breakout starter
+# Rust Breakout example
 
 A canvas-only Rust game: 50 bricks, a paddle and ball, score, three lives,
 win/game-over states, and synthesized collision sounds that start muted.
@@ -13,8 +13,8 @@ npm run dev
 npm run build
 ```
 
-From the SDK checkout, use `npm run dev --workspace=druid-game-starter`.
-Generate an independent project with `druid init my-game --template game`.
+From the SDK checkout, use `npm run dev --workspace=druid-breakout-example`.
+For a new game use [the Bevy starter](../bevy).
 Node 24+ and a JSPI-capable browser are required. Keep `guest/Cargo.lock`.
 
 ## Live preview in Druid

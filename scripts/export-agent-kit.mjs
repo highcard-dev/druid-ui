@@ -20,7 +20,15 @@ for (const path of (
   .sort()) {
   files[path] = await readFile(join(template, path), "utf8");
 }
-await writeFile(join(target, "apps/frontends/spa-app/public/llm.txt"), guide);
+const publicDir = join(target, "apps/frontends/spa-app/public");
+await writeFile(join(publicDir, "llm.txt"), guide);
+for (const name of ["components", "browser-apis"]) {
+  await writeFile(join(publicDir, "llm", name + ".md"), files["reference/" + name + ".md"]);
+}
+await writeFile(
+  join(publicDir, "llm/games.md"),
+  await readFile(join(root, "src/games.md"), "utf8"),
+);
 await writeFile(
   join(target, "apps/services/core/src/mcp/agent-kit.json"),
   JSON.stringify({ version, guide, files }, null, 2) + "\n",

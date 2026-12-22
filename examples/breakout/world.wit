@@ -1,6 +1,6 @@
-package example:starter-game;
+package example:breakout;
 
-world starter-game {
+world breakout {
     import druid:openui/animation;
     import druid:openui/audio;
     import druid:openui/canvas;

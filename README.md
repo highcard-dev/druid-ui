@@ -189,14 +189,13 @@ The helper uses `druid:openui/host` for logging and tool calls. Export keyboard
 and pointer handlers separately when the world declares them. Rust guests should return from `init` after
 setup and use `wit_bindgen::spawn_local` with `async-spawn` for animation.
 
-Create a complete Rust Breakout app with:
+New games start with Sunwake, a playable Rust and Bevy game using Druid’s WASI WebGPU backend.
 
 ```sh
 druid init my-game --template game
 ```
 
-See [the game starter](examples/starter-game) for controls, deterministic
-simulation tests and document-free standalone Rust builds.
+See [the Bevy game starter](examples/bevy) for scene setup, controls, assets and browser checks. [Breakout](examples/breakout) demonstrates lower-level Canvas APIs.
 
 Add imports for saves, clocks, randomness, fullscreen or controllers as needed. Canvas execution now defaults to dedicated workers;
 the explicit trusted `main-thread` option preserves legacy integrations.
