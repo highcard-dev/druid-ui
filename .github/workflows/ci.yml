@@ -87,6 +87,10 @@ jobs:
           npm run test:game:browser
           node scripts/verify-standby-browser.mjs rust typescript
 
+      - name: Install component tools for the Bevy package build
+        if: matrix.node-version == 24
+        run: cargo install --locked wasm-tools --version 1.262.0
+
       - name: Verify packed packages and generated projects
         if: matrix.node-version == 24
         run: npm run verify:packages

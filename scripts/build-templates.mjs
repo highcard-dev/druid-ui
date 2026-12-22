@@ -74,23 +74,25 @@ for (const name of [
     // Local previews must run against the same revision as the Rust adapter.
     // The registry publisher passes an explicit, released SDK version.
     if (!process.argv[2]) {
-      const host = join(directory, "../packages/host");
-      await access(join(host, "dist/index.js"));
-      const sdk = join(directory, "dist/game/sdk");
-      await mkdir(sdk, { recursive: true });
-      const args = [
-        "pack",
-        "--ignore-scripts",
-        "--silent",
-        "--pack-destination",
-        sdk,
-      ];
-      const archive = execFileSync(
-        process.env.npm_execpath ? process.execPath : "npm",
-        process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args,
-        { cwd: host, encoding: "utf8" },
-      ).trim();
-      manifest.dependencies["@druid-ui/host"] = "file:sdk/" + archive;
+      for (const name of ["client", "host"]) {
+        const host = join(directory, "../packages", name);
+        await access(join(host, "dist/index.js"));
+        const sdk = join(directory, "dist/game/sdk");
+        await mkdir(sdk, { recursive: true });
+        const args = [
+          "pack",
+          "--ignore-scripts",
+          "--silent",
+          "--pack-destination",
+          sdk,
+        ];
+        const archive = execFileSync(
+          process.env.npm_execpath ? process.execPath : "npm",
+          process.env.npm_execpath ? [process.env.npm_execpath, ...args] : args,
+          { cwd: host, encoding: "utf8" },
+        ).trim();
+        manifest.dependencies["@druid-ui/" + name] = "file:sdk/" + archive;
+      }
     }
   }
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
