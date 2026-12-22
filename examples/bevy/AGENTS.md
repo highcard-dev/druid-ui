@@ -16,5 +16,5 @@ The React page is a local host, and the guest needs no JavaScript or iframe.
   changing the game. Check worker and main-thread runs, keyboard, touch,
   resizing, restart and persistence when applicable.
 - Keep the WASM component and packaged assets together. Check the target
-  host supports the component imports, asset manifest and size budget before
+  host supports the component imports, bundle-relative assets and size budget before
   publishing. The local host settings do not change platform limits.

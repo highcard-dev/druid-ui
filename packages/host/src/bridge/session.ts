@@ -34,8 +34,8 @@ export interface CanvasRuntimeLimits {
   maxSaveValueBytes?: number;
 }
 export interface CanvasRuntimeOptions {
-  /** Trusted manifest for this canvas only. */
-  packageAssets?: import("./browser/package-assets").PackageAssets;
+  /** Trusted HTTP(S) directory of this canvas’s published files, ending in /. */
+  bundleBaseUrl?: string;
   execution?: "worker" | "main-thread";
   active?: boolean;
   /** Lock the Canvas pointer on a trusted click. */
@@ -99,7 +99,7 @@ export async function startCanvasSession(
     environment.confirmHttpRequest,
     {
       storageId: options.storageId,
-      packageAssets: options.packageAssets,
+      bundleBaseUrl: options.bundleBaseUrl,
       maxBytes: options.limits?.maxSaveBytes,
       maxValueBytes: options.limits?.maxSaveValueBytes,
       maxResources:

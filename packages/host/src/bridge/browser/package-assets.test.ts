@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createBrowserInterop } from "./index";
 
-const integrity = "sha256-" + "a".repeat(43) + "=";
-const url = "https://cdn.test/pkg/42/font.ttf";
+const bundleBaseUrl = "https://cdn.test/pkg/42/";
+const url = "https://cdn.test/pkg/42/ui/font.ttf";
 const get = { url: "druid-asset:///ui/font.ttf", method: "GET", headers: [] };
 function setup() {
   const controller = new AbortController();
@@ -12,13 +12,13 @@ function setup() {
   const fetcher = vi.fn(async () => new Response(new Uint8Array([5, 7])));
   vi.stubGlobal("fetch", fetcher);
   const request = createBrowserInterop(controller.signal, confirm, {
-    packageAssets: { "ui/font.ttf": { url, integrity } },
+    bundleBaseUrl,
   }).imports["druid:openui/http"].request;
   return { controller, request, confirm, fetcher };
 }
 afterEach(() => vi.unstubAllGlobals());
 
-it("coalesces host-pinned downloads and isolates the cached bytes", async () => {
+it("coalesces bundle-relative downloads and isolates the cached bytes", async () => {
   const { controller, request, confirm, fetcher } = setup();
   const [first, second] = await Promise.all([request(get), request(get)]);
   first.body[0] = 0;
@@ -28,7 +28,7 @@ it("coalesces host-pinned downloads and isolates the cached bytes", async () => 
   expect(fetcher).toHaveBeenCalledWith(
     url,
     expect.objectContaining({
-      integrity,
+      referrerPolicy: "no-referrer",
       method: "GET",
       credentials: "omit",
       redirect: "error",
@@ -40,7 +40,7 @@ it("coalesces host-pinned downloads and isolates the cached bytes", async () => 
   controller.abort();
   await expect(async () => request(get)).rejects.toMatch(/abort/i);
 });
-it("requires approval for every direct network request, even a manifest URL", async () => {
+it("requires approval for every direct network request, even a bundle URL", async () => {
   const { request, confirm, fetcher } = setup();
   for (const target of [url, url, "https://other.test/asset"]) {
     await expect(request({ ...get, url: target })).rejects.toBe("denied");
@@ -48,19 +48,29 @@ it("requires approval for every direct network request, even a manifest URL", as
   expect(confirm).toHaveBeenCalledTimes(3);
   expect(fetcher).not.toHaveBeenCalled();
 });
-it("rejects unknown paths, headers, bodies and writes without network access", async () => {
+it("rejects invalid paths, headers, bodies and writes without network access", async () => {
   const { request, confirm, fetcher } = setup();
   for (const name of [
-    "unknown",
+    "",
+    ".",
+    "..",
+    "a//b",
+    "a/./b",
+    "%2e%2e/x",
+    "a\\b",
+    "a#b",
+    "a /b",
+    "é".repeat(257),
     "ui/../ui/font.ttf",
     "ui/font.ttf?x",
     "ui%2ffont.ttf",
-    "__proto__",
+    "https://other.test/x",
+    "//other.test/x",
     "/ui/font.ttf",
   ]) {
     await expect(
       request({ ...get, url: "druid-asset:///" + name }),
-    ).rejects.toBe("Unknown package asset");
+    ).rejects.toBe("Invalid package asset path");
   }
   await expect(request({ ...get, headers: [["x-test", "x"]] })).rejects.toBe(
     "Package assets require a plain GET",
@@ -76,24 +86,38 @@ it("rejects unknown paths, headers, bodies and writes without network access", a
 });
 it("drops failed reads so a later request retries", async () => {
   const { request, fetcher } = setup();
-  fetcher.mockRejectedValueOnce(Error("integrity failure"));
-  await expect(request(get)).rejects.toBe("integrity failure");
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await expect(request(get)).rejects.toBe("Package asset failed (404)");
   expect((await request(get)).status).toBe(200);
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
-it("rejects unsafe package descriptors before fetching", async () => {
+it("encodes nested Core paths without changing the publication", async () => {
+  const { request, fetcher } = setup();
+  await request({ ...get, url: "druid-asset:///textures/über game+1.png" });
+  expect(fetcher).toHaveBeenCalledWith(
+    bundleBaseUrl + "textures/%C3%BCber%20game%2B1.png",
+    expect.anything(),
+  );
+});
+
+it("requires a trusted directory before fetching", async () => {
   const { fetcher, confirm } = setup();
-  for (const entry of [
-    { url, integrity: "" },
-    { url: "data:text/plain,test", integrity },
-    { url: "https://user@assets.test/file", integrity },
+  for (const base of [
+    undefined,
+    "data:text/plain,test",
+    "https://user@assets.test/",
+    "https://assets.test/file",
+    "https://assets.test/?key",
+    "https://assets.test/#fragment",
   ]) {
-    const api = createBrowserInterop(new AbortController().signal, confirm, {
-      packageAssets: { "ui/font.ttf": entry },
-    });
-    await expect(api.imports["druid:openui/http"].request(get)).rejects.toBe(
-      "Invalid package asset descriptor",
+    const api = createBrowserInterop(
+      new AbortController().signal,
+      confirm,
+      base ? { bundleBaseUrl: base } : {},
+    );
+    await expect(api.imports["druid:openui/http"].request(get)).rejects.toMatch(
+      /package asset/i,
     );
   }
   expect(fetcher).not.toHaveBeenCalled();

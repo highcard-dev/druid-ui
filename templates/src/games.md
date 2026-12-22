@@ -19,7 +19,7 @@ Read AGENTS.md and README.md. Confirm the starter contains game/Cargo.toml and g
 
 - Start from Sunwake. Keep `bevy_druid::game!(configure)` and register startup and update systems in game/src/lib.rs. Replace the rules in game/src/race.rs and the scene in game/src/scenery.rs. Use a Camera2d for 2D or a Camera3d for 3D.
 - The adapter owns the window, frame scheduling, input and rendering. Keep gameplay, HUD and controls in Bevy. Avoid guest JavaScript, iframes and Bevy forks.
-- Use AssetServer and package-assets.mjs for packaged assets. Keep the matching host manifest, asset files and licenses with the component. Preserve the Cargo lockfile, platform patches and vendored sdk/.
+- Use AssetServer and package-assets.mjs for packaged assets. List files and licenses in scroll.yaml under `ui.assets`. Load assets by their paths relative to the bundle root. For the starter, use `--bundle-root game/target/public`, `ui.wasm: game.wasm` and `ui.assets: [hud.ttf, FiraMono-LICENSE]`. Preserve the Cargo lockfile, platform patches and vendored sdk/.
 - Rebuild with npm run game after Rust edits and reload the same URL. Run npm run build and npm run verify. Update verify.mjs as gameplay changes. Test the default worker and ?main, keyboard, touch, resize and restart.
 - The component is game/target/public/game.wasm. The standalone preview is game/target/site/. Verify host support for WASI WebGPU, package assets and the artifact budget before publishing. The example’s local limits do not change Druid’s published host.
 
