@@ -7,9 +7,9 @@ use crate::wasi::{
     random::random,
 };
 use std::cell::{Cell, RefCell};
-#[path = "../starter-game/guest/src/layout.rs"]
+#[path = "../breakout/guest/src/layout.rs"]
 mod layout;
-#[path = "../starter-game/guest/src/render.rs"]
+#[path = "../breakout/guest/src/render.rs"]
 mod render;
 #[path = "simulation.rs"]
 mod simulation;

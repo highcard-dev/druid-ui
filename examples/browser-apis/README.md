@@ -238,5 +238,5 @@ being present in WIT does not make unsupported browser features available.
 
 `npm run test:canvas:browser` from the SDK root exercises built game, embedding,
 gallery and diagnostic artifacts in Chromium after `npm run build:examples`.
-The game starter is at [../starter-game](../starter-game). Children are served
+The Canvas example is at [../breakout](../breakout). Children are served
 independently; relative WASM URLs resolve against the gallery artifact URL.

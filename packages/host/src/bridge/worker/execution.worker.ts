@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { wasiWebgpu } from "../browser/wasi-webgpu";
 import { viewportMetrics } from "../../browser/viewport";
 import { rtcBindings } from "../browser/webrtc";
 import { mediaBindings } from "../browser/capture";
@@ -244,6 +245,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
       }),
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
+      ...wasiWebgpu(surfaces, resources, signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
       ...mediaCapture.imports,
       "druid:openui/webrtc": rtcBindings(

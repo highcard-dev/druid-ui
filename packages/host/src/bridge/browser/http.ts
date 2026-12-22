@@ -1,3 +1,8 @@
+import {
+  assetPrefix,
+  packageReader,
+  type PackageAssets,
+} from "./package-assets";
 import type { BrowserImports } from "@druid-ui/client/types";
 
 export type ConfirmHttpRequest = (url: string) => Promise<unknown>;
@@ -47,9 +52,20 @@ export async function requestHttp(
 export function http(
   signal: AbortSignal,
   confirm?: ConfirmHttpRequest,
+  assets?: PackageAssets,
 ): BrowserImports["druid:openui/http"] {
+  const read = packageReader(signal, assets);
   return {
     async request({ url, method, headers, body }) {
+      if (url.startsWith(assetPrefix)) {
+        if (method !== "GET" || headers.length || body !== undefined)
+          throw Error("Package assets require a plain GET");
+        return {
+          status: 200,
+          headers: [],
+          body: await read(url.slice(assetPrefix.length)),
+        };
+      }
       const response = await requestHttp(
         {
           url,

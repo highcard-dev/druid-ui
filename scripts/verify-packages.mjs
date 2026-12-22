@@ -47,13 +47,16 @@ for (const name of ["client", "platform", "host", "build"]) {
   if (name === "platform") {
     assert.ok(files.includes("wit/platform.wit"));
     assert.ok(files.includes("api.d.ts"));
-    assert.ok(!files.some(file => /internal/i.test(file)));
+    assert.ok(!files.some((file) => /internal/i.test(file)));
   }
   if (name === "client") {
     assert.ok(files.includes("wit/canvas-client.wit"));
     assert.ok(files.includes("wit/viewport.wit"));
     assert.ok(files.includes("generated/bindings.d.ts"));
     assert.ok(files.includes("wit/scroll.wit"));
+    assert.ok(files.includes("wit/gpu-surface.wit"));
+    assert.ok(files.includes("wit/deps/webgpu/webgpu.wit"));
+    assert.ok(files.includes("generated/interfaces/wasi-webgpu-webgpu.d.ts"));
     assert.ok(files.includes("wit/game.wit"));
     assert.ok(files.includes("wit/deps/keyvalue/store.wit"));
     assert.ok(files.includes("dist/game.js"));
@@ -83,13 +86,43 @@ for (const name of ["client", "platform", "host", "build"]) {
   packed.set(metadata.name, join(work, metadata.filename));
 }
 
-for (const template of ["platform", "starter", "starter-client", "custom-wit", "game"]) {
+for (const template of [
+  "platform",
+  "starter",
+  "starter-client",
+  "custom-wit",
+  "game",
+]) {
   const directory = join(work, template);
-  await cp(join(root, "templates/dist", template), directory, { recursive: true });
+  await cp(join(root, "templates/dist", template), directory, {
+    recursive: true,
+  });
   const files = await readdir(directory, { recursive: true });
-  for (const file of ["world.wit", "deps/openui/client.wit", "guest/Cargo.toml",
-    "guest/Cargo.lock", "guest/src/lib.rs"]) assert.ok(files.includes(file), file);
-  assert.ok(!files.some(file => file.startsWith("guest/target/") || file === "src/client/index.ts"));
+  const game = template === "game";
+  for (const file of game
+    ? [
+        "game/Cargo.toml",
+        "game/Cargo.lock",
+        "game/src/lib.rs",
+        "sdk/client/wit/client.wit",
+        "sdk/bevy-druid/guest.wit",
+      ]
+    : [
+        "world.wit",
+        "deps/openui/client.wit",
+        "guest/Cargo.toml",
+        "guest/Cargo.lock",
+        "guest/src/lib.rs",
+      ])
+    assert.ok(files.includes(file), file);
+  assert.ok(
+    !files.some(
+      (file) =>
+        file.startsWith("guest/target/") ||
+        file.startsWith("game/target/") ||
+        file === "src/client/index.ts",
+    ),
+  );
   const manifestFile = join(directory, "package.json");
   const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
   for (const section of ["dependencies", "devDependencies"])
@@ -104,33 +137,17 @@ for (const template of ["platform", "starter", "starter-client", "custom-wit", "
     directory,
   );
   run(npm, ["run", "build"], directory);
-  assert.ok((await readdir(join(directory, "dist"))).length > 0);
-  assert.ok(
-    (await readFile(join(directory, "AGENTS.md"), "utf8")).includes(
-      "DRUID_WIT_PATH",
-    ),
-  );
-  assert.ok(
-    (await readFile(join(directory, "AGENTS.md"), "utf8")).includes(
-      "Prefer Rust",
-    ),
-  );
-  if (template === "game") {
-    assert.ok(
-      (await readFile(join(directory, "world.wit"), "utf8")).includes(
-        'export druid:openui/game-session;',
-      ),
-    );
-    assert.ok(
-      !(await readdir(join(directory, "src"))).some((file) =>
-        file.endsWith(".openui"),
-      ),
-    );
-    assert.ok(
-      (await readFile(join(directory, "AGENTS.md"), "utf8")).includes(
-        "game-session",
-      ),
-    );
+  const instructions = await readFile(join(directory, "AGENTS.md"), "utf8");
+  if (game) {
+    const site = await readdir(join(directory, "game/target/site"));
+    for (const file of ["index.html", "game.wasm", "FiraMono-LICENSE"])
+      assert.ok(site.includes(file), file);
+    assert.ok(site.some((file) => file.endsWith(".ttf")));
+    assert.match(instructions, /Bevy/);
+  } else {
+    assert.ok((await readdir(join(directory, "dist"))).length > 0);
+    assert.ok(instructions.includes("DRUID_WIT_PATH"));
+    assert.ok(instructions.includes("Prefer Rust"));
   }
   console.log(`PASS packed/scaffolded ${template}`);
   // Keep source fixtures for inspection without retaining three dependency trees.

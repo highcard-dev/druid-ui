@@ -1,0 +1,11 @@
+[package]
+name = "druid-wgpu-wasi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[dependencies]
+wgpu = {version = "=30.0.2", default-features=false, features=["custom","wgsl"]}
+wit-bindgen = {version="=0.63.0",features=["async-spawn","futures-stream"]}
+futures = "0.3"

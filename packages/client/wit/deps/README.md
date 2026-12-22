@@ -17,3 +17,6 @@ repositories have no separate license file.
 
 These are WASI proposal contracts, not finalized 1.0 standards. Browser adapters
 grant only the listed capabilities, never filesystem or native socket access.
+
+The WebGPU proposal is pinned to 0.3.0-rc.2. The file in webgpu/ is an
+unmodified copy of [WebAssembly/wasi-webgpu](https://github.com/WebAssembly/wasi-webgpu/blob/6a776bada0b66d3dbf9da304a49ff2947ce4e1f8/wit/webgpu.wit).

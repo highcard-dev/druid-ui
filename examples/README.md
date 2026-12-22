@@ -7,11 +7,12 @@ the supported QuickJS guest path. React hosts remain TypeScript in both cases.
 
 | Example                                                    | Demonstrates                                                                  | Workspace                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
+| [Sunwake](bevy) | Default game starter with stock Bevy 3D and UI through WASI WebGPU | `druid-game-starter` |
 | [persistence](persistence) | Scoped IndexedDB through the draft WASI key-value store | `druid-persistence-example` |
 | [fullscreen](fullscreen) | Trusted fullscreen controls, live state and responsive rendering | `druid-fullscreen-example` |
 | [gamepad](gamepad) | Twin-stick arena with controller, keyboard/touch and checkpoints | `druid-gamepad-example` |
 | [clocks-randomness](clocks-randomness) | WASI wall/monotonic clocks, timers, secure randomness and seeded replay | `druid-clocks-randomness-example` |
-| [starter-game](starter-game)                               | Canvas-only Rust Breakout, keyboard/touch, audio and deterministic simulation | `druid-game-starter`            |
+| [breakout](breakout)                               | Canvas-only Rust Breakout, keyboard/touch, audio and deterministic simulation | `druid-breakout-example`            |
 | [canvas-embedding](canvas-embedding)                       | OpenUI Viewport/CanvasApp/Overlay reusing the game guest                      | `druid-canvas-embedding`        |
 | [browser-apis](browser-apis)                               | Independent gallery scenes, canvas Invaders and inline API diagnostics        | `druid-browser-apis-example`    |
 | [starter](starter)                                         | Settings form, custom WASM action, async tools, save/reset                    | `druid-openui-starter`          |

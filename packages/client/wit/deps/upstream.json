@@ -33,5 +33,13 @@
     [
       "store.wit"
     ]
+  ],
+  [
+    "webgpu",
+    "wasi-webgpu",
+    "6a776bada0b66d3dbf9da304a49ff2947ce4e1f8",
+    [
+      "webgpu.wit"
+    ]
   ]
 ]

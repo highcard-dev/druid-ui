@@ -82,6 +82,7 @@ export function BrowserCanvasApp({
       parentHandlesLoading={!!activity}
       canvasRuntime={{
         ...environment.canvasRuntime,
+        packageAssets: undefined,
         controls:
           activity === "active"
             ? environment.canvasRuntime?.controls

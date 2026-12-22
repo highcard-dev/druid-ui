@@ -2,4 +2,4 @@
 "@druid-ui/client": patch
 ---
 
-Document Druid live preview in the generated Breakout starter.
+Use Bevy and WASI WebGPU for the game template. Keep Breakout as a Canvas example.

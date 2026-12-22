@@ -66,7 +66,9 @@ jobs:
         if: matrix.node-version == 24
         run: npm run test:rust
 
-      - name: Verify deterministic game simulations
+      - name: Verify the generated Bevy game starter
+        run: node scripts/verify-game-template.mjs
+      - name: Run game simulations
         run: npm run test:games
 
       - name: Verify portable WASI async interoperability
@@ -84,6 +86,10 @@ jobs:
           node scripts/verify-webrtc.mjs
           npm run test:game:browser
           node scripts/verify-standby-browser.mjs rust typescript
+
+      - name: Install component tools for the Bevy package build
+        if: matrix.node-version == 24
+        run: cargo install --locked wasm-tools --version 1.262.0
 
       - name: Verify packed packages and generated projects
         if: matrix.node-version == 24
@@ -149,7 +155,14 @@ jobs:
         run: |
           version=$(npm view @druid-ui/client@next version)
           for package in build host; do npm view "@druid-ui/$package@$version" version; done
+          # A new Bevy scaffold requires the released WASI WebGPU host.
+          npm view "@druid-ui/host@$version" dependencies --json | node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const deps = JSON.parse(readFileSync(0, "utf8"));
+            if (!deps["@wasi-gfx/wasi-gfx-shim"]) throw Error("Release the WASI WebGPU host before publishing the game template");
+          '
           node scripts/build-templates.mjs "$version"
+          node scripts/verify-game-template.mjs
       - uses: highcard-dev/scrolls/.github/actions/publish-templates@9e1c5d4b3c255eba61ff83650b4a1c68085e44dd
         with:
           directory: templates/dist

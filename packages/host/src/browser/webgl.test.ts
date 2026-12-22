@@ -571,3 +571,31 @@ describe("typed WebGL offscreen render targets", () => {
     api.destroy(result.target);
   });
 });
+
+it("reuses draw state but validates handles and invalidates overwritten texture bindings", () => {
+  const { api, gl, context, program } = fixture();
+  const texture = api.createTexture(context, 1, 1, new Uint8Array(4), false);
+  const draw = () =>
+    api.drawTextured(
+      context,
+      program,
+      [],
+      [],
+      4,
+      0,
+      3,
+      [{ name: "tex", unit: 0, texture }],
+      undefined,
+    );
+  gl.bindTexture.mockClear();
+  draw();
+  draw();
+  expect(gl.bindTexture).toHaveBeenCalledTimes(1);
+  expect(gl.useProgram).toHaveBeenCalledTimes(1);
+  expect(gl.viewport).toHaveBeenCalledTimes(1);
+  api.createTexture(context, 1, 1, new Uint8Array(4), false);
+  draw();
+  expect(gl.bindTexture).toHaveBeenCalledTimes(3);
+  api.destroy(texture);
+  expect(draw).toThrow();
+});

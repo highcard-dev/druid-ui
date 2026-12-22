@@ -103,6 +103,7 @@ export function CanvasSession({
     runtime.storageId,
     runtime.group,
     JSON.stringify(runtime.limits),
+    JSON.stringify(runtime.packageAssets),
   ]);
   useEffect(() => {
     const controls = runtime.controls;

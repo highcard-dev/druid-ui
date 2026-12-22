@@ -1,5 +1,5 @@
 mod game;
-#[path = "../../../../starter-game/guest/src/layout.rs"]
+#[path = "../../../../breakout/guest/src/layout.rs"]
 mod layout;
 use crate::druid::openui::{animation, audio, canvas, host};
 use crate::exports::druid::openui::keyboard::{EventKind, KeyEvent};

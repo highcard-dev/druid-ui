@@ -19,6 +19,17 @@ export function webgl(
   surfaces: Surfaces<CanvasSurface>,
   resources: Resources,
 ): BrowserImports["druid:openui/webgl"] {
+  // Only this bridge owns the context. Keep handle checks on every draw,
+  // even when a native binding can be reused.
+  const states = new WeakMap<
+    WebGL2RenderingContext,
+    {
+      width: number;
+      height: number;
+      program?: WebGLProgram;
+      textures: Map<number, WebGLTexture>;
+    }
+  >();
   const targets = new WeakMap<WebGL2RenderingContext, RenderTarget>();
   const unbind = (gl: WebGL2RenderingContext, target: RenderTarget) => {
     if (targets.get(gl) === target) {
@@ -43,7 +54,10 @@ export function webgl(
   };
   const context = (id: number) => {
     const gl = resources.get<WebGL2RenderingContext>(id, "webgl");
-    if (gl.isContextLost()) throw new Error("WebGL context lost");
+    if (gl.isContextLost()) {
+      states.delete(gl);
+      throw new Error("WebGL context lost");
+    }
     return gl;
   };
   const owned = <T>(id: number, kind: string, gl: WebGL2RenderingContext) => {
@@ -65,18 +79,27 @@ export function webgl(
     const gl = context(id);
     const p = owned<Program>(program, "gl-program", gl);
     const target = targets.get(gl);
-    gl.viewport(
-      0,
-      0,
-      target?.width ?? gl.drawingBufferWidth,
-      target?.height ?? gl.drawingBufferHeight,
-    );
+    let state = states.get(gl);
+    if (!state) {
+      state = { width: -1, height: -1, textures: new Map() };
+      states.set(gl, state);
+    }
+    const width = target?.width ?? gl.drawingBufferWidth;
+    const height = target?.height ?? gl.drawingBufferHeight;
+    if (state.width !== width || state.height !== height) {
+      gl.viewport(0, 0, width, height);
+      state.width = width;
+      state.height = height;
+    }
     if (clear) {
       if (clear.length !== 4) throw new Error("Clear color needs four values");
       gl.clearColor(clear[0]!, clear[1]!, clear[2]!, clear[3]!);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     }
-    gl.useProgram(p.program);
+    if (state.program !== p.program) {
+      gl.useProgram(p.program);
+      state.program = p.program;
+    }
     const bindAttribute = (a: (typeof attributes)[number]) => {
       gl.bindBuffer(
         gl.ARRAY_BUFFER,
@@ -135,8 +158,11 @@ export function webgl(
         binding.unit >= maxUnits
       )
         throw new Error("Invalid WebGL texture unit");
-      gl.activeTexture(gl.TEXTURE0 + binding.unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (state.textures.get(binding.unit) !== texture) {
+        gl.activeTexture(gl.TEXTURE0 + binding.unit);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        state.textures.set(binding.unit, texture);
+      }
       gl.uniform1i(location(binding.name), binding.unit);
     }
     try {
@@ -250,6 +276,7 @@ export function webgl(
       const texture = gl.createTexture();
       if (!texture) throw new Error("Cannot allocate WebGL texture");
       try {
+        states.get(gl)?.textures.clear();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(
           gl.TEXTURE_2D,

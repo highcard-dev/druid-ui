@@ -11,6 +11,9 @@ React/TypeScript remains the host language, and TypeScript guests remain support
 Canvas-only guests draw their own UI and controls through the same browser WIT
 bindings. Each artifact implements exactly one lifecycle.
 
+[Sunwake](examples/bevy) runs the stock Bevy 3D renderer and UI in a single
+Druid component through the experimental WASI WebGPU backend.
+
 | Package            | Responsibility                                                 |
 | ------------------ | -------------------------------------------------------------- |
 | `@druid-ui/host`   | React runtime, asset loading, state bridge, instance lifecycle |
@@ -186,14 +189,13 @@ The helper uses `druid:openui/host` for logging and tool calls. Export keyboard
 and pointer handlers separately when the world declares them. Rust guests should return from `init` after
 setup and use `wit_bindgen::spawn_local` with `async-spawn` for animation.
 
-Create a complete Rust Breakout app with:
+New games start with Sunwake, a playable Rust and Bevy game using Druid’s WASI WebGPU backend.
 
 ```sh
 druid init my-game --template game
 ```
 
-See [the game starter](examples/starter-game) for controls, deterministic
-simulation tests and document-free standalone Rust builds.
+See [the Bevy game starter](examples/bevy) for scene setup, controls, assets and browser checks. [Breakout](examples/breakout) demonstrates lower-level Canvas APIs.
 
 Add imports for saves, clocks, randomness, fullscreen or controllers as needed. Canvas execution now defaults to dedicated workers;
 the explicit trusted `main-thread` option preserves legacy integrations.
@@ -543,3 +545,5 @@ and `node scripts/verify-webrtc.mjs` after building the SDK. These exercise
 a Rust guest with direct and RPC bindings, simulated capture, WSS and local
 peer negotiation in Chromium. Real devices and cross-browser operation need
 separate testing.
+
+See [WASI WebGPU on Druid](docs/wasi-webgpu.md) for the upstream graphics interface, the canvas bridge and the Rust browser test.

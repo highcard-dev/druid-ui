@@ -185,6 +185,18 @@ interface pointer-lock {
 }
 ```
 
+## gpu-surface.wit
+
+```wit
+package druid:openui;
+
+/// Acquire the browser context of an existing guest-owned canvas.
+interface gpu-surface {
+    use wasi:webgpu/webgpu@0.3.0-rc.2.{gpu-canvas-context};
+    open: func(surface: u32) -> result<gpu-canvas-context, string>;
+}
+```
+
 ## host.wit
 
 ```wit
@@ -215,7 +227,9 @@ interface http {
         headers: list<tuple<string, string>>,
         body: list<u8>,
     }
-    /// Every request asks for approval, including retries. Non-2xx responses fail.
+    /// Every HTTP(S) request asks for approval, including retries. Non-2xx responses fail.
+    /// A plain GET for druid-asset:///path reads only an exact host-approved
+    /// package entry. Missing entries fail without a network fallback.
     /// GET/HEAD ignore body. Cancelled when the guest is disposed. No JSON transport.
     request: async func(options: request-options) -> result<response, string>;
 }

@@ -1,6 +1,6 @@
 {
   "name": "@druid-ui/host",
-  "version": "4.0.0-rc.12",
+  "version": "4.0.0-rc.13",
   "type": "module",
   "repository": {
     "type": "git",
@@ -20,8 +20,9 @@
     "build": "vite build && tsc --emitDeclarationOnly"
   },
   "dependencies": {
-    "@druid-ui/client": "4.0.0-rc.12",
-    "@bytecodealliance/jco-transpile": "0.23.0"
+    "@bytecodealliance/jco-transpile": "0.26.0",
+    "@druid-ui/client": "4.0.0-rc.13",
+    "@wasi-gfx/wasi-gfx-shim": "0.1.0"
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.0.2",

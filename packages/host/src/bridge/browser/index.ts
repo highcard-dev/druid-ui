@@ -1,3 +1,4 @@
+import { wasiWebgpu } from "./wasi-webgpu";
 import { webrtc } from "./webrtc";
 import { capture } from "./capture";
 import type { BrowserImports } from "@druid-ui/client/types";
@@ -45,6 +46,7 @@ export function createBrowserInterop(
     fullscreenTarget?: () => HTMLElement | null;
     focused?: () => boolean;
     maxResources?: number;
+    packageAssets?: import("./package-assets").PackageAssets;
     canvas?: HTMLCanvasElement;
     animation?: AnimationClock;
   } = {},
@@ -78,9 +80,13 @@ export function createBrowserInterop(
       "druid:openui/gamepad": {
         snapshot: () => sampleGamepads(options.focused?.() ?? false),
       },
-      "druid:openui/http": imports(http(signal, confirmHttpRequest), signal),
+      "druid:openui/http": imports(
+        http(signal, confirmHttpRequest, options.packageAssets),
+        signal,
+      ),
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
+      ...wasiWebgpu(surfaces, resources, signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
       "druid:openui/audio": imports(
         audio(resources, signal, options.media),

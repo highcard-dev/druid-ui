@@ -9,9 +9,9 @@ export default defineConfig({
       document: "src/view.openui",
     }),
     druidUI({
-      entry: "../starter-game/guest/Cargo.toml",
+      entry: "../breakout/guest/Cargo.toml",
       language: "rust",
-      wit: "../starter-game/world.wit",
+      wit: "../breakout/world.wit",
       name: "game",
     }),
   ],

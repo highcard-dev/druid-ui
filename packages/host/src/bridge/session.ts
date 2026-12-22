@@ -34,6 +34,8 @@ export interface CanvasRuntimeLimits {
   maxSaveValueBytes?: number;
 }
 export interface CanvasRuntimeOptions {
+  /** Trusted manifest for this canvas only. */
+  packageAssets?: import("./browser/package-assets").PackageAssets;
   execution?: "worker" | "main-thread";
   active?: boolean;
   /** Lock the Canvas pointer on a trusted click. */
@@ -97,6 +99,7 @@ export async function startCanvasSession(
     environment.confirmHttpRequest,
     {
       storageId: options.storageId,
+      packageAssets: options.packageAssets,
       maxBytes: options.limits?.maxSaveBytes,
       maxValueBytes: options.limits?.maxSaveValueBytes,
       maxResources:
@@ -327,6 +330,7 @@ export async function startCanvasSession(
         }
       }, 250);
       let parkDeadline: number | undefined;
+      let previous: BrowserState | undefined;
       let frame = 0;
       const snapshot = () => {
         if (controller.signal.aborted || stopping) return;
@@ -339,13 +343,16 @@ export async function startCanvasSession(
           parkDeadline = undefined;
           worker.postMessage({ kind: "park" });
         }
-        if (!speculative)
-          worker.postMessage({
+        if (!speculative) {
+          const state: BrowserState = {
             kind: "browser-state",
             gamepads: browser.imports["druid:openui/gamepad"].snapshot(),
             pointerLock: browser.imports["druid:openui/pointer-lock"].state(),
             fullscreen: browser.imports["druid:openui/fullscreen"].state(),
-          } satisfies BrowserState);
+          };
+          if (needsSnapshot(previous, state)) worker.postMessage(state);
+          previous = state;
+        }
         frame = requestAnimationFrame(snapshot);
       };
       frame = requestAnimationFrame(snapshot);
@@ -436,4 +443,22 @@ export interface BrowserState {
   gamepads: GamepadState[];
   fullscreen: FullscreenStatus;
   pointerLock: PointerLockStatus;
+}
+
+// Keep every connected gamepad sample and its final disconnect. Without
+// gamepads, only focus/ownership transitions need to cross the worker boundary.
+export function needsSnapshot(
+  old: BrowserState | undefined,
+  state: BrowserState,
+) {
+  return (
+    !old ||
+    old.gamepads.length > 0 ||
+    state.gamepads.length > 0 ||
+    old.fullscreen.active !== state.fullscreen.active ||
+    old.fullscreen.supported !== state.fullscreen.supported ||
+    old.pointerLock.active !== state.pointerLock.active ||
+    old.pointerLock.supported !== state.pointerLock.supported ||
+    old.pointerLock.region !== state.pointerLock.region
+  );
 }
