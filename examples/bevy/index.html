@@ -2,95 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sunwake • Bevy on Druid</title>
     <link rel="icon" href="data:," />
-    <title>Sunwake · Druid UI</title>
     <style>
-      * {
-        box-sizing: border-box;
-      }
       html,
       body,
       #root {
-        width: 100%;
         height: 100%;
         margin: 0;
-        overflow: hidden;
-        background: #151337;
-        color: #fff4cf;
-        font: 16px system-ui;
-      }
-      #backend {
-        position: absolute;
-        top: 10px;
-        left: 50%;
-        transform: translateX(-50%);
-        color: #fff4cf;
-        font:
-          600 12px ui-monospace,
-          monospace;
-        text-decoration: none;
-        padding: 5px 10px;
-        background: #15133799;
-        border-radius: 12px;
-      }
-      #backend:hover,
-      #backend:focus-visible {
-        color: #73ffeb;
-        background: #151337;
-      }
-      @media (max-width: 580px), (max-height: 580px) {
-        #backend {
-          display: none;
-        }
-      }
-      #unsupported {
-        padding: 10vh 24px;
-        text-align: center;
-      }
-      #unsupported a {
-        color: #73ffeb;
-      }
-      #loading {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        align-content: center;
-        justify-items: center;
-        gap: 14px;
-        background: radial-gradient(
-          ellipse at 50% 140%,
-          #ae3f74,
-          #211847 65%,
-          #13112b
-        );
-        pointer-events: none;
-      }
-      #loading strong {
-        font: italic 950 clamp(28px, 6vw, 86px) system-ui;
-        letter-spacing: -0.05em;
-      }
-      #loading span {
-        font-size: 12px;
-        letter-spacing: 0.23em;
-        text-transform: uppercase;
-      }
-      progress {
-        accent-color: #7cffe4;
-        width: 160px;
-        height: 5px;
-      }
-      [data-druid-error] {
-        padding: 32px;
-        overflow-wrap: anywhere;
+        background: #201c47;
       }
     </style>
   </head>
   <body>
-    <main id="root"></main>
-    <script type="module" src="/main.tsx"></script>
+    <div id="root"></div>
+    <script type="module" src="./main.jsx"></script>
   </body>
 </html>

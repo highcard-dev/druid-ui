@@ -185,6 +185,18 @@ interface pointer-lock {
 }
 ```
 
+## gpu-surface.wit
+
+```wit
+package druid:openui;
+
+/// Acquire the browser context of an existing guest-owned canvas.
+interface gpu-surface {
+    use wasi:webgpu/webgpu@0.3.0-rc.2.{gpu-canvas-context};
+    open: func(surface: u32) -> result<gpu-canvas-context, string>;
+}
+```
+
 ## host.wit
 
 ```wit

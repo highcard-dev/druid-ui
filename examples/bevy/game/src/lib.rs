@@ -3,20 +3,11 @@ mod scenery;
 use bevy::prelude::*;
 use race::*;
 
-fn main() {
-    App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "Sunwake".into(),
-                fit_canvas_to_parent: true,
-                ..default()
-            }),
-            ..default()
-        }))
-        .init_resource::<Run>()
+bevy_druid::game!(configure);
+fn configure(app: &mut App) {
+    app.init_resource::<Run>()
         .add_systems(Startup, scenery::setup)
-        .add_systems(Update, (play, animate, hud).chain())
-        .run();
+        .add_systems(Update, (play, animate, hud).chain());
 }
 
 #[derive(Resource, Default, Deref, DerefMut)]

@@ -4,12 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "game": "node build-game.mjs",
+    "game": "bash build.sh",
     "dev": "npm run game && vite --host 127.0.0.1",
     "build": "npm run game && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "verify": "node verify.mjs",
-    "verify:webgpu": "node verify.mjs --webgpu"
+    "verify": "node verify.mjs"
   },
   "dependencies": {
     "@druid-ui/host": "4.0.0-rc.12",

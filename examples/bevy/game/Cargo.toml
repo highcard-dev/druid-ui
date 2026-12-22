@@ -1,13 +1,18 @@
 [package]
-name = "sunwake"
-version = "0.1.0"
-edition = "2024"
-publish = false
-
+name="coral"
+version="0.1.0"
+edition="2024"
+publish=false
+[lib]
+crate-type=["cdylib"]
 [dependencies]
-bevy = { version = "=0.20.1", default-features = false, features = ["3d", "ui"] }
-
+bevy = { version = "=0.20.1", default-features = false, features = ["bevy_ui_render","bevy_ui","default_font","bevy_text","bevy_pbr","bevy_core_pipeline","bevy_render","bevy_asset","bevy_window","std","async_executor"] }
+bevy-druid = {path="../../../packages/bevy-druid"}
 [profile.release]
-opt-level = 2
+opt-level = 1
 strip = "debuginfo"
 codegen-units = 32
+
+[patch.crates-io]
+web-time = {path="../../../packages/bevy-druid/web-time"}
+web-task = {path="../../../packages/bevy-druid/web-task"}

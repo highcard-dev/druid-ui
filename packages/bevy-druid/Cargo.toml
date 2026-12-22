@@ -1,0 +1,12 @@
+[package]
+name = "bevy-druid"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features=false, features=["std","async_executor","bevy_render","bevy_core_pipeline","bevy_asset","bevy_window"] }
+wgpu = {version = "=30.0.2",default-features=false,features=["custom","wgsl"]}
+druid-wgpu-wasi = {path="../wgpu-wasi"}
+wit-bindgen={version="=0.63.0",features=["async-spawn"]}
+web-task = "1.1.3"
