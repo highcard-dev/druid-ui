@@ -173,6 +173,13 @@ pub fn limits_from_wasi(limits: &GpuSupportedLimits) -> Limits {
 /// WebGPU does not are not requestable and are left out.
 pub fn limits_to_wasi(limits: &Limits) -> RecordOptionGpuSize64 {
     let record = RecordOptionGpuSize64::new();
+    for (key, value) in required_limits(limits) {
+        record.add(key, Some(value));
+    }
+    record
+}
+
+fn required_limits(limits: &Limits) -> impl Iterator<Item = (&'static str, u64)> {
     let entries: [(&str, u64); 32] = [
         (
             "max-texture-dimension1-d",
@@ -289,10 +296,31 @@ pub fn limits_to_wasi(limits: &Limits) -> RecordOptionGpuSize64 {
         ),
         ("max-immediate-size", limits.max_immediate_size.into()),
     ];
-    for (key, value) in entries {
-        record.add(key, Some(value));
+    // WebKit can reject an unknown maxImmediateSize even at zero. Zero requests
+    // no immediate data, but a positive requirement must reach requestDevice.
+    entries
+        .into_iter()
+        .filter(|&(key, value)| key != "max-immediate-size" || value != 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_omit_immediate_size_when_unused() {
+        let mut limits = Limits::default();
+        limits.max_immediate_size = 0;
+        let baseline = required_limits(&limits).collect::<Vec<_>>();
+        assert!(!baseline.iter().any(|&(key, _)| key == "max-immediate-size"));
+        assert!(baseline.contains(&("max-bind-groups", limits.max_bind_groups.into())));
+
+        limits.max_immediate_size = 16;
+        let mut requested = required_limits(&limits).collect::<Vec<_>>();
+        assert!(requested.contains(&("max-immediate-size", 16)));
+        requested.retain(|&(key, _)| key != "max-immediate-size");
+        assert_eq!(requested, baseline);
     }
-    record
 }
 
 /// The wasi info is strings where wgpu has PCI ids: the description becomes the name and the
