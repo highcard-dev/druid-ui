@@ -1,6 +1,6 @@
 {
   "name": "@druid-ui/host",
-  "version": "4.0.0-rc.13",
+  "version": "4.0.0-rc.14",
   "type": "module",
   "repository": {
     "type": "git",
@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@bytecodealliance/jco-transpile": "0.26.0",
-    "@druid-ui/client": "4.0.0-rc.13",
+    "@druid-ui/client": "4.0.0-rc.14",
     "@wasi-gfx/wasi-gfx-shim": "0.1.0"
   },
   "peerDependencies": {
