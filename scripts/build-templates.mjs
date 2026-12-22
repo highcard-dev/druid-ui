@@ -12,12 +12,17 @@ import {
 import { fileURLToPath } from "node:url";
 import { basename, join } from "node:path";
 const directory = fileURLToPath(new URL("../templates/", import.meta.url));
-await rm(join(directory, "dist"), { recursive: true, force: true });
 const version =
   process.argv[2] ??
   JSON.parse(
     await readFile(join(directory, "../packages/client/package.json"), "utf8"),
   ).version;
+// Registry templates must use a host that resolves bundle-relative assets.
+if (process.argv[2] && /^4[.]0[.]0-rc[.](?:[0-9]|1[0-3])$/.test(version))
+  throw Error(
+    "Release the bundle-relative asset host before publishing templates",
+  );
+await rm(join(directory, "dist"), { recursive: true, force: true });
 for (const name of [
   "platform",
   "starter",

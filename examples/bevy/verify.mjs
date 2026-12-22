@@ -84,7 +84,7 @@ try {
     await expectScene("Dock", (s) => s.title > 500, 60000);
     assert.deepEqual(assets.slice(0, 2), ["/", "/game.wasm"]);
     assert.equal(assets.length, 3);
-    assert.match(assets[2], /^\/hud-[a-f0-9]{64}\.ttf$/);
+    assert.equal(assets[2], "/hud.ttf");
     assert.equal(await page.locator("iframe").count(), 0);
     assert.equal(await page.locator("canvas").count(), 1);
     await page.screenshot({ path: "game/target/" + mode + ".png" });

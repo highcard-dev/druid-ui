@@ -56,18 +56,17 @@ let remote: Handle<Font> = server.load("https://cdn.example.org/ui/body.ttf");
 ```
 
 For package paths the reader sends a plain GET for `druid-asset:///hud.ttf`
-through `druid:openui/http`. The **trusted host** sets
-`canvasRuntime.packageAssets` from its own release manifest. Each logical
-path maps to an immutable URL and a SHA-256 integrity string. Never install
-a manifest provided by an untrusted guest. [The build script](package-assets.mjs)
-extracts Fira Mono from the locked Bevy dependency and writes a content-hashed
-file, its license and the manifest. Serve the assets alongside the component.
-Deploy the matching manifest with the host for each release.
+through `druid:openui/http`. Set `canvasRuntime.bundleBaseUrl` to a trusted
+HTTP(S) directory ending in a slash. Only use a directory whose files the
+guest may read. This standalone demo uses its dedicated server root.
+[The build script](package-assets.mjs) copies the font and license there.
 
-The host deduplicates reads per session, checks integrity via Fetch, refuses
-redirects and sends no credentials. Unlisted package names fail locally.
-Direct HTTP(S) URLs still require approval on each fetch, even if the same
-URL appears in the manifest. External servers must allow CORS. Asset reads
+For Druid publication, use `game/target/public` as the bundle root, set
+`ui.wasm` to `game.wasm` and list `hud.ttf` and `FiraMono-LICENSE` in
+`ui.assets`. Paths are relative to the publication root even when the WASM
+is in a subdirectory. The host trusts the versioned storage for file contents.
+It deduplicates reads per session, refuses redirects and sends no credentials.
+Direct HTTP(S) requests still require approval. External servers must allow CORS. Asset reads
 are buffered and subject to worker message limits (16 MiB by default).
 There is no directory listing or implicit .meta fetch. Enable the appropriate
 Bevy loaders for additional file formats. This example exercises TrueType.

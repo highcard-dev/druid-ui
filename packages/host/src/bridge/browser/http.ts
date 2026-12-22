@@ -1,8 +1,4 @@
-import {
-  assetPrefix,
-  packageReader,
-  type PackageAssets,
-} from "./package-assets";
+import { assetPrefix, packageReader } from "./package-assets";
 import type { BrowserImports } from "@druid-ui/client/types";
 
 export type ConfirmHttpRequest = (url: string) => Promise<unknown>;
@@ -52,9 +48,9 @@ export async function requestHttp(
 export function http(
   signal: AbortSignal,
   confirm?: ConfirmHttpRequest,
-  assets?: PackageAssets,
+  bundleBaseUrl?: string,
 ): BrowserImports["druid:openui/http"] {
-  const read = packageReader(signal, assets);
+  const read = packageReader(signal, bundleBaseUrl);
   return {
     async request({ url, method, headers, body }) {
       if (url.startsWith(assetPrefix)) {
