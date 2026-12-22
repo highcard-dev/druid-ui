@@ -20,8 +20,9 @@
     "build": "vite build && tsc --emitDeclarationOnly"
   },
   "dependencies": {
+    "@bytecodealliance/jco-transpile": "0.23.0",
     "@druid-ui/client": "4.0.0-rc.12",
-    "@bytecodealliance/jco-transpile": "0.23.0"
+    "@wasi-gfx/wasi-gfx-shim": "0.1.0"
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.0.2",

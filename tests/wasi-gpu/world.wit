@@ -1,0 +1,9 @@
+package test:standard-gpu;
+world demo {
+    import druid:openui/animation;
+    import druid:openui/gpu-surface;
+    import druid:openui/host;
+    import wasi:webgpu/webgpu@0.3.0-rc.2;
+    export druid:openui/canvas-client;
+    export druid:openui/viewport-client;
+}

@@ -1,6 +1,8 @@
 package sdk:types;
 
 world bindings {
+    import wasi:webgpu/webgpu@0.3.0-rc.2;
+    import druid:openui/gpu-surface;
     import druid:openui/webrtc;
 
     import druid:openui/media-devices;

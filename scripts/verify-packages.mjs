@@ -54,6 +54,9 @@ for (const name of ["client", "platform", "host", "build"]) {
     assert.ok(files.includes("wit/viewport.wit"));
     assert.ok(files.includes("generated/bindings.d.ts"));
     assert.ok(files.includes("wit/scroll.wit"));
+    assert.ok(files.includes("wit/gpu-surface.wit"));
+    assert.ok(files.includes("wit/deps/webgpu/webgpu.wit"));
+    assert.ok(files.includes("generated/interfaces/wasi-webgpu-webgpu.d.ts"));
     assert.ok(files.includes("wit/game.wit"));
     assert.ok(files.includes("wit/deps/keyvalue/store.wit"));
     assert.ok(files.includes("dist/game.js"));

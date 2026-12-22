@@ -543,3 +543,5 @@ and `node scripts/verify-webrtc.mjs` after building the SDK. These exercise
 a Rust guest with direct and RPC bindings, simulated capture, WSS and local
 peer negotiation in Chromium. Real devices and cross-browser operation need
 separate testing.
+
+See [WASI WebGPU on Druid](docs/wasi-webgpu.md) for the upstream graphics interface, the canvas bridge and the Rust browser test.

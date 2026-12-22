@@ -1,3 +1,4 @@
+import { wasiWebgpu } from "./wasi-webgpu";
 import { webrtc } from "./webrtc";
 import { capture } from "./capture";
 import type { BrowserImports } from "@druid-ui/client/types";
@@ -81,6 +82,7 @@ export function createBrowserInterop(
       "druid:openui/http": imports(http(signal, confirmHttpRequest), signal),
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
+      ...wasiWebgpu(surfaces, resources, signal),
       "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
       "druid:openui/audio": imports(
         audio(resources, signal, options.media),
