@@ -9,7 +9,7 @@ for (const directory of (
   if (!directory.isDirectory()) continue;
   if (
     process.argv.includes("--exclude-native") &&
-    ["c-client", "zig-client"].includes(directory.name)
+    ["bevy", "c-client", "zig-client"].includes(directory.name)
   ) {
     console.log(`SKIP ${directory.name}: native examples excluded`);
     continue;

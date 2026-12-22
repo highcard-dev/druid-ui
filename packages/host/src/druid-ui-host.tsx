@@ -1,3 +1,4 @@
+import { WebModule } from "./web-module";
 import { Renderer, type Library } from "@openuidev/react-lang";
 import {
   findOpenUiDocument,
@@ -17,6 +18,10 @@ export type DruidUIHostProps<L extends Library<any> = Library<any>> = Omit<
   "library" | "prepared"
 > & {
   library?: L;
+  /** Explicit host opt-in for a self-contained wasm-bindgen --target web ES module. */
+  webModuleUrl?: string;
+  /** Permit a full-page web module to request keyboard focus on startup. */
+  webModuleAutoFocus?: boolean;
   canvas?: CanvasPresentation;
   onCanvasStatusChange?: (status: CanvasStatus) => void;
   /** @internal CanvasApp prohibits nested OpenUI applications. */
@@ -25,7 +30,28 @@ export type DruidUIHostProps<L extends Library<any> = Library<any>> = Omit<
   parentHandlesLoading?: boolean;
 };
 
-export function DruidUIHost<L extends Library<any>>({
+export function DruidUIHost<L extends Library<any>>(
+  props: DruidUIHostProps<L>,
+) {
+  if (props.webModuleUrl !== undefined) {
+    return (
+      <WebModule
+        key={props.reloadKey}
+        wasmUrl={props.wasmUrl}
+        webModuleUrl={props.webModuleUrl}
+        autoFocus={props.webModuleAutoFocus}
+        active={props.canvasRuntime?.active}
+        maxBytes={props.canvasRuntime?.limits?.maxArtifactBytes}
+        canvas={props.canvas}
+        onRuntimeError={props.onRuntimeError}
+        onCanvasStatusChange={props.onCanvasStatusChange}
+      />
+    );
+  }
+  return <ComponentHost {...props} />;
+}
+
+function ComponentHost<L extends Library<any>>({
   wasmUrl,
   reloadKey,
   fetchResource,

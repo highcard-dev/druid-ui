@@ -11,6 +11,10 @@ React/TypeScript remains the host language, and TypeScript guests remain support
 Canvas-only guests draw their own UI and controls through the same browser WIT
 bindings. Each artifact implements exactly one lifecycle.
 
+For applications that own a browser window, see [Sunwake](examples/bevy).
+The React host can explicitly load a browser Wasm module and its generated
+ES module in an isolated frame. This mode uses browser APIs directly.
+
 | Package            | Responsibility                                                 |
 | ------------------ | -------------------------------------------------------------- |
 | `@druid-ui/host`   | React runtime, asset loading, state bridge, instance lifecycle |

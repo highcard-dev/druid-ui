@@ -7,6 +7,7 @@ the supported QuickJS guest path. React hosts remain TypeScript in both cases.
 
 | Example                                                    | Demonstrates                                                                  | Workspace                       |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
+| [bevy](bevy) | Sunwake, a stock Bevy 3D racer with WebGPU, WebGL 2, keyboard and touch | `druid-bevy-example` |
 | [persistence](persistence) | Scoped IndexedDB through the draft WASI key-value store | `druid-persistence-example` |
 | [fullscreen](fullscreen) | Trusted fullscreen controls, live state and responsive rendering | `druid-fullscreen-example` |
 | [gamepad](gamepad) | Twin-stick arena with controller, keyboard/touch and checkpoints | `druid-gamepad-example` |

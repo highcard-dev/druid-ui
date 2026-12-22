@@ -1,0 +1,13 @@
+[package]
+name = "sunwake"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["3d", "ui"] }
+
+[profile.release]
+opt-level = 2
+strip = "debuginfo"
+codegen-units = 32
