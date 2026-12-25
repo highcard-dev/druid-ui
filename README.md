@@ -346,6 +346,11 @@ DSP uses a dedicated WASM AudioWorklet. This is a focused interface, not a full
 Web API mirror or a zero-copy guarantee. See the [browser API example](examples/browser-apis/README.md)
 for supported operations, Rust code, browser checks and performance limits.
 
+[Cycling Lab](examples/cycling/README.md) shows how a Rust guest uses the
+optional `druid:browser/bluetooth` interface to discover BLE devices, read and
+write GATT characteristics and subscribe to notifications. The host provides
+the consent dialog. Try the simulator without hardware.
+
 ### Rust guests without Node/npm
 
 Rust-only builds need Cargo, the WASM target and the native

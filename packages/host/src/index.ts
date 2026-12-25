@@ -36,3 +36,8 @@ export {
   browserComponents,
 } from "./components";
 export { createWebSocketImports } from "./bridge/browser/websocket";
+export {
+  createBluetoothImports,
+  type BluetoothOptions,
+  type BluetoothPermission,
+} from "./bridge/browser/bluetooth";

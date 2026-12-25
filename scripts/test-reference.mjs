@@ -7,12 +7,14 @@ for (const template of ["starter", "starter-client", "custom-wit", "game"]) {
       await readFile(dir + "/reference/" + file, "utf8"),
       await readFile("templates/reference/" + file, "utf8"),
     );
-  const socket = "deps/druid-browser/websocket.wit";
-  assert.equal(
-    await readFile(
-      dir + (template === "game" ? "/sdk/client/wit/" : "/") + socket,
-      "utf8",
-    ),
-    await readFile("packages/client/wit/" + socket, "utf8"),
-  );
+  for (const file of ["websocket", "bluetooth"]) {
+    const path = "deps/druid-browser/" + file + ".wit";
+    assert.equal(
+      await readFile(
+        dir + (template === "game" ? "/sdk/client/wit/" : "/") + path,
+        "utf8",
+      ),
+      await readFile("packages/client/wit/" + path, "utf8"),
+    );
+  }
 }

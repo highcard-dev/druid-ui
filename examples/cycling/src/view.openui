@@ -1,0 +1,10 @@
+$summary = "Pair a Bluetooth device or start the simulator."
+$notice = "Idle"
+$equipment = "No connections"
+$controls = "No controller data"
+root = Stack([Heading("Cycling Lab"), TextContent($notice), TextContent($equipment), pairing, TextContent($summary), trainer, TextContent($controls), gears, airflow, finish])
+pairing = Row([Button("Pair CORE 2", {type:"pair",params:{role:"trainer"}}), Button("Pair Ride", {type:"pair",params:{role:"ride"}}), Button("Pair HEADWIND", {type:"pair",params:{role:"fan"}})])
+trainer = Row([Button("Request control", {type:"control",params:{}}), Button("ERG 150 W", {type:"erg",params:{value:150}}), Button("Resistance 1", {type:"resistance",params:{value:1}}), Button("Flat road", {type:"road",params:{value:0}}), Button("Climb 3%", {type:"road",params:{value:3}}), Button("Stop trainer", {type:"free",params:{}})])
+gears = Row([Button("Shift down", {type:"shift",params:{value:-1}}), Button("Shift up", {type:"shift",params:{value:1}})])
+airflow = Row([Button("Fan 30%", {type:"fan",params:{value:30}}), Button("Fan 60%", {type:"fan",params:{value:60}}), Button("Follow speed", {type:"auto",params:{}}), Button("Fan off", {type:"fan",params:{value:0}})])
+finish = Row([Button("Start simulator", {type:"simulate",params:{}}), Button("Stop and disconnect", {type:"stop",params:{}})])

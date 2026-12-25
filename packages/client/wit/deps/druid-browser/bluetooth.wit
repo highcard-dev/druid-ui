@@ -1,0 +1,89 @@
+package druid:browser;
+
+/// Web Bluetooth GATT. UUIDs are hexadecimal aliases or canonical UUIDs.
+/// A grant belongs to one guest. Disconnect invalidates every child handle.
+interface bluetooth {
+    type uuid = string;
+    enum error-code {
+        unsupported, unavailable, permission-denied, cancelled, not-found,
+        disconnected, invalid-state, invalid-argument, not-supported, busy,
+        timeout, overflow, operation-failed,
+    }
+    record bluetooth-error { code: error-code, message: string }
+    record availability { supported: bool, secure-context: bool, adapter-available: option<bool> }
+    record manufacturer-data-filter {
+        company-identifier: u16,
+        data-prefix: list<u8>,
+        mask: option<list<u8>>,
+    }
+    record service-data-filter {
+        service: uuid,
+        data-prefix: list<u8>,
+        mask: option<list<u8>>,
+    }
+    record device-filter {
+        name: option<string>,
+        name-prefix: option<string>,
+        services: list<uuid>,
+        manufacturer-data: list<manufacturer-data-filter>,
+        service-data: list<service-data-filter>,
+    }
+    record request-options {
+        filters: list<device-filter>,
+        exclusion-filters: list<device-filter>,
+        optional-services: list<uuid>,
+        accept-all-devices: bool,
+        allow-writes: bool,
+    }
+    record characteristic-properties {
+        broadcast: bool, read: bool, write-without-response: bool, write: bool,
+        notify: bool, indicate: bool, authenticated-signed-writes: bool,
+        reliable-write: bool, writable-auxiliaries: bool,
+    }
+    record notification { characteristic-id: u32, timestamp-ms: f64, value: list<u8> }
+    variant device-event {
+        value-changed(notification),
+        disconnected,
+        failure(bluetooth-error),
+    }
+    resource descriptor {
+        uuid: async func() -> result<uuid, bluetooth-error>;
+        read-value: async func() -> result<list<u8>, bluetooth-error>;
+        write-value: async func(value: list<u8>) -> result<_, bluetooth-error>;
+    }
+    resource characteristic {
+        id: async func() -> result<u32, bluetooth-error>;
+        uuid: async func() -> result<uuid, bluetooth-error>;
+        properties: async func() -> result<characteristic-properties, bluetooth-error>;
+        read-value: async func() -> result<list<u8>, bluetooth-error>;
+        write-value-with-response: async func(value: list<u8>) -> result<_, bluetooth-error>;
+        write-value-without-response: async func(value: list<u8>) -> result<_, bluetooth-error>;
+        start-notifications: async func() -> result<_, bluetooth-error>;
+        stop-notifications: async func() -> result<_, bluetooth-error>;
+        get-descriptor: async func(descriptor-uuid: uuid) -> result<descriptor, bluetooth-error>;
+        get-descriptors: async func(descriptor-uuid: option<uuid>) -> result<list<descriptor>, bluetooth-error>;
+    }
+    resource service {
+        uuid: async func() -> result<uuid, bluetooth-error>;
+        is-primary: async func() -> result<bool, bluetooth-error>;
+        get-characteristic: async func(characteristic-uuid: uuid) -> result<characteristic, bluetooth-error>;
+        get-characteristics: async func(characteristic-uuid: option<uuid>) -> result<list<characteristic>, bluetooth-error>;
+        get-included-service: async func(service-uuid: uuid) -> result<service, bluetooth-error>;
+        get-included-services: async func(service-uuid: option<uuid>) -> result<list<service>, bluetooth-error>;
+    }
+    resource device {
+        id: async func() -> result<string, bluetooth-error>;
+        name: async func() -> result<option<string>, bluetooth-error>;
+        connected: async func() -> result<bool, bluetooth-error>;
+        connect: async func() -> result<_, bluetooth-error>;
+        disconnect: async func() -> result<_, bluetooth-error>;
+        get-primary-service: async func(service-uuid: uuid) -> result<service, bluetooth-error>;
+        get-primary-services: async func(service-uuid: option<uuid>) -> result<list<service>, bluetooth-error>;
+        /// One waiting receiver per device. Events are ordered across characteristics.
+        receive: async func() -> result<device-event, bluetooth-error>;
+        poll-event: async func() -> result<option<device-event>, bluetooth-error>;
+    }
+    get-availability: async func() -> availability;
+    request-device: async func(options: request-options) -> result<device, bluetooth-error>;
+    get-devices: async func() -> result<list<device>, bluetooth-error>;
+}
