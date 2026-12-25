@@ -68,7 +68,7 @@ impl exports::druid::openui::canvas_client::Guest for App {
                         resolve_target: None,
                         depth_slice: None,
                         clear_value: Some(w::GpuColor {
-                            r: 0.,
+                            r: if i < 60 { 1. } else { 0. },
                             g: 0.,
                             b: 0.,
                             a: 1.,
@@ -84,9 +84,15 @@ impl exports::druid::openui::canvas_client::Guest for App {
                 };
                 let pass = enc.begin_render_pass(&desc);
                 pass.set_pipeline(&pipeline);
-                pass.draw(3, None, None, None);
+                if i >= 60 {
+                    pass.draw(3, None, None, None);
+                }
                 pass.end();
                 q.submit(&[&enc.finish(None)]);
+                if i == 0 {
+                    q.on_submitted_work_done().await;
+                    host::log("WASI GPU RED");
+                }
                 if i == 149 {
                     q.on_submitted_work_done().await;
                     host::log("WASI GPU OK");

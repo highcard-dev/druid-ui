@@ -134,6 +134,8 @@ export function wasiWebgpu(
   }
   function getGpu() {
     signal.throwIfAborted();
+    if (typeof navigator === "undefined" || !navigator.gpu)
+      throw new Error("WebGPU unavailable");
     const gpu = api.getGpu();
     const request = gpu.requestAdapter.bind(gpu);
     gpu.requestAdapter = async (options) => {

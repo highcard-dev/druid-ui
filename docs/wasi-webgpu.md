@@ -25,9 +25,13 @@ npm run build
 npm test
 bash tests/wasi-gpu/build.sh
 node tests/wasi-gpu/verify.mjs
+npx playwright install webkit
+BROWSER=webkit node tests/wasi-gpu/verify.mjs
 ```
 
-The browser check renders a green triangle on black for 150 frames in each execution mode. It waits for the queue and checks the center pixel. The fixture contains no pre-created JS device or pipeline.
+The browser check displays red, then a green triangle on black. It verifies both center pixels in order in worker and main-thread modes. WebKit snapshots can lag a frame, so the test samples each color with a bounded retry. A single blank screenshot cannot establish a presentation failure. The check also removes WebGPU from the worker while leaving it enabled on the page and verifies the error message. The fixture contains no pre-created JS device or pipeline.
+
+JSPI and WebGPU are independent requirements. Druid checks WebAssembly JSPI before preparing the client. A failure at this stage also prevents main-thread execution. For a canvas worker, check WebGPU in the worker itself. A GPU exposed by the page does not guarantee one in the worker.
 
 ## Scope and maintenance
 

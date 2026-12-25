@@ -63,3 +63,11 @@ it("destroys a GPU device if the guest closes while requesting it", async () => 
   });
   expect(a.native.destroy).toHaveBeenCalledOnce();
 });
+
+it("reports missing WebGPU only when the guest requests it", () => {
+  const { gpu, controller } = setup();
+  vi.stubGlobal("navigator", {});
+  expect(() => gpu.getGpu()).toThrow("WebGPU unavailable");
+  controller.abort();
+  expect(() => gpu.getGpu()).toThrow(/abort/i);
+});
