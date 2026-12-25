@@ -11,7 +11,7 @@
     "verify": "node verify.mjs"
   },
   "dependencies": {
-    "@druid-ui/host": "4.0.0-rc.15",
+    "@druid-ui/host": "4.0.0-rc.16",
     "@openuidev/react-lang": "1.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

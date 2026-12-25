@@ -9,15 +9,15 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
-    "@druid-ui/host": "4.0.0-rc.15",
-    "@druid-ui/client": "4.0.0-rc.15",
+    "@druid-ui/host": "4.0.0-rc.16",
+    "@druid-ui/client": "4.0.0-rc.16",
     "@openuidev/react-lang": "1.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@druid-ui/build": "4.0.0-rc.15",
+    "@druid-ui/build": "4.0.0-rc.16",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "typescript": "~5.8.3",

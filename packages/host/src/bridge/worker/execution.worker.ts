@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { bluetoothBindings } from "../browser/bluetooth";
 import { wasiWebgpu } from "../browser/wasi-webgpu";
 import { viewportMetrics } from "../../browser/viewport";
 import { rtcBindings } from "../browser/webrtc";
@@ -227,7 +228,9 @@ scope.addEventListener("message", (event: MessageEvent) => {
       name,
       name === "druid:browser/websocket"
         ? socketBindings(remoteOps(rpc, name))
-        : remote(name, methods),
+        : name === "druid:browser/bluetooth"
+          ? bluetoothBindings(remoteOps(rpc, name))
+          : remote(name, methods),
     ]),
   );
   const mediaCapture = mediaBindings(

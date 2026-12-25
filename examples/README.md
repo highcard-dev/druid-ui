@@ -1,5 +1,8 @@
 # Examples
 
+[Cycling Lab](./cycling/README.md) connects Bluetooth devices from a Rust guest. It includes a simulator, trainer and fan controls, handlebar input and a GATT explorer.
+
+
 These examples retain the useful legacy use cases, refactored onto authored
 OpenUI views, React hosts, WASM clients, and explicitly registered tools.
 Starters prefer Rust guests; focused TypeScript examples remain to demonstrate

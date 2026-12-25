@@ -30,6 +30,9 @@ Local React registrations can differ. Use reference/browser-apis.md and the
 bundled deps/ for exact WIT signatures. For hosted sockets declare
 `import druid:browser/websocket;` in world.wit. A local host must supply the
 bridge and obtain permission. Use WSS on HTTPS. Never embed owner credentials.
+For Bluetooth GATT declare `import druid:browser/bluetooth;` and supply
+`createBluetoothImports` per guest. Require an explicit chooser click and
+request only the service UUIDs and write access the device needs.
 Fill the available viewport on both axes and respond to live resize and DPR changes.
 
 Use npm run dev -- --port 5180 to choose a port. A failed Rust compile

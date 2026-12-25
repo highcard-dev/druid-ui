@@ -1,0 +1,9 @@
+package example:cycling;
+
+world cycling {
+    import druid:openui/host;
+    import druid:openui/state;
+    import druid:openui/animation;
+    import druid:browser/bluetooth;
+    export druid:openui/client;
+}

@@ -1,6 +1,6 @@
 {
   "name": "@druid-ui/client",
-  "version": "4.0.0-rc.15",
+  "version": "4.0.0-rc.16",
   "type": "module",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     },
     "./wit": "./wit/client.wit",
     "./wit/websocket": "./wit/deps/druid-browser/websocket.wit",
+    "./wit/bluetooth": "./wit/deps/druid-browser/bluetooth.wit",
     "./format": {
       "types": "./dist/format.d.ts",
       "import": "./dist/format.js"
