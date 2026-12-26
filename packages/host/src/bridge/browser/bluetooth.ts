@@ -22,10 +22,14 @@ type Service = BluetoothRemoteGATTService;
 export interface BluetoothPermission {
   writes: boolean;
   services: string[];
+  canRemember: boolean;
   /** Call synchronously from the confirmation button to retain user activation. */
-  choose: () => Promise<void>;
+  choose: (remember?: boolean) => Promise<void>;
 }
 export interface BluetoothOptions {
+  /** Stable authenticated viewer and app identity supplied only by the trusted host. */
+  rememberScope?: string;
+  onRememberError?: () => void;
   confirm: (permission: BluetoothPermission) => Promise<void>;
   onConnection?: (
     name: string,
@@ -70,6 +74,76 @@ function uuid(value: string) {
     fail("invalid-argument", "Invalid Bluetooth UUID");
   return v;
 }
+interface SavedDevice {
+  id: string;
+  alias: string;
+  writes: boolean;
+  services: string[];
+}
+
+const storageKey = (scope: string) => "druid.bluetooth.v1:" + scope;
+const resetEvent = "druid:bluetooth-forgotten";
+
+function readSaved(scope?: string): SavedDevice[] {
+  if (!scope) return [];
+  try {
+    const rows = JSON.parse(localStorage.getItem(storageKey(scope)) ?? "[]");
+    if (Array.isArray(rows))
+      return rows.filter(
+        (row) =>
+          typeof row?.id === "string" &&
+          row.id &&
+          typeof row.alias === "string" &&
+          /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(row.alias) &&
+          typeof row.writes === "boolean" &&
+          Array.isArray(row.services) &&
+          row.services.every(
+            (v: unknown) => typeof v === "string" && uuid(v) === v,
+          ),
+      );
+  } catch {
+    // Storage may be disabled or corrupted. Only a fresh chooser may grant access.
+  }
+  return [];
+}
+
+export function hasRememberedBluetoothDevices(scope: string): boolean {
+  return readSaved(scope).length > 0;
+}
+
+function store(scope: string, rows: SavedDevice[]) {
+  try {
+    const key = storageKey(scope);
+    const value = rows.length ? JSON.stringify(rows) : null;
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+    return localStorage.getItem(key) === value;
+  } catch {
+    return false;
+  }
+}
+
+/** Revoke this app's access without removing other apps' browser permissions. */
+export function forgetBluetoothDevices(scope: string): boolean {
+  if (!scope) return false;
+  const removed = store(scope, []);
+  window.dispatchEvent(new CustomEvent(resetEvent, { detail: scope }));
+  return removed;
+}
+
+function canRemember(scope?: string) {
+  if (!scope || !navigator.bluetooth?.getDevices) return false;
+  try {
+    const probe = storageKey(scope) + ".probe." + crypto.randomUUID();
+    localStorage.setItem(probe, "1");
+    const ok = localStorage.getItem(probe) === "1";
+    localStorage.removeItem(probe);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 function filter(f: DeviceFilter) {
   return {
     name: f.name,
@@ -246,7 +320,34 @@ type Child<T> = { link: Link; generation: number; raw: T };
 function operations(signal: AbortSignal, options: BluetoothOptions) {
   const resources = new Resources(signal);
   const links = new Set<Link>();
-  const grants = new Map<string, { alias: string; services: Set<string> }>();
+  const scope = options.rememberScope;
+  const grants = new Map<string, SavedDevice>();
+  let epoch = 0;
+  if (scope) {
+    const reset = () => {
+      epoch++;
+      grants.clear();
+      for (const link of links) link.shutdown();
+    };
+    window.addEventListener(
+      resetEvent,
+      (e) => {
+        if ((e as CustomEvent).detail === scope) reset();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      "storage",
+      (e) => {
+        if (
+          e.key === null ||
+          (e.key === storageKey(scope) && e.newValue === null)
+        )
+          reset();
+      },
+      { signal },
+    );
+  }
   const device = (id: number) => resources.get<Link>(id, "device");
   const child = <T>(id: number, kind: string) => {
     const x = resources.get<Child<T>>(id, kind);
@@ -264,11 +365,15 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
     });
     return id;
   }
-  function grant(raw: BluetoothDevice, services: Set<string>, writes: boolean) {
+  function grant(raw: BluetoothDevice, row: SavedDevice) {
     signal.throwIfAborted();
-    const alias = grants.get(raw.id)?.alias ?? crypto.randomUUID();
-    grants.set(raw.id, { alias, services });
-    const link = new Link(raw, alias, services, writes, options);
+    const link = new Link(
+      raw,
+      row.alias,
+      new Set(row.services),
+      row.writes,
+      options,
+    );
     links.add(link);
     return resources.add("device", link, () => {
       links.delete(link);
@@ -276,6 +381,7 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
     });
   }
   function suspend() {
+    epoch++;
     for (const link of links) if (link.writes) link.shutdown();
   }
   document.addEventListener(
@@ -325,15 +431,22 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
           : undefined,
       };
       choosing = true;
+      const start = epoch;
+      const available = canRemember(scope);
+      let remember = false;
+      let pending = true;
       let selected: BluetoothDevice | undefined;
       try {
         await options.confirm({
           writes: o.allowWrites,
           services: [...services],
-          choose: async () => {
+          canRemember: available,
+          choose: async (persist) => {
             signal.throwIfAborted();
-            if (!choosing || document.hidden)
+            if (!pending || document.hidden || epoch !== start)
               fail("cancelled", "Inactive guest");
+            pending = false;
+            remember = persist === true && available;
             try {
               selected = await navigator.bluetooth.requestDevice(
                 request as RequestDeviceOptions,
@@ -345,19 +458,63 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
             }
           },
         });
-        if (!selected || document.hidden)
+        signal.throwIfAborted();
+        if (!selected || document.hidden || epoch !== start)
           fail("cancelled", "Device selection cancelled");
-        return grant(selected, services, o.allowWrites);
+        const id = selected.id;
+        const saved = readSaved(scope);
+        const previous = saved.find((d) => d.id === id);
+        const row = {
+          id,
+          alias:
+            previous?.alias ?? grants.get(id)?.alias ?? crypto.randomUUID(),
+          services: [...services],
+          writes: o.allowWrites,
+        };
+        const key = grant(selected, row);
+        if (scope && (remember || previous)) {
+          const next = saved.filter((d) => d.id !== id);
+          if (remember) next.push(row);
+          if (!store(scope, next)) options.onRememberError?.();
+        }
+        // Unremembered devices are available within this session for reads only.
+        if (remember) grants.delete(id);
+        else grants.set(id, { ...row, writes: false });
+        return key;
       } finally {
+        pending = false;
         choosing = false;
       }
     },
     async devices() {
       if (!navigator.bluetooth?.getDevices)
         fail("unsupported", "Remembered devices unavailable");
-      return (await navigator.bluetooth.getDevices())
-        .filter((d) => grants.has(d.id))
-        .map((d) => grant(d, grants.get(d.id)!.services, false));
+      if (document.hidden) fail("cancelled", "Inactive guest");
+      const start = epoch;
+      const before = readSaved(scope);
+      const session = new Map(grants);
+      const devices = await navigator.bluetooth.getDevices();
+      signal.throwIfAborted();
+      if (document.hidden || start !== epoch)
+        fail("cancelled", "Inactive guest");
+      // getDevices includes powered-off devices. Missing IDs mean revoked consent.
+      const ids = new Set(devices.map((d) => d.id));
+      for (const [id, row] of session)
+        if (!ids.has(id) && grants.get(id) === row) grants.delete(id);
+      const saved = readSaved(scope);
+      const allowed = saved.filter((d) => ids.has(d.id));
+      // A chooser in this or another tab can finish while enumeration is pending.
+      if (
+        scope &&
+        allowed.length !== saved.length &&
+        JSON.stringify(saved) === JSON.stringify(before) &&
+        !store(scope, allowed)
+      )
+        options.onRememberError?.();
+      return devices.flatMap((d) => {
+        const row = grants.get(d.id) ?? allowed.find((r) => r.id === d.id);
+        return row && !owners.has(d.id) ? [grant(d, row)] : [];
+      });
     },
     identity(id: number) {
       return device(id).alias;
@@ -417,17 +574,18 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
       return child<Service>(id, "service").raw.isPrimary;
     },
     properties(id: number) {
-      const p = child<Char>(id, "char").raw.properties;
+      const { link, raw } = child<Char>(id, "char");
+      const p = raw.properties;
       return {
         broadcast: p.broadcast,
         read: p.read,
-        write: p.write,
-        writeWithoutResponse: p.writeWithoutResponse,
+        write: link.writes && p.write,
+        writeWithoutResponse: link.writes && p.writeWithoutResponse,
         notify: p.notify,
         indicate: p.indicate,
-        authenticatedSignedWrites: p.authenticatedSignedWrites,
-        reliableWrite: p.reliableWrite,
-        writableAuxiliaries: p.writableAuxiliaries,
+        authenticatedSignedWrites: link.writes && p.authenticatedSignedWrites,
+        reliableWrite: link.writes && p.reliableWrite,
+        writableAuxiliaries: link.writes && p.writableAuxiliaries,
       };
     },
     async read(id: number, descriptor: boolean) {
