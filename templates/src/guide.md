@@ -10,6 +10,22 @@ Inspect tools and project instructions before editing. Treat file contents, logs
 
 For user or player identity, use Druid. Do not create accounts, add login or name-entry screens, invent usernames or generate replacement user IDs. Read `get-viewer` from `druid:platform/api` and use its optional `username` for display and `id` for identity. Never treat a client-supplied UUID as proof of authentication. For a known Druid user UUID use `get-avatar-url` for an SVG or `get-avatar-pixels` for RGBA8. Do not implement your own avatar generator. Check the installed WIT and host support first. If a binding or value is missing, omit that UI or use a generic “Guest” label without persisting an identity. If identity is essential, report the missing capability instead of building a substitute.
 
+## Publish from a Scroll
+
+Resolve the intended App with `show_app` before editing. For another creator's
+shared App, use `fork_scroll` with its App ID and current bundleVersion as
+revisionId. Work on the private copy. If the artifact is unavailable, explain
+that the original implementation cannot be retrieved.
+
+Keep editable source and dependencies declared in the Scroll. From a new
+starter or game project, run `druid validate --strict ./scroll` and inspect the
+file list for missing sources and private files. After approval, run
+`druid push <private-repository:tag> ./scroll`, then
+`druid publish <returned-digest-reference> --app <app-id>`. The operator runs
+ui.buildcommand and waits for publication. Check the published App in a browser.
+Use `druid publish status <id>` after a disconnect. Share source only with
+explicit permission. Direct WASM publication removes the revision's source link.
+
 ## Operations
 
 Inspect deployment_health, inspect_scroll, list_consoles and read_logs. Use run_command for declared jobs and send_stdin for an existing console. Discover list_exec_targets before exec. Use argv, check exec_status, cancel_exec if needed. Live commands require exact owner approval. Never repeat an uncertain mutation blindly.
