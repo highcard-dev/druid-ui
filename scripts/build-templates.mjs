@@ -5,6 +5,7 @@ import {
   copyFile,
   mkdir,
   readdir,
+  rename,
   readFile,
   writeFile,
   rm,
@@ -150,4 +151,91 @@ for (const name of [
       await copyFile(join(client, "wit", file), join(deps, "openui", file));
   }
   await cp(join(client, "wit/deps"), deps, { recursive: true });
+}
+
+// Keep npm, editor and MCP metadata outside the strict Scroll package.
+for (const name of ["starter", "game"]) {
+  const root = join(directory, "dist", name);
+  const app = join(root, "scroll/data/app");
+  const files = await readdir(root);
+  await mkdir(app, { recursive: true });
+  for (const file of files) await rename(join(root, file), join(app, file));
+  const game = name === "game";
+  const sources = files
+    .filter((file) => !["game", "guest", "reference"].includes(file))
+    .concat(
+      ["src", "Cargo.toml", "Cargo.lock"].map(
+        (file) => (game ? "game/" : "guest/") + file,
+      ),
+    );
+  const chunks = sources.map((file, i) => ({ name: "file-" + i, path: file }));
+  const build = [
+    "rustup target add wasm32-unknown-unknown",
+    "cargo install --locked wasm-tools --version 1.262.0",
+    ...(game
+      ? ["apt-get update", "apt-get install -y nodejs", "bash build.sh"]
+      : ["sh build.sh guest/Cargo.toml dist --document=src/settings.openui"]),
+  ].join(" && ");
+  const manifest = {
+    name,
+    desc: "Druid " + name,
+    version: "1.0.0",
+    app_version: "1.0.0",
+    volumes: { app: { size: game ? "12Gi" : "2Gi", chunks } },
+    commands: {
+      build_ui: {
+        run: "always",
+        procedures: [
+          {
+            image: "rust:1-bookworm",
+            mounts: [{ volume: "app", path: "/app" }],
+            working_dir: "/app",
+            command: ["bash", "-ec", build],
+          },
+        ],
+      },
+    },
+    ui: {
+      volume: "app",
+      buildcommand: "build_ui",
+      wasm: game ? "game/target/public/game.wasm" : "dist/app.wasm",
+      assets: game
+        ? ["game/target/public/hud.ttf", "game/target/public/FiraMono-LICENSE"]
+        : [],
+    },
+  };
+  await writeFile(
+    join(root, "scroll/scroll.yaml"),
+    JSON.stringify(manifest, null, 2) + "\n",
+  );
+  const scripts = Object.fromEntries(
+    ["dev", "build", "preview", ...(game ? ["game", "verify"] : [])].map(
+      (key) => [key, "npm run " + key + " --workspace scroll/data/app --"],
+    ),
+  );
+  await writeFile(
+    join(root, "package.json"),
+    JSON.stringify(
+      {
+        name: "druid-project",
+        private: true,
+        workspaces: ["scroll/data/app"],
+        scripts,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  await writeFile(
+    join(root, "AGENTS.md"),
+    `# Druid project
+
+Run npm commands here. Edit the project under scroll/data/app and read its AGENTS.md.
+Keep ui.buildcommand and the explicit source chunks in scroll/scroll.yaml current.
+Verify the packaged files with druid validate --strict ./scroll. Exclude secrets, dependencies and build output.
+After approval, use druid push <private-repository:tag> ./scroll followed by druid publish <private-repository:tag> --app <app-id>.
+Direct WASM uploads lose the Scroll association. Share the reviewed source only on explicit request.
+When modifying an existing App, resolve show_app first and fork another creator's shared Scroll before editing.
+`,
+  );
 }

@@ -94,9 +94,18 @@ for (const template of [
   "game",
 ]) {
   const directory = join(work, template);
-  await cp(join(root, "templates/dist", template), directory, {
-    recursive: true,
-  });
+  await cp(
+    join(
+      root,
+      "templates/dist",
+      template,
+      ["starter", "game"].includes(template) ? "scroll/data/app" : ".",
+    ),
+    directory,
+    {
+      recursive: true,
+    },
+  );
   const files = await readdir(directory, { recursive: true });
   const game = template === "game";
   for (const file of game

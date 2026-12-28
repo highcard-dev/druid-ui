@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const root = "templates/dist/game";
+const root = "templates/dist/game/scroll/data/app";
 const read = (file) => readFileSync(join(root, file), "utf8");
 const manifest = JSON.parse(read("package.json"));
 assert.ok(manifest.devDependencies.playwright);
