@@ -269,6 +269,7 @@ export interface CanvasWasmClient extends Omit<
   WasmClient,
   "dispatch" | "resize"
 > {
+  invoke?(name: string, method: string, args: unknown[]): Promise<unknown>;
   init(surface: number): Promise<void>;
   resize(metrics: CanvasMetrics): Promise<void>;
   suspend?(reason: Parameters<GameSessionExports["suspend"]>[0]): Promise<void>;
@@ -327,6 +328,7 @@ export async function loadCanvasClient(
   if (!loaded.canvasClient) throw new Error("Missing canvas client lifecycle");
   return {
     ...loaded.input,
+    invoke: loaded.invoke,
     init: (surface) => loaded.canvasClient!.init(surface),
     resize: (metrics) =>
       loaded.viewportClient!.resize(viewportMetrics(metrics)),
@@ -415,6 +417,16 @@ async function instantiateWasm(
     };
     return {
       client,
+      async invoke(name: string, method: string, args: unknown[]) {
+        signal.throwIfAborted();
+        const api = Object.hasOwn(instance, name)
+          ? (instance as ImportMap)[name]
+          : undefined;
+        const fn = api && Object.hasOwn(api, method) ? api[method] : undefined;
+        if (typeof fn !== "function")
+          throw new Error("Missing component export");
+        return fn(...args);
+      },
       viewportClient:
         instance.viewportClient ?? instance["druid:openui/viewport-client"],
       gameSession: instance.gameSession,
