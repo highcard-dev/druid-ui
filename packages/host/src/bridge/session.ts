@@ -37,6 +37,7 @@ export interface CanvasRuntimeLimits {
 export interface CanvasRuntimeOptions {
   /** @internal */
   onStartupStage?: (stage: "graphics" | "configured" | "submitted" | "ready") => void;
+  connections?: import("./connections").ConnectionHost;
   /** Trusted HTTP(S) directory of this canvas’s published files, ending in /. */
   bundleBaseUrl?: string;
   execution?: "worker" | "main-thread";
@@ -402,6 +403,7 @@ export async function startCanvasSession(
         [offscreen],
       );
       client = {
+        invoke: (name, method, args) => rpc.call(["invoke"], [name, method, args]),
         init: () => rpc.call(["init"]),
         resize: (value) => rpc.call(["resize"], [value]),
         dispatchKey: (value) => {

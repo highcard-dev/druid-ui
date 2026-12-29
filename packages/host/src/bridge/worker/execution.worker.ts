@@ -58,6 +58,8 @@ const rpc = new RpcPeer(scope, controller.signal, async ([method], args) => {
   if (!client) throw new Error("Canvas worker has not booted");
   if (!active && ["keyboard", "pointer", "resize"].includes(method!)) return;
   switch (method) {
+    case "invoke":
+      return client.invoke!(args[0] as string, args[1] as string, args[2] as unknown[]);
     case "init":
       return client.init(1);
     case "resize":

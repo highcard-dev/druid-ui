@@ -14,6 +14,11 @@
     "./vite": {
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
+    },
+    "./inspect": {
+      "types": "./dist/inspect.d.ts",
+      "import": "./dist/inspect.js",
+      "default": "./dist/inspect.js"
     }
   },
   "bin": {
@@ -26,7 +31,7 @@
   ],
   "scripts": {
     "prebuild": "node ../../scripts/clean-package.mjs",
-    "build": "esbuild src/index.ts src/vite.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=dist && esbuild src/cmd/build.ts src/cmd/gen-types.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=bin && tsc --emitDeclarationOnly"
+    "build": "esbuild src/index.ts src/vite.ts src/inspect.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=dist && esbuild src/cmd/build.ts src/cmd/gen-types.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=bin && tsc --emitDeclarationOnly"
   },
   "dependencies": {
     "@druid-ui/client": "4.0.0-rc.19",
@@ -47,5 +52,12 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "vite": "^7.1.7"
+  },
+  "typesVersions": {
+    "*": {
+      "inspect": [
+        "dist/inspect.d.ts"
+      ]
+    }
   }
 }
