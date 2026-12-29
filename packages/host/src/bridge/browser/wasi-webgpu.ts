@@ -19,9 +19,11 @@ export function wasiWebgpu(
   surfaces: Surfaces<CanvasSurface>,
   resources: Resources,
   signal: AbortSignal,
+  progress?: (stage: "graphics" | "configured" | "submitted") => void,
 ) {
   // Resource identity is local to this instance. Never patch shared shim
   // prototypes. Keep draw/dispatch methods off the allocation path.
+  let acquired = false;
   const devices = new WeakMap<W.GpuDevice, GPUDevice>();
   function track<T extends object>(value: T, release: () => void = () => {}) {
     const id = resources.add("wasi-gpu", value, release);
@@ -61,6 +63,17 @@ export function wasiWebgpu(
     device.onUncapturedError = () => errors(native, signal);
     device.queue = () => {
       const q = api.GpuDevice.prototype.queue.call(device);
+      if (progress) {
+        const submit = q.submit.bind(q);
+        q.submit = (commands) => {
+          submit(commands);
+          if (acquired && progress) {
+            progress("submitted");
+            progress = undefined;
+            q.submit = submit;
+          }
+        };
+      }
       q.onSubmittedWorkDone = () => native.queue.onSubmittedWorkDone();
       q.writeBufferWithCopy = (buffer, offset, data, start, length) => {
         try {
@@ -140,6 +153,7 @@ export function wasiWebgpu(
     const request = gpu.requestAdapter.bind(gpu);
     gpu.requestAdapter = async (options) => {
       signal.throwIfAborted();
+      progress?.("graphics");
       const adapter = await request(options);
       if (!adapter) return;
       const acquire = adapter.requestDevice.bind(adapter);
@@ -186,6 +200,7 @@ export function wasiWebgpu(
         toneMapping: config.toneMapping,
       });
       contexts.set(this.context, config);
+      progress?.("configured");
     }
     getConfiguration() {
       signal.throwIfAborted();
@@ -197,7 +212,9 @@ export function wasiWebgpu(
     }
     getCurrentTexture() {
       signal.throwIfAborted();
-      return track(new GpuTexture(this.context.getCurrentTexture()));
+      const texture = track(new GpuTexture(this.context.getCurrentTexture()));
+      acquired = true;
+      return texture;
     }
     unconfigure() {
       signal.throwIfAborted();

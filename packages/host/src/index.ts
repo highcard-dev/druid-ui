@@ -1,3 +1,5 @@
+export type { LoadingScreenProps, StartupStage } from "./loading-screen";
+export { createAvatarApi } from "./bridge/avatars";
 export { DruidUIHost, type DruidUIHostProps } from "./druid-ui-host";
 export { useFullscreen } from "./hooks/use-fullscreen";
 export type {

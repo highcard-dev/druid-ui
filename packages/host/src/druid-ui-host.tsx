@@ -3,7 +3,18 @@ import {
   findOpenUiDocument,
   readOpenUiDocument,
 } from "@druid-ui/client/format";
-import { useContext, useEffect, useRef, useState } from "react";
+import {
+  ScreenHost,
+  type ContentProps,
+  type LoadingScreenProps,
+} from "./loading-screen";
+import {
+  type ComponentType,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { OpenUIHostProps } from "./openui-host";
 import { WasmRoot } from "./wasm-root";
 import { prepareWasm, type PreparedWasm } from "./wasm";
@@ -16,6 +27,8 @@ export type DruidUIHostProps<L extends Library<any> = Library<any>> = Omit<
   OpenUIHostProps<L>,
   "library" | "prepared"
 > & {
+  /** Overrides the built-in loading and error UI for this guest. */
+  loadingScreen?: ComponentType<LoadingScreenProps>;
   library?: L;
   canvas?: CanvasPresentation;
   onCanvasStatusChange?: (status: CanvasStatus) => void;
@@ -25,7 +38,35 @@ export type DruidUIHostProps<L extends Library<any> = Library<any>> = Omit<
   parentHandlesLoading?: boolean;
 };
 
-export function DruidUIHost<L extends Library<any>>({
+export function DruidUIHost<L extends Library<any>>(
+  props: DruidUIHostProps<L>,
+) {
+  if (!props.loadingScreen) return <HostContent {...props} />;
+  return (
+    <ScreenSession
+      key={JSON.stringify([props.wasmUrl, props.reloadKey])}
+      {...props}
+    />
+  );
+}
+
+function ScreenSession<L extends Library<any>>(props: DruidUIHostProps<L>) {
+  const [attempt, setAttempt] = useState(1);
+  return (
+    <ScreenHost<L>
+      key={attempt}
+      host={props}
+      Content={HostContent}
+      Screen={props.loadingScreen!}
+      attempt={attempt}
+      retry={() => setAttempt((n) => n + 1)}
+    />
+  );
+}
+
+function HostContent<L extends Library<any>>({
+  loadingScreen: _screen,
+  progress,
   wasmUrl,
   reloadKey,
   fetchResource,
@@ -39,7 +80,7 @@ export function DruidUIHost<L extends Library<any>>({
   transformDocument,
   children,
   ...props
-}: DruidUIHostProps<L>) {
+}: ContentProps<L>) {
   const inherited = useContext(RuntimeEnvironmentContext);
   const sessionGroup = useRef({});
   const latest = useRef({ fetchResource, onError: props.onRuntimeError });
@@ -53,6 +94,8 @@ export function DruidUIHost<L extends Library<any>>({
   }>();
   const [error, setError] = useState<string>();
   const visible = usePageVisible();
+  const startup = useRef(progress);
+  startup.current = progress;
   const status = useRef(onCanvasStatusChange);
   status.current = onCanvasStatusChange;
   const preparationCache =
@@ -82,6 +125,11 @@ export function DruidUIHost<L extends Library<any>>({
           maxArtifactBytes: canvasRuntime.limits?.maxArtifactBytes,
           persist: !canvasOnly,
           onBytes(bytes) {
+            if (controller.signal.aborted) return;
+            startup.current?.({
+              stage: "wasm",
+              artifactBytes: bytes.byteLength,
+            });
             if (canvasOnly || !library) return;
             const document = findOpenUiDocument(bytes);
             if (document !== undefined)
@@ -102,6 +150,13 @@ export function DruidUIHost<L extends Library<any>>({
       else if (findOpenUiDocument(prepared.bytes) !== undefined)
         throw new Error("Canvas guests must not contain an OpenUI document");
       controller.signal.throwIfAborted();
+      if (startup.current && !library && prepared.mode === "openui")
+        throw new Error("An OpenUI library is required for this artifact");
+      startup.current?.({
+        stage: "init",
+        mode: prepared.mode,
+        artifactBytes: prepared.bytes.byteLength,
+      });
       setLoaded({
         url: wasmUrl,
         key: reloadKey,
@@ -154,6 +209,9 @@ export function DruidUIHost<L extends Library<any>>({
         presentation={canvas}
         runtime={{
           ...canvasRuntime,
+          onStartupStage: progress
+            ? (stage) => startup.current?.({ stage })
+            : undefined,
           group: canvasRuntime.group ?? sessionGroup.current,
         }}
         onStatusChange={onCanvasStatusChange}
@@ -176,7 +234,14 @@ export function DruidUIHost<L extends Library<any>>({
       reloadKey={reloadKey}
       fetchResource={fetchResource}
       fetchCanvasResource={fetchCanvasResource}
-      canvasRuntime={canvasRuntime}
+      canvasRuntime={
+        progress
+          ? {
+              ...canvasRuntime,
+              onStartupStage: (stage) => startup.current?.({ stage }),
+            }
+          : canvasRuntime
+      }
       response={
         transformDocument
           ? transformDocument(loaded.document!)

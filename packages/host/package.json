@@ -22,7 +22,8 @@
   "dependencies": {
     "@bytecodealliance/jco-transpile": "0.26.0",
     "@druid-ui/client": "4.0.0-rc.17",
-    "@wasi-gfx/wasi-gfx-shim": "0.1.0"
+    "@wasi-gfx/wasi-gfx-shim": "0.1.0",
+    "blo": "1.1.1"
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.0.2",

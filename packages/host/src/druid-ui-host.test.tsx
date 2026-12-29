@@ -62,3 +62,31 @@ it("shows the document while transpiling and activates it in place after init", 
   expect(fetchResource).toHaveBeenCalledOnce();
   expect(worker.postMessage).toHaveBeenCalledOnce();
 });
+
+it("retries with a fresh lifetime and never puts raw failures into screen props", async () => {
+  const request = vi
+    .fn<typeof fetch>()
+    .mockRejectedValueOnce(new Error("https://private.example/?token=secret"))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const failed = vi.fn();
+  render(
+    <DruidUIHost
+      wasmUrl="/app.wasm"
+      fetchResource={request}
+      onRuntimeError={failed}
+      loadingScreen={({ attempt, error, retry, ...context }) => (
+        <button onClick={retry}>
+          {attempt}-{error?.kind ?? "loading"} {JSON.stringify(context)}
+        </button>
+      )}
+    />,
+  );
+  const button = await screen.findByText(/1-runtime/);
+  expect(button.textContent).not.toContain("secret");
+  const signal = request.mock.calls[0][1]!.signal!;
+  await act(async () => button.click());
+  expect(signal.aborted).toBe(true);
+  await screen.findByText(/2-download/);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(failed).toHaveBeenCalledTimes(2);
+});
