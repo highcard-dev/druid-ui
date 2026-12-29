@@ -86,8 +86,13 @@ export async function withWit<T>(
       if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND")
         throw error;
     }
-    if (platform)
+    if (platform) {
       await stage(platform, join(staging, "deps/platform/platform.wit"));
+      await stage(
+        require.resolve("@druid-ui/platform/social.wit"),
+        join(staging, "deps/account/social.wit"),
+      );
+    }
     return { value: await action(staging), dependencies: [...dependencies] };
   } finally {
     await rm(staging, { recursive: true, force: true });

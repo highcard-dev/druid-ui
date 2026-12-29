@@ -8,13 +8,16 @@
   },
   "exports": {
     "./wit": "./wit/platform.wit",
+    "./social.wit": "./wit/social.wit",
+    "./social": { "types": "./social.d.ts" },
     "./types": {
       "types": "./api.d.ts"
     }
   },
   "files": [
     "wit",
-    "api.d.ts"
+    "api.d.ts",
+    "social.d.ts"
   ],
   "publishConfig": {
     "access": "public"
