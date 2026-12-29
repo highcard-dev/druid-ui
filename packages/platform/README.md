@@ -54,3 +54,20 @@ operations. Remove calls to the old subscription functions. Manage App
 favorites in Druid. For deployment files, use the contextual
 `load_file`, `save_file`, and `save_file_if_match` host tools in an App linked
 to a deployment you own.
+
+## Joining a game
+
+Add `import druid:account/social;` to the guest world when targeting a host with
+social support. The build tool stages the interface from
+`@druid-ui/platform/social.wit`. Rust guests can copy it into
+`deps/account/social.wit` alongside other definitions of the same package.
+
+Publish a short status, optional player counts and opaque join data with
+`set-activity` after entering a room. Clear it on leaving. The host owns the
+refresh timer and the user's sharing preferences. Treat an unsupported or
+signed-out host as a reason to keep playing without social features.
+
+Wait on one `next-join` call at a time, including on startup. Validate the
+returned string using the same rules as manual room entry. Never execute it
+as a command or log it. The game decides admission. A player who has received
+a room code can still share it after the invitation expires.

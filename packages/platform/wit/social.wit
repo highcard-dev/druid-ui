@@ -1,0 +1,21 @@
+package druid:account;
+
+/// Optional host capability for a signed-in player's published app.
+/// The host supplies the player and app identities.
+interface social {
+    record activity {
+        status: option<string>,
+        players: option<u32>,
+        max-players: option<u32>,
+        /// Opaque game-specific string. Omit to disable invites and direct joins.
+        join-data: option<string>,
+    }
+
+    /// Replace the activity. The host refreshes it until cleared or disposed.
+    set-activity: async func(value: activity) -> result<_, string>;
+    clear-activity: async func() -> result<_, string>;
+
+    /// Consume one accepted join. Wait if none is queued.
+    /// The caller validates the data and handles game admission.
+    next-join: async func() -> result<string, string>;
+}
