@@ -44,6 +44,7 @@ const { instantiate } = await import(
 );
 for (const mode of ["sync", "promise", "delayed"]) {
   const calls = [];
+  const clipboard = [];
   const instance = await instantiate(
     (name) => WebAssembly.compile(assets.get(name)),
     {
@@ -54,6 +55,14 @@ for (const mode of ["sync", "promise", "delayed"]) {
         },
       },
       "druid:openui/state": { getValue() {}, setValue() {} },
+      "druid:openui/clipboard": {
+        async setPasteEnabled(enabled) {
+          clipboard.push(enabled);
+        },
+        async writeText(text) {
+          clipboard.push(text);
+        },
+      },
       "druid:openui/webgpu": {
         readBuffer(buffer, offset, size) {
           assert.equal(offset, 0);
@@ -68,6 +77,8 @@ for (const mode of ["sync", "promise", "delayed"]) {
     },
   );
   await instance.client.init();
+  await instance["druid:openui/clipboard-events"].onPaste("Room 🐉");
+  assert.deepEqual(clipboard, [false, "Room 🐉"]);
   // No promising wrapper: canonical async lowering must return status now,
   // even when its actual host result remains pending.
   const statuses = instance.startTwo();

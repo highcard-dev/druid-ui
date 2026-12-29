@@ -17,6 +17,8 @@ import {
 } from "./component";
 import type { RuntimeEnvironment } from "../runtime-environment";
 import { RpcPeer } from "./worker/rpc";
+import { imports } from "./browser/resources";
+import { createClipboard } from "./capabilities/clipboard";
 import { createAnimation } from "./capabilities/animation";
 
 /** The embedding document promotes the same worker and canvas on selection. */
@@ -129,6 +131,18 @@ export async function startCanvasSession(
   let cleanup = () => {};
   let quiesce = () => {};
   let stopping = false;
+  browser.imports["druid:openui/clipboard"] = imports(
+    createClipboard(
+      canvas.closest<HTMLElement>('[data-druid-keyboard="canvas"]'),
+      controller.signal,
+      () => !stopping && !speculative,
+      (text) => {
+        void client?.invoke?.("druid:openui/clipboard-events", "onPaste", [text])
+          .catch((error) => { if (!stopping) onError(error); });
+      },
+    ),
+    controller.signal,
+  );
   let closed: Promise<void> | undefined;
   const dispose = (
     reason: "inactive" | "hidden" | "reload" | "dispose" = "dispose",
