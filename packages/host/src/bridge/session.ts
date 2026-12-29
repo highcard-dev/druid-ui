@@ -1,4 +1,5 @@
 import { viewportMetrics } from "../browser/viewport";
+import { usesLocalAvatars } from "./avatars";
 import { transport } from "./browser/resource-api";
 import type {
   CanvasMetrics,
@@ -34,6 +35,8 @@ export interface CanvasRuntimeLimits {
   maxSaveValueBytes?: number;
 }
 export interface CanvasRuntimeOptions {
+  /** @internal */
+  onStartupStage?: (stage: "graphics" | "configured" | "submitted" | "ready") => void;
   connections?: import("./connections").ConnectionHost;
   /** Trusted HTTP(S) directory of this canvas’s published files, ending in /. */
   bundleBaseUrl?: string;
@@ -294,6 +297,10 @@ export async function startCanvasSession(
       let heartbeat = performance.now();
       let started = false;
       const receive = (event: MessageEvent) => {
+        if (event.data?.kind === "startup") {
+          if (!stopping && !controller.signal.aborted) options.onStartupStage?.(event.data.stage);
+          return;
+        }
         if (event.data?.kind === "parked") {
           if (!speculative || stopping || !park || !options.standby) return;
           clearTimeout(standbyDeadline);
@@ -378,6 +385,8 @@ export async function startCanvasSession(
           prepared: { files: prepared.files, mode: prepared.mode, imports: prepared.imports },
           metrics,
           canvas: offscreen,
+          trackStartup: !!options.onStartupStage,
+          localAvatars: usesLocalAvatars(custom["druid:platform/api"]),
           remote: Object.fromEntries(
             Object.entries(custom).map(([name, methods]) => [
               name,

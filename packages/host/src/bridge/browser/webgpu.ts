@@ -133,6 +133,7 @@ const bytesPerBlock = (format: W.TextureFormat) =>
 export function webgpu(
   surfaces: Surfaces<CanvasSurface>,
   resources: Resources,
+  progress?: (stage: "graphics" | "configured" | "submitted") => void,
 ): BrowserImports["druid:openui/webgpu"] {
   const devices = new WeakMap<GPUDevice, State>();
   const configured = new WeakMap<CanvasSurface, Configuration>();
@@ -873,6 +874,7 @@ export function webgpu(
       if (canvas.width !== descriptor.width) canvas.width = descriptor.width;
       if (canvas.height !== descriptor.height)
         canvas.height = descriptor.height;
+      progress?.("graphics");
       context.configure({
         device: d,
         format: descriptor.format,
@@ -886,6 +888,7 @@ export function webgpu(
         epoch,
       });
       state(d).canvases.add(canvas);
+      progress?.("configured");
     },
     beginFrame(id) {
       const d = device(id);
@@ -1180,6 +1183,10 @@ export function webgpu(
           )
             throw new Error("Surface resized during frame");
         f.device.queue.submit([f.encoder.finish()]);
+        if (progress && f.surfaces.size) {
+          progress("submitted");
+          progress = undefined;
+        }
       } finally {
         resources.remove(id);
       }

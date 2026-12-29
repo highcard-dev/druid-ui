@@ -3,7 +3,11 @@ import type { PointerLockStatus } from "@druid-ui/client/types";
 const roots = "[data-druid-openui-root], [data-druid-canvas-root]";
 
 // Some browsers return void. In both API variants the document owns the lock.
-function transition(target: HTMLElement, enter: boolean): Promise<void> {
+function transition(
+  target: HTMLElement,
+  enter: boolean,
+  signal?: AbortSignal,
+): Promise<void> {
   const doc = target.ownerDocument;
   if ((doc.pointerLockElement === target) === enter) return Promise.resolve();
   if (enter && doc.pointerLockElement)
@@ -20,7 +24,16 @@ function transition(target: HTMLElement, enter: boolean): Promise<void> {
       finish(new Error("Pointer lock unavailable or denied"));
     const timer = setTimeout(denied, 3000);
     const options = { signal: listeners.signal };
-    doc.addEventListener("pointerlockerror", denied, options);
+    // A rejected raw request can also queue an untyped error event after
+    // the standard request starts. Use the promise for errors when available.
+    let eventOnly = true;
+    doc.addEventListener(
+      "pointerlockerror",
+      () => {
+        if (eventOnly) denied();
+      },
+      options,
+    );
     doc.addEventListener(
       "pointerlockchange",
       () => {
@@ -29,19 +42,41 @@ function transition(target: HTMLElement, enter: boolean): Promise<void> {
       },
       options,
     );
-    try {
-      const result = enter
-        ? target.requestPointerLock()
-        : doc.exitPointerLock();
-      result?.catch(finish);
-    } catch (error) {
-      finish(error);
+    function request(raw: boolean) {
+      function failed(error: unknown) {
+        if (listeners.signal.aborted) return;
+        if (
+          raw &&
+          error instanceof DOMException &&
+          error.name === "NotSupportedError" &&
+          !signal?.aborted &&
+          target.isConnected &&
+          !doc.hidden &&
+          !doc.pointerLockElement
+        ) {
+          request(false);
+          return;
+        }
+        finish(error);
+      }
+      try {
+        const result = !enter
+          ? doc.exitPointerLock()
+          : raw
+            ? target.requestPointerLock({ unadjustedMovement: true })
+            : target.requestPointerLock();
+        eventOnly = !result;
+        result?.catch(failed);
+      } catch (error) {
+        failed(error);
+      }
     }
+    request(enter);
   });
 }
 
-export function lockPointer(target: HTMLElement) {
-  return transition(target, true);
+export function lockPointer(target: HTMLElement, signal?: AbortSignal) {
+  return transition(target, true, signal);
 }
 
 export function createPointerLock(
@@ -75,7 +110,7 @@ export function createPointerLock(
       document.hidden
     )
       throw new Error("Pointer region unavailable");
-    await lockPointer(target);
+    await lockPointer(target, signal);
     if (
       signal.aborted ||
       !owns(target) ||

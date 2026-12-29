@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { bindWorkerAvatars } from "../avatars";
 import { bluetoothBindings } from "../browser/bluetooth";
 import { wasiWebgpu } from "../browser/wasi-webgpu";
 import { viewportMetrics } from "../../browser/viewport";
@@ -92,6 +93,8 @@ type Boot = {
   prepared: Omit<PreparedWasm, "bytes">;
   canvas: OffscreenCanvas;
   metrics: CanvasMetrics;
+  trackStartup: boolean;
+  localAvatars: boolean;
   remote: Record<string, string[]>;
   options: {
     storageId?: string;
@@ -235,9 +238,18 @@ scope.addEventListener("message", (event: MessageEvent) => {
           : remote(name, methods),
     ]),
   );
+  if (boot.localAvatars) {
+    bindWorkerAvatars(additionalImports, signal);
+  }
   const mediaCapture = mediaBindings(
     remoteOps(rpc, "druid:openui/media-devices"),
   );
+  const stages = new Set<string>();
+  const progress = !boot.trackStartup ? undefined : (stage: "graphics" | "configured" | "submitted") => {
+    if (stages.has(stage) || stages.has("submitted")) return;
+    stages.add(stage);
+    scope.postMessage({ kind: "startup", stage });
+  };
   const browser = {
     surfaces,
     imports: {
@@ -250,8 +262,8 @@ scope.addEventListener("message", (event: MessageEvent) => {
       }),
       "druid:openui/canvas": imports(canvas(surfaces, resources), signal),
       "druid:openui/webgl": imports(webgl(surfaces, resources), signal),
-      ...wasiWebgpu(surfaces, resources, signal),
-      "druid:openui/webgpu": imports(webgpu(surfaces, resources), signal),
+      ...wasiWebgpu(surfaces, resources, signal, progress),
+      "druid:openui/webgpu": imports(webgpu(surfaces, resources, progress), signal),
       ...mediaCapture.imports,
       "druid:openui/webrtc": rtcBindings(
         remoteOps(rpc, "druid:openui/webrtc"),

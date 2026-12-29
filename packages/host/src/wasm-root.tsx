@@ -310,6 +310,7 @@ function WasmProvider({
       if (!controller.signal.aborted) {
         sessionRef.current = session;
         setReady(true);
+        currentRuntime.current?.onStartupStage?.("ready");
       }
     };
     void load().catch((cause) => {

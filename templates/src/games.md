@@ -54,6 +54,11 @@ activation method.
 - For direct browser entry set the optional final `pointerLock` argument on OpenUI
   Pointer or set `canvasRuntime={{ pointerLock: true }}` when you control the React host.
 
+Both paths request raw mouse movement by default. If the browser reports
+`NotSupportedError`, the host tries standard pointer lock once. Older browsers
+can ignore the raw option. An active lock confirms capture only. Keep the same
+sensitivity calculation in both modes and never retry a denial automatically.
+
 Check `pointer_lock::state().region.as_deref() == Some(event.region.as_str())`.
 Workers get fresh state each frame. On locked moves add `event.movement_x * sensitivity`
 to yaw and subtract `event.movement_y * sensitivity` from pitch. Clamp pitch and

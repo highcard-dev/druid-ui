@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createPointerLock } from "./pointer-lock";
+import { createPointerLock, lockPointer } from "./pointer-lock";
 
 function scene() {
   const controller = new AbortController();
@@ -60,4 +60,74 @@ it("rejects unknown and ambiguous regions and propagates browser denial", async 
   };
   await expect(api.request("aim")).rejects.toThrow("Denied");
   expect(api.state().active).toBe(false);
+});
+
+it("prefers raw motion on direct click capture and does not relock on Escape", async () => {
+  const { target, api } = scene();
+  await lockPointer(target);
+  expect(target.requestPointerLock).toHaveBeenCalledWith({
+    unadjustedMovement: true,
+  });
+  document.exitPointerLock();
+  expect(api.state().active).toBe(false);
+  expect(target.requestPointerLock).toHaveBeenCalledOnce();
+});
+
+it.each(["throw", "reject"])(
+  "falls back once on unsupported raw motion (%s)",
+  async (mode) => {
+    const { target, api } = scene();
+    target.focus();
+    const unsupported = new DOMException("Unsupported", "NotSupportedError");
+    const original = target.requestPointerLock;
+    target.requestPointerLock = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        if (mode === "throw") throw unsupported;
+        return Promise.reject(unsupported);
+      })
+      .mockImplementationOnce(async () => {
+        await Promise.resolve();
+        document.dispatchEvent(new Event("pointerlockerror"));
+        await original();
+      });
+    await api.request("aim");
+    expect(vi.mocked(target.requestPointerLock).mock.calls).toEqual([
+      [{ unadjustedMovement: true }],
+      [],
+    ]);
+    expect(api.state().active).toBe(true);
+  },
+);
+
+it.each(["NotAllowedError", "SecurityError", "AbortError"])(
+  "does not retry after %s",
+  async (name) => {
+    const { target } = scene();
+    const error = new DOMException("Denied", name);
+    target.requestPointerLock = vi.fn().mockRejectedValue(error);
+    await expect(lockPointer(target)).rejects.toBe(error);
+    expect(target.requestPointerLock).toHaveBeenCalledOnce();
+  },
+);
+
+it("respects event-only browser denial", async () => {
+  const { target } = scene();
+  target.requestPointerLock = vi.fn().mockImplementation(() => {
+    queueMicrotask(() => document.dispatchEvent(new Event("pointerlockerror")));
+  });
+  await expect(lockPointer(target)).rejects.toThrow("denied");
+  expect(target.requestPointerLock).toHaveBeenCalledOnce();
+});
+
+it("does not retry an unsupported request after the guest is disposed", async () => {
+  const { target, api, controller } = scene();
+  target.focus();
+  target.requestPointerLock = vi
+    .fn()
+    .mockRejectedValue(new DOMException("Unsupported", "NotSupportedError"));
+  const request = api.request("aim");
+  controller.abort();
+  await expect(request).rejects.toThrow("Unsupported");
+  expect(target.requestPointerLock).toHaveBeenCalledOnce();
 });
