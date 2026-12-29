@@ -49,7 +49,12 @@ export function EmbeddedCanvas({
   const standbySize = activity === "standby" ? size : null;
   useLayoutEffect(() => {
     const previous = current.current;
-    if (visible && activity === "active" && previous && !previous.failed) {
+    if (
+      activity === "active" &&
+      previous &&
+      !previous.failed &&
+      (visible || previous.selected)
+    ) {
       previous.selected = true;
       if (previous.options.active === false) {
         delete previous.options.active;

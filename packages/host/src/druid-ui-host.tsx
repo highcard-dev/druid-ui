@@ -19,7 +19,6 @@ import type { OpenUIHostProps } from "./openui-host";
 import { WasmRoot } from "./wasm-root";
 import { prepareWasm, type PreparedWasm } from "./wasm";
 import { CanvasSession, type CanvasPresentation } from "./canvas-host";
-import { usePageVisible } from "./hooks/use-page-visible";
 import { RuntimeEnvironmentContext } from "./runtime-environment";
 import type { CanvasStatus } from "./bridge/session";
 
@@ -93,7 +92,6 @@ function HostContent<L extends Library<any>>({
     document?: string;
   }>();
   const [error, setError] = useState<string>();
-  const visible = usePageVisible();
   const startup = useRef(progress);
   startup.current = progress;
   const status = useRef(onCanvasStatusChange);
@@ -102,7 +100,7 @@ function HostContent<L extends Library<any>>({
     canvasOnly && parentHandlesLoading
       ? inherited?.preparationCache
       : undefined;
-  const active = (canvasRuntime.active ?? true) && visible;
+  const active = canvasRuntime.active ?? true;
   useEffect(() => {
     if (loaded?.prepared?.mode === "canvas" && !active)
       status.current?.("inactive");

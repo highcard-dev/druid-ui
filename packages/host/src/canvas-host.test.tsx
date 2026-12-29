@@ -367,3 +367,20 @@ it("requires a document and library only for OpenUI artifacts", async () => {
   ).toBeInTheDocument();
   expect(loadCanvasClient).not.toHaveBeenCalled();
 });
+
+it("retains the selected canvas and guest across tab changes", async () => {
+  const guest = client();
+  vi.mocked(loadCanvasClient).mockResolvedValue(guest);
+  render(<DruidUIHost wasmUrl="/game.wasm" />);
+  await waitFor(() => expect(guest.init).toHaveBeenCalledOnce());
+  const canvas = document.querySelector("canvas");
+  expect(canvas).toBeTruthy();
+  for (const hidden of [true, false]) {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(document.querySelector("canvas")).toBe(canvas);
+  }
+  expect(guest.init).toHaveBeenCalledOnce();
+});

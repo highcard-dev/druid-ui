@@ -101,7 +101,12 @@ tools/HTTP calls stay on the page behind bounded, cancellable RPC. WebCodecs
 decoding draws worker-local frames. No SharedArrayBuffer or cross-origin
 isolation headers are required.
 
-`canvasRuntime.active: false` or a hidden document stops input/animation and mutes media
+Hiding the tab keeps the selected game mounted and mutes its media. Returning
+restores the requested mute setting and resets the watchdog baseline. Capture
+and Bluetooth permissions still follow their own visibility rules. Browsers can
+freeze or discard hidden tabs, and game servers may expire idle connections.
+
+Setting `canvasRuntime.active: false` stops input/animation and mutes media
 immediately, requests a bounded checkpoint, then terminates the worker. Returning
 creates a fresh instance that restores its checkpoint. Page blur clears keyboard/pointer state;
 gamepad snapshots are neutral outside the active focus region.

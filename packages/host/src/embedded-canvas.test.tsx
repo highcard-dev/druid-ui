@@ -80,3 +80,17 @@ it("retries failed standby initialization with active capabilities on selection"
   expect(game.live()).toBeTruthy();
   expect(game.options().standby).toBeUndefined();
 });
+
+it("keeps the active child selected when the page is hidden", () => {
+  const game = mount(false);
+  game.select();
+  const first = game.live();
+  expect(first).toBeTruthy();
+  for (const hidden of [true, false]) {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(game.live()).toBe(first);
+  }
+});
