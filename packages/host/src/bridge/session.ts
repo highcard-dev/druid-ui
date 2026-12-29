@@ -92,7 +92,7 @@ export async function startCanvasSession(
   signal.throwIfAborted();
   const controller = new AbortController();
   const animation = createAnimation(controller.signal);
-  const media = new MediaFocus(speculative || muted);
+  const media = new MediaFocus(document.hidden || speculative || muted);
   const focused = () =>
     document.hasFocus() &&
     !!canvas
@@ -156,8 +156,13 @@ export async function startCanvasSession(
         release();
       }
     })());
+  let heartbeat = performance.now();
+  const syncMute = () =>
+    media.setMuted(stopping || speculative || document.hidden || muted);
   const visibility = () => {
-    if (document.hidden) void dispose("hidden");
+    // Background timers may have been frozen for longer than the watchdog.
+    if (!document.hidden) heartbeat = performance.now();
+    syncMute();
   };
   document.addEventListener("visibilitychange", visibility);
   const abort = () => {
@@ -294,7 +299,6 @@ export async function startCanvasSession(
           5000,
         );
       }
-      let heartbeat = performance.now();
       let started = false;
       const receive = (event: MessageEvent) => {
         if (event.data?.kind === "startup") {
@@ -308,7 +312,7 @@ export async function startCanvasSession(
           options.standby.parked(() => {
             if (!parked || stopping) return;
             speculative = parked = false;
-            media.setMuted(muted);
+            syncMute();
             heartbeat = performance.now();
             Atomics.store(park, 0, 1);
             Atomics.notify(park, 0);
@@ -435,7 +439,7 @@ export async function startCanvasSession(
       },
       setMuted: (value) => {
         muted = value;
-        media.setMuted(stopping || speculative || value);
+        syncMute();
       },
       unlockAudio: () => media.unlock(),
       dispose,
