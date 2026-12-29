@@ -126,3 +126,6 @@ macro_rules! game {
         $crate::export!(DruidGame);
     };
 }
+
+#[cfg(feature="editor")]
+pub mod editor;

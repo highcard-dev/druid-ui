@@ -1,3 +1,9 @@
+import { createWebSocketImports } from "./bridge/browser/websocket";
+import {
+  connectionImports,
+  connections,
+  type Surface,
+} from "./bridge/connections";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { canvasMetrics, observeResizes } from "./browser/viewport";
 import { BrowserKeyboard } from "./components/keyboard";
@@ -28,6 +34,7 @@ export function CanvasSession({
   onError,
   onStatusChange,
   parentHandlesLoading,
+  onReady,
 }: {
   prepared: PreparedWasm;
   environment: RuntimeEnvironment;
@@ -36,7 +43,12 @@ export function CanvasSession({
   onError?: (error: unknown) => void;
   onStatusChange?: (status: CanvasStatus) => void;
   parentHandlesLoading?: boolean;
+  onReady?: (client: CanvasBridgeSession) => void;
 }) {
+  const [surfaces, setSurfaces] = useState<Map<string, Surface>>(
+    () => new Map(),
+  );
+  const containers = useRef(new Map<string, HTMLDivElement>());
   const mount = useRef<HTMLDivElement>(null);
   const latest = useRef({ environment, runtime, onError, onStatusChange });
   latest.current = { environment, runtime, onError, onStatusChange };
@@ -77,11 +89,51 @@ export function CanvasSession({
       fail,
       async (viewport) => {
         const size = canvasMetrics(viewport);
+        const env = latest.current.environment;
+        const source = latest.current.runtime.connections;
+        const host =
+          source && prepared.imports?.includes(connections)
+            ? {
+                ...source,
+                contracts:
+                  typeof source.contracts === "function"
+                    ? await source.contracts(signal)
+                    : source.contracts,
+              }
+            : undefined;
+        const connected = host
+          ? {
+              ...env,
+              additionalImports: (owner: AbortSignal) => {
+                const base =
+                  typeof env.additionalImports === "function"
+                    ? env.additionalImports(owner)
+                    : env.additionalImports;
+                return {
+                  ...base,
+                  ...connectionImports(host, owner, (name, surface, focus) => {
+                    if (signal.aborted) return;
+                    setSurfaces((prev) => {
+                      const next = new Map(prev);
+                      if (surface) next.set(name, surface);
+                      else next.delete(name);
+                      return next;
+                    });
+                    if (focus)
+                      containers.current
+                        .get(name)
+                        ?.querySelector<HTMLElement>("[tabindex]")
+                        ?.focus();
+                  }),
+                };
+              },
+            }
+          : env;
         session = await startCanvasSession(
           canvas,
           prepared,
           size,
-          latest.current.environment,
+          connected,
           latest.current.runtime,
           signal,
           fail,
@@ -89,6 +141,7 @@ export function CanvasSession({
         signal.throwIfAborted();
         session.setMuted(latest.current.runtime.muted ?? false);
         setClient(session);
+        onReady?.(session);
         latest.current.onStatusChange?.("ready");
       },
     );
@@ -147,6 +200,58 @@ export function CanvasSession({
           </BrowserKeyboard>
         </PointerContext.Provider>
       </KeyboardContext.Provider>
+      {Array.from(surfaces, ([name, surface]) => {
+        const { rect, provider } = surface;
+        return (
+          <div
+            key={name + provider.revision}
+            ref={(node) => {
+              if (node) containers.current.set(name, node);
+              else containers.current.delete(name);
+            }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              overflow: "hidden",
+              pointerEvents: "none",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                pointerEvents: "auto",
+                visibility: rect?.width && rect.height ? "visible" : "hidden",
+                ...(rect ?? { width: 1, height: 1 }),
+              }}
+            >
+              <CanvasSession
+                prepared={surface.prepared}
+                onReady={surface.ready}
+                onError={surface.fail}
+                environment={{
+                  signal: surface.signal,
+                  additionalImports: (signal) => ({
+                    ...createWebSocketImports(signal, async () => {
+                      throw new Error("Network unavailable in editor");
+                    }),
+                    "druid:platform/api": {
+                      getViewer: async () => ({ signedIn: false }),
+                    },
+                  }),
+                }}
+                runtime={{
+                  bundleBaseUrl: provider.bundleBaseUrl,
+                  storageId: "connected:" + provider.appId,
+                  limits: { maxResources: 8192 },
+                  ...(runtime.execution
+                    ? { execution: runtime.execution }
+                    : {}),
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
