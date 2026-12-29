@@ -287,6 +287,10 @@ scope.addEventListener("message", (event: MessageEvent) => {
       ]),
       "druid:openui/video": imports(workerVideo, signal),
       "druid:openui/http": remote("druid:openui/http", ["request"]),
+      "druid:openui/clipboard": remote("druid:openui/clipboard", [
+        "writeText",
+        "setPasteEnabled",
+      ]),
       "druid:openui/pointer-lock": {
         state: () => pointerLock,
         ...remote("druid:openui/pointer-lock", ["request", "exit"]),

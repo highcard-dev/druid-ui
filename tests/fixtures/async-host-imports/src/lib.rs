@@ -45,3 +45,11 @@ impl exports::druid::openui::client::Guest for Client {
     async fn init() {}
     async fn handle_action(_: String, _: String) {}
 }
+
+impl exports::druid::openui::clipboard_events::Guest for Client {
+    async fn on_paste(text: String) {
+        use druid::openui::clipboard;
+        clipboard::set_paste_enabled(false).await.unwrap();
+        clipboard::write_text(text).await.unwrap();
+    }
+}

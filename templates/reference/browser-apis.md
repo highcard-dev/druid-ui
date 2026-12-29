@@ -136,6 +136,25 @@ interface client {
 }
 ```
 
+## clipboard.wit
+
+```wit
+package druid:openui;
+
+/// Optional Canvas capability. No ambient clipboard reads.
+interface clipboard {
+    /// Call once from a copy button or shortcut. May fail under browser policy.
+    write-text: async func(text: string) -> result<_, string>;
+    /// Enable only while editing a guest field. Disable on blur or submit.
+    set-paste-enabled: async func(enabled: bool) -> result<_, string>;
+}
+
+/// Export alongside clipboard when accepting user-initiated plain-text paste.
+interface clipboard-events {
+    on-paste: async func(text: string);
+}
+```
+
 ## game.wit
 
 ```wit
