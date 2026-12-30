@@ -41,6 +41,7 @@ export function createBrowserInterop(
   signal: AbortSignal,
   confirmHttpRequest?: ConfirmHttpRequest,
   options: SaveOptions & {
+    restricted?: boolean;
     media?: MediaFocus;
     pointerRoot?: () => HTMLElement | null;
     fullscreenTarget?: () => HTMLElement | null;
@@ -59,7 +60,7 @@ export function createBrowserInterop(
             id === "canvas" ? options.canvas! : document.createElement("canvas")
         : undefined,
     );
-  const mediaCapture = capture(resources, signal);
+  const mediaCapture = capture(resources, signal, options.restricted);
   const animation = options.animation ?? createAnimation(signal);
   return {
     surfaces,
@@ -67,7 +68,7 @@ export function createBrowserInterop(
       createImageBitmap(resources.get<HTMLVideoElement>(player, "video")),
     imports: {
       ...mediaCapture.imports,
-      "druid:openui/webrtc": webrtc(resources, signal, mediaCapture),
+      "druid:openui/webrtc": webrtc(resources, signal, mediaCapture, options.restricted),
       ...createWasi(signal, { ...options, resources }),
       "druid:openui/pointer-lock": imports(
         createPointerLock(options.pointerRoot ?? (() => null), signal),
@@ -93,7 +94,7 @@ export function createBrowserInterop(
         signal,
       ),
       "druid:openui/video": imports(
-        video(surfaces, resources, options.media),
+        video(surfaces, resources, options.media, options.restricted),
         signal,
       ),
       "druid:openui/animation": imports(

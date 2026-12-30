@@ -1,6 +1,5 @@
 import {
   connectionImports,
-  providerImports,
   connections,
   type Surface,
 } from "./bridge/connections";
@@ -90,7 +89,7 @@ export function CanvasSession({
       async (viewport) => {
         const size = canvasMetrics(viewport);
         const env = latest.current.environment;
-        const source = latest.current.runtime.connections;
+        const source = env.execution !== "connected" && latest.current.runtime.connections;
         const host =
           source && prepared.imports?.includes(connections)
             ? {
@@ -230,7 +229,8 @@ export function CanvasSession({
                 onError={surface.fail}
                 environment={{
                   signal: surface.signal,
-                  additionalImports: providerImports,
+                  execution: "connected",
+                  additionalImports: environment.additionalImports,
                 }}
                 runtime={{
                   bundleBaseUrl: provider.bundleBaseUrl,
