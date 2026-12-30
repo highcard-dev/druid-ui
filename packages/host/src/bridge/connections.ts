@@ -1,3 +1,4 @@
+import { createWebSocketImports } from "./browser/websocket";
 import { prepareWasm, type PreparedWasm } from "./component";
 import type { CanvasBridgeSession } from "./session";
 
@@ -175,4 +176,24 @@ export function connectionImports(
     );
   }
   return imports;
+}
+
+// Connected games run without the parent App's account or network authority.
+export function providerImports(signal: AbortSignal) {
+  const denySocial = async () => {
+    throw "Social features unavailable in editor";
+  };
+  return {
+    ...createWebSocketImports(signal, async () => {
+      throw new Error("Network unavailable in editor");
+    }),
+    "druid:platform/api": {
+      getViewer: async () => ({ signedIn: false }),
+    },
+    "druid:account/social": {
+      setActivity: denySocial,
+      clearActivity: denySocial,
+      nextJoin: denySocial,
+    },
+  };
 }

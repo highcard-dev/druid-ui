@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { connections, connectionImports } from "./connections";
+import { connections, connectionImports, providerImports } from "./connections";
 import { prepareWasm } from "./component";
 vi.mock("./component", () => ({ prepareWasm: vi.fn() }));
 const name = "demo:world/scene@1.0.0";
@@ -58,4 +58,15 @@ it("denies missing imports, declined consent and stale revisions", async () => {
   await expect(changed.api.connect!(name, "app")).rejects.toBe(
     "Provider changed",
   );
+});
+
+it("links social imports without granting a connected game account access", async () => {
+  const imports = providerImports(new AbortController().signal);
+  expect(await imports["druid:platform/api"].getViewer()).toEqual({
+    signedIn: false,
+  });
+  const social = imports["druid:account/social"];
+  for (const call of [social.nextJoin, social.setActivity, social.clearActivity]) {
+    await expect(call()).rejects.toBe("Social features unavailable in editor");
+  }
 });
