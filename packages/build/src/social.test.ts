@@ -16,7 +16,7 @@ it("resolves the optional social import in a game world", async () => {
   const { value } = await withWit({ wit, outDir }, (root) =>
     generateGuestTypes(root, { name: "game" }),
   );
-  expect(
-    new TextDecoder().decode(value["interfaces/druid-account-social.d.ts"]),
-  ).toContain("nextJoin(): Promise<string>");
+  const types = new TextDecoder().decode(value["interfaces/druid-account-social.d.ts"]);
+  expect(types).toContain("nextJoin(): Promise<string>");
+  expect(types).toContain("openFriends(): Promise<void>");
 });

@@ -18,4 +18,7 @@ interface social {
     /// Consume one accepted join. Wait if none is queued.
     /// The caller validates the data and handles game admission.
     next-join: async func() -> result<string, string>;
+
+    /// Open Friends from a player gesture. Returns when the dialog closes.
+    open-friends: async func() -> result<_, string>;
 }

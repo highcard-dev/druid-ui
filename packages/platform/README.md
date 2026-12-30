@@ -71,3 +71,8 @@ Wait on one `next-join` call at a time, including on startup. Validate the
 returned string using the same rules as manual room entry. Never execute it
 as a command or log it. The game decides admission. A player who has received
 a room code can still share it after the invitation expires.
+
+Call `open-friends` from a button press in the focused published app. The host
+shows Friends over the running game and resolves on dismissal without sharing
+friend data. Keep listening for `next-join` independently. Handle an unavailable
+host or missing player gesture by leaving gameplay uninterrupted.

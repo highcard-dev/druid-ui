@@ -9,6 +9,10 @@ declare module 'druid:account/social' {
    * The caller validates the data and handles game admission.
    */
   export function nextJoin(): Promise<string>;
+  /**
+   * Open Friends from a player gesture. Returns when the dialog closes.
+   */
+  export function openFriends(): Promise<void>;
   export interface Activity {
     status?: string,
     players?: number,
