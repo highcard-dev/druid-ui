@@ -58,3 +58,10 @@ streams, tracks and audio-capture readers when finished. Use set-enabled
 for mute and stop to end a track. A WebSocket connection is an owned
 resource. Await its methods and stop reading on a close event. WebRTC uses
 typed descriptions and candidates. The application supplies signaling.
+
+## Programmatic access
+
+Share validation and state changes between UI handlers and typed asynchronous
+WIT exports. Return useful state after actions and update the visible App.
+Document how to operate the App in DOCUMENTATION.md. Include it in ui.assets
+at the bundle root. Keep developer instructions in AGENTS.md.
