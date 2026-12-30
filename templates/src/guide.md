@@ -2,6 +2,12 @@
 
 > Use this guide to build the smallest working version of a Druid App locally. A standalone App can be published independently of a deployment. A Scroll describes the files and, when needed, the container workloads that Druid can deploy.
 
+## App controls and documentation
+
+Expose meaningful operations as typed async functions in world.wit. Share UI validation, confirmation and state updates. Provide read-only ways to inspect state. Prefer simple JSON-compatible arguments and stable IDs. Do not expose secrets or unrestricted host operations.
+
+Keep development guidance in AGENTS.md. Publish a concise DOCUMENTATION.md at the bundle root with the operating workflow, prerequisites, parameter units, results, side effects, and limitations. Include the file in ui.assets and the volume chunks for source builds. This is a public asset. The sidebar can send its first 16 KiB alongside verified Canvas signatures. Documentation never grants access.
+
 ## Agent workflow
 
 For new 2D and 3D games, default to Rust and Bevy. Use `druid init my-game --template game --yes` for local game projects. Read AGENTS.md and start in `game/src/lib.rs`. Keep the existing engine when modifying a project unless the user asks to switch. Use another renderer when the user requests it or the target lacks WebGPU. The hosted `scaffold_druid_ui` tool creates a platform page. For a game in an empty workspace, use the game template where the CLI and toolchain are available, or explain what is missing.

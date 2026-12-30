@@ -26,3 +26,11 @@ for (const file of [
 assert.match(read("AGENTS.md"), /Bevy/);
 assert.match(read("AGENTS.md"), /--template game/);
 console.log("PASS Bevy game template");
+
+for (const name of ["starter", "game"]) {
+  const scroll = "templates/dist/" + name + "/scroll";
+  const config = JSON.parse(readFileSync(join(scroll, "scroll.yaml"), "utf8"));
+  assert.ok(config.ui.assets.includes("DOCUMENTATION.md"));
+  assert.ok(config.volumes.app.chunks.some((c) => c.path === "DOCUMENTATION.md"));
+  assert.ok(statSync(join(scroll, "data/app/DOCUMENTATION.md")).size);
+}

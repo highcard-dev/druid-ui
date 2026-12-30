@@ -157,6 +157,7 @@ for (const name of [
 for (const name of ["starter", "game"]) {
   const root = join(directory, "dist", name);
   const app = join(root, "scroll/data/app");
+  await copyFile(join(directory, "src", name + ".md"), join(root, "DOCUMENTATION.md"));
   const files = await readdir(root);
   await mkdir(app, { recursive: true });
   for (const file of files) await rename(join(root, file), join(app, file));
@@ -199,9 +200,10 @@ for (const name of ["starter", "game"]) {
       volume: "app",
       buildcommand: "build_ui",
       wasm: game ? "game/target/public/game.wasm" : "dist/app.wasm",
-      assets: game
-        ? ["game/target/public/hud.ttf", "game/target/public/FiraMono-LICENSE"]
-        : [],
+      assets: [
+        "DOCUMENTATION.md",
+        ...(game ? ["game/target/public/hud.ttf", "game/target/public/FiraMono-LICENSE"] : []),
+      ],
     },
   };
   await writeFile(
