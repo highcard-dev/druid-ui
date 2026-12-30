@@ -21,6 +21,13 @@ try {
   const social = new TextDecoder().decode(
     files["interfaces/druid-account-social.d.ts"],
   );
+  // Only WIT-declared async calls use result<T, string> in these interfaces.
+  const calls = (source) =>
+    Array.from(source.matchAll(/export function (\w+)\(.*\): Promise</g), (match) => match[1]);
+  await writeFile(
+    "async-methods.json",
+    JSON.stringify({ platform: calls(api), social: calls(social) }, null, 2) + "\n",
+  );
   await writeFile("social.d.ts", social.replace(/[ \t]+$/gm, ""));
 } finally {
   await rm(root, { recursive: true, force: true });

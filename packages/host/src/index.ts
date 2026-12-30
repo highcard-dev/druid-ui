@@ -46,3 +46,4 @@ export {
   type BluetoothPermission,
 } from "./bridge/browser/bluetooth";
 export type { ConnectionHost, Provider, Contract } from "./bridge/connections";
+export { defineCapabilities } from "./bridge/capabilities";

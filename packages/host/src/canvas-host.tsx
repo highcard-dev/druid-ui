@@ -1,4 +1,3 @@
-import { createWebSocketImports } from "./bridge/browser/websocket";
 import {
   connectionImports,
   connections,
@@ -90,7 +89,7 @@ export function CanvasSession({
       async (viewport) => {
         const size = canvasMetrics(viewport);
         const env = latest.current.environment;
-        const source = latest.current.runtime.connections;
+        const source = env.execution !== "connected" && latest.current.runtime.connections;
         const host =
           source && prepared.imports?.includes(connections)
             ? {
@@ -230,14 +229,8 @@ export function CanvasSession({
                 onError={surface.fail}
                 environment={{
                   signal: surface.signal,
-                  additionalImports: (signal) => ({
-                    ...createWebSocketImports(signal, async () => {
-                      throw new Error("Network unavailable in editor");
-                    }),
-                    "druid:platform/api": {
-                      getViewer: async () => ({ signedIn: false }),
-                    },
-                  }),
+                  execution: "connected",
+                  additionalImports: environment.additionalImports,
                 }}
                 runtime={{
                   bundleBaseUrl: provider.bundleBaseUrl,

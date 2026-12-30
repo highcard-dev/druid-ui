@@ -59,3 +59,14 @@ it("denies missing imports, declined consent and stale revisions", async () => {
     "Provider changed",
   );
 });
+
+it("rejects nested connections before mounting a provider", async () => {
+  vi.mocked(prepareWasm).mockResolvedValue({
+    mode: "canvas",
+    files: [],
+    bytes: new Uint8Array(),
+    imports: [connections],
+  });
+  const { api } = session();
+  await expect(api.connect!(name, "app")).rejects.toBe("Invalid provider");
+});

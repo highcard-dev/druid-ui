@@ -31,7 +31,7 @@ const description = ({ type, sdp }: RTCSessionDescriptionInit) => ({
   type,
   sdp: sdp ?? "",
 });
-function operations(resources: Resources, signal: AbortSignal) {
+function operations(resources: Resources, signal: AbortSignal, restricted: boolean) {
   const peer = (id: number) => resources.get<Peer>(id, "peer");
   const channel = (id: number) => resources.get<Channel>(id, "channel");
   const sender = (id: number) => resources.get<RTCRtpSender>(id, "sender");
@@ -71,6 +71,7 @@ function operations(resources: Resources, signal: AbortSignal) {
   return {
     createPeerConnection() {
       if (
+        restricted ||
         !globalThis.isSecureContext ||
         document.hidden ||
         !window.confirm(
@@ -288,7 +289,8 @@ export function webrtc(
   resources: Resources,
   signal: AbortSignal,
   media: Media,
+  restricted = false,
 ) {
-  const ops = operations(resources, signal);
+  const ops = operations(resources, signal, restricted);
   return expose(rtcBindings(localOps(ops, signal), media), ops, signal);
 }

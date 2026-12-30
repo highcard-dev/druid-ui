@@ -162,8 +162,9 @@ async function recorder(src: Source, signal: AbortSignal) {
 }
 const constraints = (input?: MediaTrackConstraints) =>
   input?.deviceId ? { deviceId: { exact: input.deviceId } } : !!input;
-function operations(resources: Resources, signal: AbortSignal) {
+function operations(resources: Resources, signal: AbortSignal, restricted: boolean) {
   const devices = () => {
+    if (restricted) throw Error("Access denied");
     if (!globalThis.isSecureContext || !navigator.mediaDevices)
       throw Error("Media capture requires a secure browser context");
     return navigator.mediaDevices;
@@ -353,8 +354,8 @@ export function mediaBindings(ops: Operations<ReturnType<typeof operations>>) {
     },
   };
 }
-export function capture(resources: Resources, signal: AbortSignal) {
-  const ops = operations(resources, signal);
+export function capture(resources: Resources, signal: AbortSignal, restricted = false) {
+  const ops = operations(resources, signal, restricted);
   const api = mediaBindings(localOps(ops, signal));
   expose(api.imports["druid:openui/media-devices"], ops, signal);
   return api;

@@ -317,10 +317,10 @@ class Link {
 }
 
 type Child<T> = { link: Link; generation: number; raw: T };
-function operations(signal: AbortSignal, options: BluetoothOptions) {
+function operations(signal: AbortSignal, options: BluetoothOptions | null) {
   const resources = new Resources(signal);
   const links = new Set<Link>();
-  const scope = options.rememberScope;
+  const scope = options?.rememberScope;
   const grants = new Map<string, SavedDevice>();
   let epoch = 0;
   if (scope) {
@@ -366,6 +366,7 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
     return id;
   }
   function grant(raw: BluetoothDevice, row: SavedDevice) {
+    if (!options) fail("permission-denied", "Access denied");
     signal.throwIfAborted();
     const link = new Link(
       raw,
@@ -399,6 +400,7 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
   let choosing = false;
   return {
     async availability() {
+      if (!options) return { supported: false, secureContext: false };
       const bt = navigator.bluetooth;
       return {
         supported: !!bt,
@@ -407,6 +409,7 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
       };
     },
     async request(o: RequestOptions) {
+      if (!options) fail("permission-denied", "Access denied");
       if (!window.isSecureContext || !navigator.bluetooth)
         fail(
           "unsupported",
@@ -487,6 +490,7 @@ function operations(signal: AbortSignal, options: BluetoothOptions) {
       }
     },
     async devices() {
+      if (!options) return [];
       if (!navigator.bluetooth?.getDevices)
         fail("unsupported", "Remembered devices unavailable");
       if (document.hidden) fail("cancelled", "Inactive guest");
@@ -787,7 +791,7 @@ export function bluetoothBindings(
 }
 export function createBluetoothImports(
   signal: AbortSignal,
-  options: BluetoothOptions,
+  options: BluetoothOptions | null,
 ) {
   const ops = wire(operations(signal, options));
   return {

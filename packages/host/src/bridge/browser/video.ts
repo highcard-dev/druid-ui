@@ -8,6 +8,7 @@ export function video(
   surfaces: Surfaces<CanvasSurface>,
   resources: Resources,
   focus?: MediaFocus,
+  restricted = false,
 ): BrowserImports["druid:openui/video"] {
   const players = new Map<string, number>();
   const player = (id: number) => resources.get<HTMLVideoElement>(id, "video");
@@ -18,6 +19,7 @@ export function video(
   };
   return {
     open(id, url, muted, looping) {
+      if (restricted) throw Error("Access denied");
       if (players.has(id))
         throw new Error(`Video surface is already open: ${id}`);
       const parsed = new URL(url, document.baseURI);

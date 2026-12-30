@@ -1,12 +1,13 @@
 {
   "name": "@druid-ui/platform",
-  "version": "4.0.0-rc.22",
+  "version": "4.0.0-rc.23",
   "type": "module",
   "repository": {
     "type": "git",
     "url": "https://github.com/highcard-dev/druid-ui.git"
   },
   "exports": {
+    "./async-methods": "./async-methods.json",
     "./wit": "./wit/platform.wit",
     "./social.wit": "./wit/social.wit",
     "./social": { "types": "./social.d.ts" },
@@ -16,6 +17,7 @@
   },
   "files": [
     "wit",
+    "async-methods.json",
     "api.d.ts",
     "social.d.ts"
   ],

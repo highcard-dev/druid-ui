@@ -1,3 +1,4 @@
+import { denyAccess, instanceImports } from "./capabilities";
 import { viewportMetrics } from "../browser/viewport";
 import { usesLocalAvatars } from "./avatars";
 import { transport } from "./browser/resource-api";
@@ -100,10 +101,12 @@ export async function startCanvasSession(
     !!canvas
       .closest("[data-druid-canvas-root]")
       ?.contains(document.activeElement);
+  const restricted = environment.execution === "connected";
   const browser = createBrowserInterop(
     controller.signal,
-    environment.confirmHttpRequest,
+    restricted ? denyAccess : environment.confirmHttpRequest,
     {
+      restricted,
       storageId: options.storageId,
       bundleBaseUrl: options.bundleBaseUrl,
       maxBytes: options.limits?.maxSaveBytes,
@@ -125,7 +128,7 @@ export async function startCanvasSession(
   let custom: Record<string, Record<string, unknown>> = {};
   const tools = createToolSession(
     controller.signal,
-    () => environment.toolProvider ?? {},
+    () => restricted ? {} : environment.toolProvider ?? {},
   );
   let client: CanvasWasmClient;
   let cleanup = () => {};
@@ -135,7 +138,7 @@ export async function startCanvasSession(
     createClipboard(
       canvas.closest<HTMLElement>('[data-druid-keyboard="canvas"]'),
       controller.signal,
-      () => !stopping && !speculative,
+      () => !restricted && !stopping && !speculative,
       (text) => {
         void client?.invoke?.("druid:openui/clipboard-events", "onPaste", [text])
           .catch((error) => { if (!stopping) onError(error); });
@@ -190,10 +193,8 @@ export async function startCanvasSession(
   try {
     if (speculative && options.execution === "main-thread")
       throw new Error("Canvas standby requires worker execution");
-    custom =
-      typeof environment.additionalImports === "function"
-        ? environment.additionalImports(controller.signal)
-        : (environment.additionalImports ?? {});
+    const source = instanceImports(environment.additionalImports, environment.execution ?? "standalone");
+    custom = typeof source === "function" ? source(controller.signal) : (source ?? {});
     if (speculative && Object.keys(custom).length) {
       if (!prepared.imports || prepared.imports.some(name => Object.hasOwn(custom, name)))
         throw new Error("Guests with custom capabilities require activation");
