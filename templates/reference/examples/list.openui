@@ -1,0 +1,4 @@
+$items = [{id:"north",name:"North region"},{id:"west",name:"West region with a long descriptive label for testing narrow containers"}]
+$status = ""
+root = Container([Stack([Heading("Resources"), @Count($items) == 0 ? Empty("No resources",[TextContent("Try another filter.")]) : rows, StatusMessage($status)])])
+rows = Stack(@Each($items,"item",Card([Row([TextContent(item.name),Button("Select",{type:"Select",params:{id:item.id}},{variant:"outline"})])])))

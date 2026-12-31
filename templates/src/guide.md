@@ -56,7 +56,7 @@ credentials out of prompts and logs. Confirm publication, spending and visibilit
 | Server-hosted website or API | [Scroll packaging](llm/scrolls.md) |
 | App with a backend | [Client and server](llm/client-server.md) |
 | HTTPS, WebSocket or WSS | [Networking](llm/networking.md) and publicRoutes |
-| Host components and browser imports | [Component signatures](llm/components.md) and [browser APIs](llm/browser-apis.md) |
+| Host components and browser imports | [Component index](llm/components.md) (lines 1–12, then the relevant groups and host additions) and [browser APIs](llm/browser-apis.md) |
 
 Use the full available viewport horizontally and vertically. Verify live resizing.
 For OpenUI and Canvas, import `druid:openui/viewport` to read `get-metrics()`

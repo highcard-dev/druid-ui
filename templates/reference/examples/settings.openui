@@ -1,0 +1,6 @@
+$name = "Cloud Harbor"
+$errors = []
+$status = ""
+root = Container([Card([Form("Save", {type:"Save",params:{}}, [
+  Stack([Field("Name","Shown on the resource list",[Input($name,{type:"Edit",params:{}})],$errors), StatusMessage($status)])
+])],{title:"Settings"})])

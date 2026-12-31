@@ -65,7 +65,7 @@ for (const name of [
   );
   await writeFile(
     join(directory, "dist", name, "AGENTS.md"),
-    specific + "\n" + guide.split("## Start with")[0],
+    name === "platform" ? specific : specific + "\n" + guide.split("## Start with")[0],
   );
   const manifestPath = join(directory, "dist", name, "package.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
