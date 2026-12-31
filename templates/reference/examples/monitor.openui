@@ -1,0 +1,8 @@
+$loading = false
+$error = ""
+$cpu = [{name:"09:00",value:0.21},{name:"09:30",value:0.48},{name:"10:00",value:0.37}]
+root = Container([Stack([Heading("Resources"), $loading ? Spinner("Loading") : $error ? Alert($error) : metrics])])
+metrics = Grid([
+  Card([Chart("CPU", $cpu, {unit:"percent",limit:1})], {title:"CPU usage"}),
+  Card([Progress("Storage",62), TextContent("62 GB of 100 GB")], {title:"Storage"})
+])

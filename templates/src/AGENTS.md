@@ -25,7 +25,7 @@ the trusted rendering host. Views are authored in `.openui` documents and embedd
 
 - **Browser-only WASM preview** follows the [Druid app guide](https://druid.gg/llm.txt) when the guest uses Druid’s built-in host capabilities. Verify a rebuild at the same WASM URL.
 
-Read reference/components.md for the intended host before authoring a view.
+When editing .openui, identify the host and read the first 12 lines of reference/components.md. Look up only the groups and host additions you use. Check reference/examples/ for patterns and individual WIT files for guest calls. Verify layout and actions in preview.
 Local React registrations can differ. Use reference/browser-apis.md and the
 bundled deps/ for exact WIT signatures. For hosted sockets declare
 `import druid:browser/websocket;` in world.wit. A local host must supply the
