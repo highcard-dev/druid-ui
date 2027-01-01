@@ -1,0 +1,9 @@
+package druid:apps@0.1.0;
+
+/// One session-local handle per approved, pinned headless provider.
+interface providers {
+    connect-at: async func(app-id: string, revision: string, interface-name: string, signature: string) -> result<u32, string>;
+    describe: async func(handle: u32) -> result<string, string>;
+    process-batch: async func(handle: u32, payload: list<u8>) -> result<list<u8>, string>;
+    release: async func(handle: u32) -> result<_, string>;
+}

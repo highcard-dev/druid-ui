@@ -240,3 +240,19 @@ standby. Selection wakes the original worker and enables normal capabilities.
 A failed standby can start fresh on selection. Without shared memory (or when
 the standby budget is full), the host prepares the component and defers guest
 execution until selection. The embedding document can supply its own background.
+
+## Pinned content providers
+
+The host sets `connections.providerBaseUrl` to the trusted Core Apps endpoint
+and `connections.consumerId` to the current App ID. A game imports
+`druid:apps/providers@0.1.0` and passes an approved App ID, published revision,
+qualified interface and signature digest to `connect-at`. The bridge checks
+the metadata again after consent, verifies the component hash and mounts its
+hidden Canvas. Use `describe` for the UTF-8 envelope and `process-batch` for
+a bounded entity request. Release each returned handle once.
+
+The connection table belongs to a single session. It permits up to sixteen
+distinct providers and two dependency edges below the root. Repeated placements
+can share a handle. Every new edge requires confirmation. Closing the parent
+cancels the mounted children and pending calls. Connected Apps still receive
+only registered capability denials and a separate cache partition.

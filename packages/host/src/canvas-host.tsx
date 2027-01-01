@@ -1,3 +1,4 @@
+import { providerImports, providers } from "./bridge/providers";
 import {
   connectionImports,
   connections,
@@ -128,12 +129,27 @@ export function CanvasSession({
               },
             }
           : env;
+        const options = latest.current.runtime;
+        const providerHost = options.connections;
+        const path = options.providerPath ?? (providerHost?.consumerId ? [providerHost.consumerId] : []);
+        const withProviders = providerHost?.providerBaseUrl && prepared.imports?.includes(providers)
+          ? { ...options, providerImports: (owner: AbortSignal) =>
+            providerImports(providerHost, path, owner, (key, surface) => {
+              if (signal.aborted) return;
+              setSurfaces(prev => {
+                const next = new Map(prev);
+                if (surface) next.set(key, surface);
+                else next.delete(key);
+                return next;
+              });
+            }) }
+          : options;
         session = await startCanvasSession(
           canvas,
           prepared,
           size,
           connected,
-          latest.current.runtime,
+          withProviders,
           signal,
           fail,
         );
@@ -234,6 +250,8 @@ export function CanvasSession({
                 }}
                 runtime={{
                   bundleBaseUrl: provider.bundleBaseUrl,
+                  connections: runtime.connections,
+                  providerPath: [...(runtime.providerPath ?? (runtime.connections?.consumerId ? [runtime.connections.consumerId] : [])), provider.appId],
                   storageId: "connected:" + provider.appId,
                   connectedCacheId: runtime.storageId
                     ? JSON.stringify([runtime.storageId, provider.appId])

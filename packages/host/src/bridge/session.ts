@@ -43,6 +43,10 @@ export interface CanvasRuntimeOptions {
   /** @internal */
   onStartupStage?: (stage: "graphics" | "configured" | "submitted" | "ready") => void;
   connections?: import("./connections").ConnectionHost;
+  /** @internal Host-owned path for bounded nested provider sessions. */
+  providerPath?: readonly string[];
+  /** @internal Set by CanvasSession after resolving the restricted guest capabilities. */
+  providerImports?: (signal: AbortSignal) => Record<string, unknown>;
   /** Trusted HTTP(S) directory of this canvas’s published files, ending in /. */
   bundleBaseUrl?: string;
   execution?: "worker" | "main-thread";
@@ -201,6 +205,9 @@ export async function startCanvasSession(
       throw new Error("Canvas standby requires worker execution");
     const source = instanceImports(environment.additionalImports, environment.execution ?? "standalone");
     custom = typeof source === "function" ? source(controller.signal) : (source ?? {});
+    if (options.providerImports) {
+      custom = { ...custom, "druid:apps/providers": options.providerImports(controller.signal) };
+    }
     if (speculative && Object.keys(custom).length) {
       if (!prepared.imports || prepared.imports.some(name => Object.hasOwn(custom, name)))
         throw new Error("Guests with custom capabilities require activation");
