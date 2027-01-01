@@ -4,6 +4,32 @@ import { generate, $init } from "@bytecodealliance/jco-transpile/component";
 // RPC, IndexedDB or polling still need JSPI. Suspending every WebGPU call
 // would await device.lost during startup instead of returning its WIT future.
 const suspending = [
+  "wasi:filesystem/preopens#get-directories",
+  ...[
+    "open-at",
+    "read",
+    "write",
+    "stat",
+    "stat-at",
+    "set-size",
+    "read-directory",
+    "create-directory-at",
+    "remove-directory-at",
+    "unlink-file-at",
+    "rename-at",
+    "is-same-object",
+  ].map((name) => "wasi:filesystem/types#[method]descriptor." + name),
+  ...["read", "blocking-read", "skip", "blocking-skip"].map(
+    (name) => "wasi:io/streams#[method]input-stream." + name,
+  ),
+  ...[
+    "write",
+    "blocking-write-and-flush",
+    "write-zeroes",
+    "blocking-write-zeroes-and-flush",
+    "splice",
+    "blocking-splice",
+  ].map((name) => "wasi:io/streams#[method]output-stream." + name),
   "wasi:io/poll#poll",
   "wasi:io/poll#[method]pollable.block",
   ...["get", "set", "exists", "delete", "list-keys"].map(

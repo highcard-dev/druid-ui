@@ -24,6 +24,7 @@
     "test": "vitest run",
     "test:rust": "npm run test --workspace=druid-rust-example && node scripts/verify-rust-starters.mjs && node scripts/verify-async-host-imports.mjs",
     "test:games": "node scripts/test-game-simulations.mjs",
+    "test:filesystem": "node scripts/verify-filesystem.mjs",
     "test:canvas:browser": "node scripts/verify-canvas-browser.mjs",
     "test:game-interop": "node scripts/verify-game-interop.mjs",
     "test:game:browser": "node scripts/verify-game-browser.mjs"

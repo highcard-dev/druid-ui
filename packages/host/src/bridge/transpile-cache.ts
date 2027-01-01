@@ -2,7 +2,7 @@ import type { PreparedWasm } from "./component";
 
 // Injected by the host build. Unversioned source builds use memory only.
 declare const __DRUID_TRANSPILER__: string;
-const budget = 128 * 1024 * 1024;
+const budget = 512 * 1024 * 1024;
 type Output = Pick<PreparedWasm, "files" | "imports">;
 type StoredOutput = Output & { checksum: string };
 type Metadata = { key: string; size: number };

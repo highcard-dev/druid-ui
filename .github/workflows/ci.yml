@@ -134,9 +134,10 @@ jobs:
           npm run build --workspace=druid-zig-example
       - name: Verify all four game capability language paths
         run: npm run test:game-interop
-      - name: Verify live standby and deferred activation
+      - name: Verify filesystem quotas, live standby and deferred activation
         run: |
           npx playwright install --with-deps chromium
+          npm run test:filesystem
           node scripts/verify-standby-browser.mjs c zig
 
   templates:

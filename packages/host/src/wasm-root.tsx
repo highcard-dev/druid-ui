@@ -236,6 +236,7 @@ function WasmProvider({
       latest.current.confirmHttpRequest,
       {
         storageId: runtime?.storageId,
+        maxFilesystemBytes: runtime?.limits?.maxFilesystemBytes,
         maxBytes: runtime?.limits?.maxSaveBytes,
         maxValueBytes: runtime?.limits?.maxSaveValueBytes,
         maxResources: runtime?.limits?.maxResources,
@@ -335,6 +336,7 @@ function WasmProvider({
     sessionRef,
     latest,
     runtime?.storageId,
+    runtime?.limits?.maxFilesystemBytes,
     runtime?.limits?.maxSaveBytes,
     runtime?.limits?.maxSaveValueBytes,
     runtime?.limits?.maxResources,

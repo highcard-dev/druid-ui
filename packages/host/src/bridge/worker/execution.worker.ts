@@ -97,6 +97,7 @@ type Boot = {
   localAvatars: boolean;
   remote: Record<string, string[]>;
   options: {
+    restricted?: boolean;
     storageId?: string;
     limits?: CanvasRuntimeLimits;
     speculative?: boolean;
@@ -255,8 +256,10 @@ scope.addEventListener("message", (event: MessageEvent) => {
     imports: {
       ...createWasi(signal, {
         resources,
+        restricted: boot.options.restricted,
         storageId: boot.options.storageId,
         allowWrite: () => !output.speculative,
+        maxFilesystemBytes: boot.options.limits?.maxFilesystemBytes,
         maxBytes: boot.options.limits?.maxSaveBytes,
         maxValueBytes: boot.options.limits?.maxSaveValueBytes,
       }),

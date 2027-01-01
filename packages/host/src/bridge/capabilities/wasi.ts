@@ -1,3 +1,4 @@
+import { createFilesystem } from "./filesystem";
 import { createStorage, type SaveOptions } from "./storage";
 import { Resources } from "../browser/resources";
 
@@ -8,7 +9,7 @@ const checkU64 = (value: bigint) => {
   return value;
 };
 
-/** Portable contracts, implemented without filesystem, sockets, or process APIs. */
+/** Portable contracts, implemented without native paths, sockets, or process APIs. */
 export function createWasi(
   signal: AbortSignal,
   options: SaveOptions = {},
@@ -123,6 +124,7 @@ export function createWasi(
         return (seed ??= [randomU64(), randomU64()]);
       },
     },
+    ...createFilesystem(signal, { ...options, resources }, Pollable),
     "wasi:keyvalue/store": createStorage(signal, { ...options, resources }),
   };
 }

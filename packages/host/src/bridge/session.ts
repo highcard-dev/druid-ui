@@ -34,6 +34,8 @@ export interface CanvasRuntimeLimits {
   maxMessageBytes?: number;
   maxResources?: number;
   watchdogMs?: number;
+  /** OPFS bytes per storageId. Default 4 GiB. Zero disables the mount. */
+  maxFilesystemBytes?: number;
   maxSaveBytes?: number;
   maxSaveValueBytes?: number;
 }
@@ -109,6 +111,7 @@ export async function startCanvasSession(
       restricted,
       storageId: options.storageId,
       bundleBaseUrl: options.bundleBaseUrl,
+      maxFilesystemBytes: options.limits?.maxFilesystemBytes,
       maxBytes: options.limits?.maxSaveBytes,
       maxValueBytes: options.limits?.maxSaveValueBytes,
       maxResources:
@@ -413,6 +416,7 @@ export async function startCanvasSession(
             ]),
           ),
           options: {
+            restricted,
             storageId: options.storageId,
             limits: options.limits,
             speculative,
