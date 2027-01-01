@@ -81,10 +81,18 @@ import wasi:filesystem/preopens@0.2.8;
 
 Find `/cache` in `get-directories()`. Each browser origin and host-assigned
 `storageId` has a separate OPFS directory. Include both app and viewer identity
-in the scope. Without identity, in a connected guest, or without OPFS and Web
-Locks, the directory list is empty. Standby guests cannot write. This is
+in the scope. A connected provider receives a separate cache partition keyed
+by the embedding storage scope and the provider App ID. This partition is
+isolated from both standalone Apps and persists across provider revisions.
+Without a host storage scope, OPFS or Web Locks, the directory list is empty. Standby guests cannot write. This is
 device-local best-effort storage. Browser eviction, site data clearing and
 private browsing can remove it. Keep authoritative content on the server.
+
+To fill a cache from a published bundle, request an exact
+`druid-asset:///path` with GET. A single optional `Range: bytes=start-end`
+header selects up to 15 MiB inclusive. The server must return 206 and a
+matching length. Open-ended ranges and whole-file fallbacks are rejected.
+Check the returned bytes against a digest pinned by the loaded component.
 
 Use relative paths and handle short reads and writes (up to 4 MiB per transfer).
 Close descriptors, streams and iterators. The default logical quota is 4 GiB

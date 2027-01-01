@@ -200,3 +200,43 @@ it("shares the handle budget between timer resources and save buckets", () => {
   timer[Symbol.dispose]();
   controller.abort();
 });
+
+it("isolates connected cache mounts by consumer and provider, with no inherited filesystem", async () => {
+  const roots: string[] = [];
+  const root = {
+    async getDirectoryHandle(name: string) {
+      roots.push(name);
+      return {
+        getDirectoryHandle: async () => ({ kind: "directory" }),
+        getFileHandle: async () => ({}),
+      };
+    },
+  };
+  vi.stubGlobal("navigator", {
+    locks: {},
+    storage: { getDirectory: async () => root },
+  });
+  const mount = (restricted: boolean, connectedCacheId?: string, maxFilesystemBytes?: number) =>
+    service<Promise<[unknown, string][]>>(
+      createWasi(new AbortController().signal, {
+        storageId: "studio",
+        restricted,
+        connectedCacheId,
+        maxFilesystemBytes,
+      }),
+      "wasi:filesystem/preopens",
+      "getDirectories",
+    );
+  expect(await mount(true)).toEqual([]);
+  expect(await mount(true, "studio", 0)).toEqual([]);
+  expect(roots).toEqual([]);
+  for (const id of ["studio", "studio/game", "studio/other", "other/game"]) {
+    expect((await mount(true, id)).map(([, path]) => path)).toEqual(["/cache"]);
+  }
+  expect(await mount(false)).toHaveLength(1);
+  expect(new Set(roots).size).toBe(5);
+  expect(roots[0]).toMatch(/^druid-connected-cache-v1-/);
+  expect(roots[4]).toMatch(/^druid-wasi-v1-/);
+  await mount(true, "studio/game");
+  expect(roots[5]).toBe(roots[1]);
+});

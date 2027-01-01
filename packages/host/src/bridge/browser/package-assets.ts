@@ -2,7 +2,7 @@ export const assetPrefix = "druid-asset:///";
 
 export function packageReader(signal: AbortSignal, bundleBaseUrl?: string) {
   const cache = new Map<string, Promise<ArrayBuffer>>();
-  async function load(name: string) {
+  async function load(name: string, range?: string) {
     if (!bundleBaseUrl) throw Error("No package asset bundle");
     const base = new URL(bundleBaseUrl);
     if (
@@ -27,7 +27,16 @@ export function packageReader(signal: AbortSignal, bundleBaseUrl?: string) {
     )
       throw Error("Invalid package asset path");
     const target = new URL(parts.map(encodeURIComponent).join("/"), base);
+    let length = 0;
+    if (range !== undefined) {
+      const match = /^bytes=(\d{1,15})-(\d{1,15})$/.exec(range);
+      if (match) length = Number(match[2]) - Number(match[1]) + 1;
+      // Leave space for the result envelope in the 16 MiB worker RPC.
+      if (length <= 0 || length > 15 * 1024 * 1024)
+        throw Error("Invalid package asset range");
+    }
     const response = await fetch(target.href, {
+      ...(range ? { headers: { Range: range } } : {}),
       method: "GET",
       credentials: "omit",
       mode: "cors",
@@ -36,11 +45,33 @@ export function packageReader(signal: AbortSignal, bundleBaseUrl?: string) {
       signal,
     });
     if (!response.ok) throw Error(`Package asset failed (${response.status})`);
-    return response.arrayBuffer();
+    if (range !== undefined) {
+      const size = response.headers.get("content-length");
+      const span = response.headers.get("content-range");
+      if (
+        response.status !== 206 ||
+        Number(size) !== length ||
+        (span && !span.startsWith("bytes " + range.slice(6) + "/"))
+      ) {
+        await response.body?.cancel();
+        throw Error("Package asset range unavailable");
+      }
+    }
+    const bytes = await response.arrayBuffer();
+    if (length && bytes.byteLength !== length)
+      throw Error("Invalid package asset length");
+    return bytes;
   }
   signal.addEventListener("abort", () => cache.clear(), { once: true });
-  return async (name: string) => {
+  return async (name: string, range?: string) => {
     signal.throwIfAborted();
+    // The guest caches verified pack members. Retaining all ranges here
+    // would keep an entire campaign in browser memory until disconnect.
+    if (range !== undefined) {
+      const data = await load(name, range);
+      signal.throwIfAborted();
+      return new Uint8Array(data);
+    }
     let bytes = cache.get(name);
     if (!bytes) {
       bytes = load(name).catch((error) => {

@@ -235,7 +235,13 @@ export function CanvasSession({
                 runtime={{
                   bundleBaseUrl: provider.bundleBaseUrl,
                   storageId: "connected:" + provider.appId,
-                  limits: { maxResources: 8192 },
+                  connectedCacheId: runtime.storageId
+                    ? JSON.stringify([runtime.storageId, provider.appId])
+                    : undefined,
+                  limits: {
+                    maxResources: 8192,
+                    maxFilesystemBytes: runtime.limits?.maxFilesystemBytes,
+                  },
                   ...(runtime.execution
                     ? { execution: runtime.execution }
                     : {}),

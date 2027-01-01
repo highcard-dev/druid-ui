@@ -99,6 +99,8 @@ type Boot = {
   options: {
     restricted?: boolean;
     storageId?: string;
+    /** @internal Host-selected cache partition for a connected provider. */
+    connectedCacheId?: string;
     limits?: CanvasRuntimeLimits;
     speculative?: boolean;
     park?: Int32Array;
@@ -258,6 +260,7 @@ scope.addEventListener("message", (event: MessageEvent) => {
         resources,
         restricted: boot.options.restricted,
         storageId: boot.options.storageId,
+        connectedCacheId: boot.options.connectedCacheId,
         allowWrite: () => !output.speculative,
         maxFilesystemBytes: boot.options.limits?.maxFilesystemBytes,
         maxBytes: boot.options.limits?.maxSaveBytes,

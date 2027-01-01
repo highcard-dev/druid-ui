@@ -110,7 +110,7 @@ export function createFilesystem(
       new TextEncoder().encode(scope),
     );
     lock =
-      "druid-wasi-v1-" +
+      (options.restricted ? "druid-connected-cache-v1-" : "druid-wasi-v1-") +
       Array.from(new Uint8Array(digest), (n) =>
         n.toString(16).padStart(2, "0"),
       ).join("");
@@ -561,9 +561,9 @@ export function createFilesystem(
     "wasi:filesystem/preopens": {
       async getDirectories(): Promise<[Descriptor, string][]> {
         signal.throwIfAborted();
+        const scope = options.restricted ? options.connectedCacheId : options.storageId;
         if (
-          !options.storageId ||
-          options.restricted ||
+          !scope ||
           !Number.isSafeInteger(limit) ||
           limit <= 0 ||
           !globalThis.navigator?.storage?.getDirectory ||
@@ -571,7 +571,7 @@ export function createFilesystem(
         )
           return [];
         try {
-          await (mount ??= init(options.storageId));
+          await (mount ??= init(scope));
         } catch {
           mount = undefined;
           return [];

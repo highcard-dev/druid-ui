@@ -54,12 +54,20 @@ export function http(
   return {
     async request({ url, method, headers, body }) {
       if (url.startsWith(assetPrefix)) {
-        if (method !== "GET" || headers.length || body !== undefined)
+        const range =
+          headers.length === 1 && headers[0]?.[0].toLowerCase() === "range"
+            ? headers[0][1]
+            : undefined;
+        if (
+          method !== "GET" ||
+          (headers.length && range === undefined) ||
+          body !== undefined
+        )
           throw Error("Package assets require a plain GET");
         return {
-          status: 200,
+          status: range === undefined ? 200 : 206,
           headers: [],
-          body: await read(url.slice(assetPrefix.length)),
+          body: await read(url.slice(assetPrefix.length), range),
         };
       }
       const response = await requestHttp(

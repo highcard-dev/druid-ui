@@ -53,6 +53,8 @@ export interface CanvasRuntimeOptions {
   standby?: CanvasStandby;
   muted?: boolean;
   storageId?: string;
+  /** @internal Host-selected cache partition for a connected provider. */
+  connectedCacheId?: string;
   childStorageId?: (id: string, artifactUrl: string) => string | undefined;
   fullscreenTarget?: { readonly current: HTMLElement | null };
   limits?: CanvasRuntimeLimits;
@@ -110,6 +112,7 @@ export async function startCanvasSession(
     {
       restricted,
       storageId: options.storageId,
+      connectedCacheId: options.connectedCacheId,
       bundleBaseUrl: options.bundleBaseUrl,
       maxFilesystemBytes: options.limits?.maxFilesystemBytes,
       maxBytes: options.limits?.maxSaveBytes,
@@ -418,6 +421,7 @@ export async function startCanvasSession(
           options: {
             restricted,
             storageId: options.storageId,
+            connectedCacheId: options.connectedCacheId,
             limits: options.limits,
             speculative,
             park,
