@@ -16,7 +16,7 @@ export class CanvasPreparationCache {
   private entries = new Map<string, Entry>();
   constructor(
     private fetchResource?: ResourceFetcher,
-    private maxBytes = 64 * 1024 * 1024,
+    private maxBytes = 128 * 1024 * 1024,
     private maxArtifactBytes = 32 * 1024 * 1024,
   ) {}
   load(url: string, signal: AbortSignal): Promise<PreparedWasm> {

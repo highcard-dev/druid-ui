@@ -3,6 +3,8 @@ import { Resources } from "../browser/resources";
 export interface SaveOptions {
   storageId?: string;
   allowWrite?: () => boolean;
+  maxFilesystemBytes?: number;
+  restricted?: boolean;
   maxBytes?: number;
   maxValueBytes?: number;
   /** @internal Share the instance's resource budget across WIT interfaces. */
@@ -18,7 +20,7 @@ export function createStorage(signal: AbortSignal, options: SaveOptions = {}) {
     options.resources ?? new Resources(signal, options.maxResources);
   let connection: Promise<IDBDatabase> | undefined;
   const scope = options.storageId;
-  const maxValueBytes = options.maxValueBytes ?? 1024 * 1024;
+  const maxValueBytes = options.maxValueBytes ?? 8 * 1024 * 1024;
   const encoder = new TextEncoder();
   const assertOpen = () => {
     if (signal.aborted) throw failure("Save session disposed");
@@ -134,23 +136,23 @@ export function createStorage(signal: AbortSignal, options: SaveOptions = {}) {
       const value = bytes.slice();
       // One read/write transaction serializes quota accounting across tabs.
       return transaction<void>("readwrite", (store, done, fail) => {
-        const request = store.index("scope").getAll(scope);
+        // A cursor keeps large saves out of memory while counting other keys.
+        let size = value.byteLength + keyBytes;
+        const request = store.index("scope").openCursor(scope);
         request.onsuccess = () => {
-          const entries = request.result as Entry[];
-          const size = entries
-            .filter((entry) => entry.key !== key)
-            .reduce(
-              (n, entry) =>
-                n +
-                entry.value.byteLength +
-                encoder.encode(entry.key).byteLength,
-              0,
-            );
-          if (
-            size + value.byteLength + keyBytes >
-            (options.maxBytes ?? 5 * 1024 * 1024)
-          ) {
+          const cursor = request.result;
+          if (cursor) {
+            const entry = cursor.value as Entry;
+            if (entry.key !== key)
+              size +=
+                entry.value.byteLength + encoder.encode(entry.key).byteLength;
+          }
+          if (size > (options.maxBytes ?? 64 * 1024 * 1024)) {
             fail(failure("Game save quota exceeded"));
+            return;
+          }
+          if (cursor) {
+            cursor.continue();
             return;
           }
           store.put({ scope: scope!, key, value } satisfies Entry);

@@ -118,7 +118,7 @@ function transpile(
 // Only reuse generated code after the caller has fetched the same artifact.
 // Keep guest instances, imports and state out of the page-local cache.
 const recent: PreparedWasm[] = [];
-const cacheBudget = 32 * 1024 * 1024;
+const cacheBudget = 128 * 1024 * 1024;
 function remember(prepared: PreparedWasm) {
   if (prepared.mode !== "openui") return;
   const size = (item: PreparedWasm) =>

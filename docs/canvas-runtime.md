@@ -48,6 +48,7 @@ Declare the helper's host import. Export other callbacks directly from the guest
 | Timers            | Monotonic subscriptions and `wasi:io/poll@0.2.8` | Cancellable timeouts; polling suspends through JSPI |
 | Secure randomness | `wasi:random/random@0.2.8`                       | Web Crypto, with bounded chunking                   |
 | Gameplay seed     | `wasi:random/insecure-seed@0.2.8`                | A Web Crypto seed scoped to the instance            |
+| Binary cache      | `wasi:filesystem/{preopens,types}@0.2.8`          | Origin Private File System (OPFS)                   |
 | Local saves       | `wasi:keyvalue/store@0.2.0-draft2`               | Transactional IndexedDB                             |
 
 Clocks and randomness are Phase 3 WASI proposals; key-value storage is Phase 2,
@@ -67,8 +68,37 @@ executes real components with delayed resource methods, timer waits, concurrent
 async exports, host rejection and cancellation. Native pins are wit-bindgen
 0.63.0, WASI SDK 34 and Zig 0.17.1. TypeScript's QuickJS runtime additionally
 imports compatible WASI 0.2.12 interfaces internally. Requested portable services
-remain live; unrelated runtime filesystem, CLI and stream interfaces are denied.
-No filesystem, sockets or process capabilities are granted.
+remain live. Native paths, processes and sockets are inaccessible.
+
+## Browser filesystem
+
+Declare the imports in the guest world and regenerate bindings.
+
+```wit
+import wasi:filesystem/types@0.2.8;
+import wasi:filesystem/preopens@0.2.8;
+```
+
+Find `/cache` in `get-directories()`. Each browser origin and host-assigned
+`storageId` has a separate OPFS directory. Include both app and viewer identity
+in the scope. Without identity, in a connected guest, or without OPFS and Web
+Locks, the directory list is empty. Standby guests cannot write. This is
+device-local best-effort storage. Browser eviction, site data clearing and
+private browsing can remove it. Keep authoritative content on the server.
+
+Use relative paths and handle short reads and writes (up to 4 MiB per transfer).
+Close descriptors, streams and iterators. The default logical quota is 4 GiB
+per scope, 65,536 entries and 64 path components. Set
+`canvasRuntime.limits.maxFilesystemBytes` to change the byte budget or zero to
+disable it. Browser quotas can be lower. A Web Lock serializes mutations across
+tabs. Individual writes finish before returning. Verify downloaded content
+before reuse because an interrupted multi-write file may be incomplete.
+
+This adapter supports regular files, directories, offset and stream I/O.
+Absolute paths, parent traversal and backslashes are rejected. Links, explicit
+timestamp changes, metadata hashes and integrity flags return `unsupported`.
+Renaming a file requires browser support for OPFS move. Directory moves are
+unavailable. The adapter never prompts for access to user folders.
 
 ## Save identity and durability
 
@@ -83,7 +113,7 @@ change that child identity. To preserve saves across path changes, the host can
 provide a stable scope through `canvasRuntime.childStorageId`.
 
 Each write is acknowledged after its IndexedDB transaction commits. Default
-limits are 5 MiB per game, 1 MiB per value and 4 KiB per key. Quota, browser
+limits are 64 MiB per game, 8 MiB per value and 4 KiB per key. Quota, browser
 storage denial and missing IndexedDB return errors, never a pretend save to
 memory. Games should continue playing while showing the failure.
 
@@ -114,7 +144,7 @@ gamepad snapshots are neutral outside the active focus region.
 Status notifications are `loading`, `ready`, `inactive` and `error`. A trap,
 failed import, failed fetch or unresponsive guest stays local to that host.
 
-Defaults: 32 MiB downloaded WASM, 64 MiB prepared-artifact cache, 128 outstanding
+Defaults: 32 MiB downloaded WASM, 128 MiB prepared-artifact cache, 128 outstanding
 RPC calls, 16 MiB RPC messages and 256 host resource handles. Worker sessions
 split handle capacity between worker drawing/WASI and page media. Override
 budgets with `canvasRuntime.limits`. A visible-page watchdog terminates a worker

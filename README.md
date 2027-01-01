@@ -75,10 +75,10 @@ runtime. Give the document useful defaults for fields populated by `init`.
 Each URL load still goes through the configured fetcher and its HTTP cache
 policy. Within a page, identical OpenUI bytes can reuse generated bindings
 and compiled core modules across mounts. The cache keeps up to eight artifacts
-with a combined 32 MiB limit on source and generated files. Each mount creates
+with a combined 128 MiB limit on source and generated files. Each mount creates
 a fresh guest with its own state and permissions.
 
-The packaged host also keeps up to 128 MiB of generated OpenUI JavaScript
+The packaged host also keeps up to 512 MiB of generated OpenUI JavaScript
 and core WASM files in IndexedDB per origin, evicting least recently used
 entries first. The key combines the artifact SHA-256 with a build fingerprint
 of the pinned JCO version and transpiler worker source. A reload still fetches
@@ -413,9 +413,7 @@ Exports use the generated async callback ABI: keep task state in Druid's task-lo
 context, await host subtasks with waitable sets, and release strings, task state,
 subtasks and sets on completion. See the runnable [C](examples/c-client/README.md)
 and [Zig](examples/zig-client/README.md) examples for complete implementations,
-custom WIT imports, state access, and failed host calls. Native WASI filesystem,
-socket and process imports are unsupported; browser capabilities use Druid WIT
-imports and host tools. Custom native build projects and external native libraries
+custom WIT imports, state access, and failed host calls. Native paths, sockets and processes remain unavailable. Scoped browser storage uses WASI filesystem preopens. Custom native build projects and external native libraries
 are not supported by these source-entry builders.
 
 Vite and CLI watch C headers, Zig modules, WIT and document dependencies, rebuilding
@@ -500,7 +498,11 @@ worker calls are SDK adaptations. These interfaces use Druid package names.
 
 After building the SDK and templates, run `node scripts/verify-dev-recovery.mjs` to exercise two generated game projects and recovery from an initial Rust compiler error.
 
-Storage uses the existing WASI KeyValue draft `wasi:keyvalue/store@0.2.0-draft2`.
+For large binaries, import `wasi:filesystem/preopens@0.2.8` and
+`wasi:filesystem/types@0.2.8`. Look up `/cache` and handle missing or evicted
+files as cache misses. See [browser filesystem limits](docs/canvas-runtime.md#browser-filesystem).
+
+Small saves use the WASI KeyValue draft `wasi:keyvalue/store@0.2.0-draft2`.
 Call `open("default")` and handle typed errors. Missing scope returns
 `access-denied`, unknown names return `no-such-store`, and unavailable
 IndexedDB returns `other`. Handle later I/O failures too, since opening a

@@ -21,9 +21,20 @@
   [
     "io",
     "wasi-io",
-    "3983fe1feab6b3a3b4e5c47c8b13daaf22266f00",
+    "0faf002dfc5ffdc5eeae72f427f0857e61d24cc2",
     [
-      "poll.wit"
+      "poll.wit",
+      "streams.wit",
+      "error.wit"
+    ]
+  ],
+  [
+    "filesystem",
+    "wasi-filesystem",
+    "971b11617b50e7496bea85f36e60141bda172964",
+    [
+      "types.wit",
+      "preopens.wit"
     ]
   ],
   [
