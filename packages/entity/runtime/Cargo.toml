@@ -1,0 +1,10 @@
+[package]
+name = "druid-entity-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+wasmtime = {version = "=52.0.1", default-features=false, features=["anyhow","cranelift","component-model","runtime","std"]}
+anyhow = "1"
+[profile.dev]
+debug = 0

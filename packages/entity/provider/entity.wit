@@ -1,0 +1,15 @@
+package druid:content@0.1.0;
+
+interface entity-provider {
+    /// UTF-8 envelope for the game-owned entity document at this App revision.
+    describe: async func() -> result<string, string>;
+    /// At most 512 little-endian records of state, event, amount and setting (u32).
+    process-batch: async func(payload: list<u8>) -> result<list<u8>, string>;
+}
+
+world entity {
+    import druid:openui/http;
+    export druid:openui/canvas-client;
+    export druid:openui/viewport-client;
+    export entity-provider;
+}

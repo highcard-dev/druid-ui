@@ -1,0 +1,17 @@
+[package]
+name = "druid-reference-behavior"
+edition = "2024"
+version = "0.1.0"
+publish = false
+[lib]
+crate-type = ["cdylib"]
+[features]
+client = []
+fast = []
+[dependencies]
+wit-bindgen = "=0.63.0"
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"
+panic = "abort"

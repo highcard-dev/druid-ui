@@ -1,0 +1,1262 @@
+[
+ [
+  "terrain.raise",
+  "Raise",
+  "Terrain",
+  "add elevation with configurable peak.",
+  [
+   "Terrain"
+  ],
+  "raise"
+ ],
+ [
+  "terrain.lower",
+  "Lower",
+  "Terrain",
+  "cut elevation with depth limit.",
+  [
+   "Terrain"
+  ],
+  "lower"
+ ],
+ [
+  "terrain.flatten",
+  "Flatten",
+  "Terrain",
+  "approach a picked elevation or fitted plane.",
+  [
+   "Terrain"
+  ],
+  "flatten"
+ ],
+ [
+  "terrain.smooth",
+  "Smooth",
+  "Terrain",
+  "relax local relief while holding protected borders.",
+  [
+   "Terrain"
+  ],
+  "smooth"
+ ],
+ [
+  "terrain.noise",
+  "Noise",
+  "Terrain",
+  "add seeded relief with adjustable wavelength and amplitude.",
+  [
+   "Terrain"
+  ],
+  "noise"
+ ],
+ [
+  "terrain.ramp",
+  "Ramp",
+  "Terrain",
+  "grade between two endpoint elevations with adjustable width.",
+  [
+   "Terrain"
+  ],
+  "ramp"
+ ],
+ [
+  "terrain.terrace",
+  "Terrace",
+  "Terrain",
+  "quantize height into shelves with softened edges.",
+  [
+   "Terrain"
+  ],
+  "terrace"
+ ],
+ [
+  "terrain.thermal-erosion",
+  "Thermal erosion",
+  "Terrain",
+  "redistribute excess slope by talus angle and iteration count.",
+  [
+   "Terrain"
+  ],
+  "thermal_erosion"
+ ],
+ [
+  "terrain.water-erosion",
+  "Water erosion",
+  "Terrain",
+  "simulate bounded runoff, sediment removal and deposition.",
+  [
+   "Terrain"
+  ],
+  "water_erosion"
+ ],
+ [
+  "terrain.drainage",
+  "Drainage",
+  "Terrain",
+  "carve channels from downhill flow accumulation.",
+  [
+   "Terrain"
+  ],
+  "drainage"
+ ],
+ [
+  "terrain.rolling-hills",
+  "Rolling hills",
+  "Terrain",
+  "combine long-wave relief with smaller foothills.",
+  [
+   "Terrain"
+  ],
+  "raise noise smooth"
+ ],
+ [
+  "terrain.mountain-range",
+  "Mountain range",
+  "Terrain",
+  "follow a spline with peaks, saddles and foothills.",
+  [
+   "Terrain"
+  ],
+  "rock_ridge thermal_erosion"
+ ],
+ [
+  "terrain.canyon",
+  "Canyon",
+  "Terrain",
+  "carve a valley with floor width and wall profile.",
+  [
+   "Terrain"
+  ],
+  "lower terrace"
+ ],
+ [
+  "terrain.basin",
+  "Basin",
+  "Terrain",
+  "form a depression with a configurable rim and outlet.",
+  [
+   "Terrain"
+  ],
+  "lower smooth"
+ ],
+ [
+  "geology.rock-ridge",
+  "Rock ridge",
+  "Geology",
+  "build connected bedrock relief along a crest.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "rock_ridge"
+ ],
+ [
+  "geology.cliff-face",
+  "Cliff face",
+  "Geology",
+  "embed compatible cliff scans along exposed steep contours.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "rock_ridge rock"
+ ],
+ [
+  "geology.outcrop",
+  "Outcrop",
+  "Geology",
+  "cluster embedded scans around breaks in slope.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "rock_ridge scree"
+ ],
+ [
+  "geology.scree-apron",
+  "Scree apron",
+  "Geology",
+  "distribute graded fragments below source cliffs.",
+  [
+   "Geology",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "scree @chip @talus"
+ ],
+ [
+  "geology.boulder-field",
+  "Boulder field",
+  "Geology",
+  "select weighted approved boulders with separation.",
+  [
+   "Geology",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@boulder @talusWide"
+ ],
+ [
+  "geology.rockfall",
+  "Rockfall",
+  "Geology",
+  "distribute debris along downhill paths and stop at obstacles.",
+  [
+   "Geology",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@talus @chip @shard"
+ ],
+ [
+  "geology.bedrock-exposure",
+  "Bedrock exposure",
+  "Geology",
+  "expose continuous rock material at shallow soil depth.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "rock noise"
+ ],
+ [
+  "geology.stratified-ledge",
+  "Stratified ledge",
+  "Geology",
+  "align shelf exposures with common bedding direction.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "rock_ridge terrace"
+ ],
+ [
+  "geology.clear-rocks",
+  "Clear rocks",
+  "Geology",
+  "mask automatic formation within the stroke.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "clear_rocks"
+ ],
+ [
+  "geology.restore-rocks",
+  "Restore rocks",
+  "Geology",
+  "remove that suppression and recompute eligible formations.",
+  [
+   "Geology",
+   "Ultra realistic"
+  ],
+  "restore_rocks"
+ ],
+ [
+  "biome.meadow",
+  "Meadow",
+  "Biome",
+  "grasses and scattered flowering patches.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:meadow"
+ ],
+ [
+  "biome.forest",
+  "Forest",
+  "Biome",
+  "canopy, understory and litter driven by shade.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:forest"
+ ],
+ [
+  "biome.scree",
+  "Scree",
+  "Biome",
+  "sparse vegetation and rocky detritus.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:scree"
+ ],
+ [
+  "biome.clearing",
+  "Clearing",
+  "Biome",
+  "thin canopy while retaining edge growth.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:clearing"
+ ],
+ [
+  "biome.industrial",
+  "Industrial",
+  "Biome",
+  "hardstand with vegetation at cracks and edges.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:industrial"
+ ],
+ [
+  "biome.alpine",
+  "Alpine",
+  "Biome",
+  "altitude-limited conifers and bare ridges.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:alpine"
+ ],
+ [
+  "biome.marsh",
+  "Marsh",
+  "Biome",
+  "saturated ground, reeds and shallow pools.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:marsh"
+ ],
+ [
+  "biome.harbour",
+  "Harbour",
+  "Biome",
+  "salt-weathered edges and sparse dock weeds.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:harbour"
+ ],
+ [
+  "biome.logged",
+  "Logged",
+  "Biome",
+  "stumps, slash and regrowth gaps.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:logged"
+ ],
+ [
+  "biome.ruins",
+  "Ruins",
+  "Biome",
+  "rubble pockets and opportunistic vegetation.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:ruins"
+ ],
+ [
+  "biome.ravine",
+  "Ravine",
+  "Biome",
+  "shaded slopes and a moist valley floor.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:ravine"
+ ],
+ [
+  "biome.wetland",
+  "Wetland",
+  "Biome",
+  "variable saturation with vegetation islands.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:wetland"
+ ],
+ [
+  "biome.railway",
+  "Railway",
+  "Biome",
+  "ballast and scrub margins with track clearance.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:railway"
+ ],
+ [
+  "biome.orchard",
+  "Orchard",
+  "Biome",
+  "spaced rows with grassy aisles.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:orchard"
+ ],
+ [
+  "biome.burned",
+  "Burned",
+  "Biome",
+  "char, surviving patches and sparse regrowth.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:burned"
+ ],
+ [
+  "biome.coastal",
+  "Coastal",
+  "Biome",
+  "wind exposure, sand and salt-tolerant grass.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:coastal"
+ ],
+ [
+  "biome.outbreak",
+  "Outbreak",
+  "Biome",
+  "disturbed soil and neglected growth, no automatic enemy placement.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:outbreak"
+ ],
+ [
+  "biome.courtyard",
+  "Courtyard",
+  "Biome",
+  "paved center and planted or overgrown borders.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:courtyard"
+ ],
+ [
+  "biome.quarry",
+  "Quarry",
+  "Biome",
+  "exposed mineral faces and spoil deposits.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:quarry"
+ ],
+ [
+  "biome.tundra",
+  "Tundra",
+  "Biome",
+  "low plants and isolated exposed stone.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:tundra"
+ ],
+ [
+  "biome.overgrown",
+  "Overgrown",
+  "Biome",
+  "dense succession around existing objects.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:overgrown"
+ ],
+ [
+  "biome.embankment",
+  "Embankment",
+  "Biome",
+  "stabilized slopes and verge vegetation.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:embankment"
+ ],
+ [
+  "biome.floodplain",
+  "Floodplain",
+  "Biome",
+  "sediment bands and seasonal wetness.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:floodplain"
+ ],
+ [
+  "biome.grassland",
+  "Grassland",
+  "Biome",
+  "broad wind-facing grass communities with variable heights.",
+  [
+   "Biome",
+   "Ultra realistic"
+  ],
+  "biome:grassland"
+ ],
+ [
+  "vegetation.grass-carpet",
+  "Grass carpet",
+  "Vegetation",
+  "dense blade clusters with height variation.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+grass:grassland"
+ ],
+ [
+  "vegetation.shrub-patch",
+  "Shrub patch",
+  "Vegetation",
+  "irregular shrub groups with spacing.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+shrubs:overgrown"
+ ],
+ [
+  "vegetation.tree-stand",
+  "Tree stand",
+  "Vegetation",
+  "species-weighted trees with canopy separation.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+trees:forest"
+ ],
+ [
+  "vegetation.undergrowth",
+  "Undergrowth",
+  "Vegetation",
+  "shade-dependent ground cover.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+shrubs:forest"
+ ],
+ [
+  "vegetation.deadwood",
+  "Deadwood",
+  "Vegetation",
+  "settle fallen branches and logs against terrain.",
+  [
+   "Vegetation",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@drift @roots"
+ ],
+ [
+  "vegetation.reeds",
+  "Reeds",
+  "Vegetation",
+  "follow shore elevation bands.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+shrubs:marsh"
+ ],
+ [
+  "vegetation.ferns-and-moss",
+  "Ferns and moss",
+  "Vegetation",
+  "favor moist sheltered pockets.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+detail:ravine %moss"
+ ],
+ [
+  "vegetation.flower-drift",
+  "Flower drift",
+  "Vegetation",
+  "Increase meadow ground detail using the active vegetation pack.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+detail:meadow"
+ ],
+ [
+  "vegetation.forest-edge",
+  "Forest edge",
+  "Vegetation",
+  "graduate tall canopy into scrub.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+trees:clearing +shrubs:forest"
+ ],
+ [
+  "vegetation.saplings",
+  "Saplings",
+  "Vegetation",
+  "place young trees in eligible canopy gaps.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "+trees:logged"
+ ],
+ [
+  "vegetation.vines",
+  "Vines",
+  "Vegetation",
+  "Hang trailing moss along the nearest wall or barrier. Uses the Kenney hanging moss model.",
+  [
+   "Vegetation",
+   "Attachment",
+   "CC0"
+  ],
+  "^hangingMoss"
+ ],
+ [
+  "vegetation.regrow",
+  "Regrow",
+  "Vegetation",
+  "restore natural populations under a selected layer mask.",
+  [
+   "Vegetation",
+   "Ultra realistic"
+  ],
+  "~regrow"
+ ],
+ [
+  "water.river",
+  "River",
+  "Water",
+  "Carve a wet corridor with shallow puddle markings and marsh plants.",
+  [
+   "Water",
+   "Surface treatment"
+  ],
+  "drainage lower %puddle +shrubs:wetland"
+ ],
+ [
+  "water.stream",
+  "Stream",
+  "Water",
+  "Cut drainage and place puddle markings and stone chips.",
+  [
+   "Water",
+   "Entities",
+   "Surface treatment"
+  ],
+  "drainage %puddle @chip"
+ ],
+ [
+  "water.lake",
+  "Lake",
+  "Water",
+  "Sculpt a smooth depression with shallow puddle markings.",
+  [
+   "Water",
+   "Surface treatment"
+  ],
+  "lower smooth %puddle"
+ ],
+ [
+  "water.pond",
+  "Pond",
+  "Water",
+  "Shape a depression with a puddle marking.",
+  [
+   "Water",
+   "Surface treatment"
+  ],
+  "lower %puddle"
+ ],
+ [
+  "water.waterfall",
+  "Waterfall",
+  "Water",
+  "Project animated water and foam down a sloping terrain channel into a wet landing.",
+  [
+   "Water",
+   "Surface treatment"
+  ],
+  "%cascade"
+ ],
+ [
+  "water.shoreline",
+  "Shoreline",
+  "Water",
+  "place wet margins, sediment and vegetation bands.",
+  [
+   "Water",
+   "Entities",
+   "Surface treatment"
+  ],
+  "%mud +grass:wetland @chip"
+ ],
+ [
+  "water.puddles",
+  "Puddles",
+  "Water",
+  "collect water in local depressions.",
+  [
+   "Water",
+   "Surface treatment"
+  ],
+  "%puddle"
+ ],
+ [
+  "water.culvert",
+  "Culvert",
+  "Water",
+  "Cut drainage and place a pipe assembly at the crossing.",
+  [
+   "Water",
+   "Entities",
+   "Surface treatment"
+  ],
+  "drainage @pipes"
+ ],
+ [
+  "infrastructure.road",
+  "Road",
+  "Infrastructure",
+  "Smooth a paved corridor, remove growth and paint lane markings.",
+  [
+   "Infrastructure"
+  ],
+  "smooth asphalt ~erase %lane"
+ ],
+ [
+  "infrastructure.dirt-track",
+  "Dirt track",
+  "Infrastructure",
+  "place wheel ruts with a grass center.",
+  [
+   "Infrastructure"
+  ],
+  "dirt %tyres"
+ ],
+ [
+  "infrastructure.footpath",
+  "Footpath",
+  "Infrastructure",
+  "tread wear, grade and understory thinning.",
+  [
+   "Infrastructure"
+  ],
+  "smooth dirt ~thin"
+ ],
+ [
+  "infrastructure.railway",
+  "Railway",
+  "Infrastructure",
+  "Lay straight 12 m track sections on a graded bed between two points.",
+  [
+   "Infrastructure",
+   "Attachment",
+   "CC0"
+  ],
+  "^railSpan"
+ ],
+ [
+  "infrastructure.bridge",
+  "Bridge",
+  "Infrastructure",
+  "Fit timber decking across a short gap with terrain-backed collision. No underpass.",
+  [
+   "Infrastructure",
+   "Attachment",
+   "CC0"
+  ],
+  "^woodSpan"
+ ],
+ [
+  "infrastructure.foundation",
+  "Foundation",
+  "Infrastructure",
+  "level a pad and blend its perimeter.",
+  [
+   "Infrastructure"
+  ],
+  "flatten asphalt ~erase"
+ ],
+ [
+  "infrastructure.retaining-wall",
+  "Retaining wall",
+  "Infrastructure",
+  "fit wall modules against cut terrain.",
+  [
+   "Infrastructure",
+   "Entities"
+  ],
+  "@wall"
+ ],
+ [
+  "infrastructure.fence",
+  "Fence",
+  "Infrastructure",
+  "follow a boundary with corner posts and reserved gaps.",
+  [
+   "Infrastructure",
+   "Entities"
+  ],
+  "@fence"
+ ],
+ [
+  "infrastructure.guardrail",
+  "Guardrail",
+  "Infrastructure",
+  "offset from road and terminate at junctions.",
+  [
+   "Infrastructure",
+   "Entities"
+  ],
+  "@barricade"
+ ],
+ [
+  "infrastructure.stairway",
+  "Stairway",
+  "Infrastructure",
+  "Fit one concrete stair flight with a walkable slope. Draw from bottom to top.",
+  [
+   "Infrastructure",
+   "Attachment",
+   "CC0"
+  ],
+  "^stairFlight"
+ ],
+ [
+  "infrastructure.service-trench",
+  "Service trench",
+  "Infrastructure",
+  "cut a service channel with edge protection.",
+  [
+   "Infrastructure"
+  ],
+  "lower dirt"
+ ],
+ [
+  "infrastructure.hardstand",
+  "Hardstand",
+  "Infrastructure",
+  "grade and drain a paved work area.",
+  [
+   "Infrastructure"
+  ],
+  "flatten asphalt %tyres"
+ ],
+ [
+  "material.grass",
+  "Grass",
+  "Material",
+  "paint grass substrate without placing blades.",
+  [
+   "Material"
+  ],
+  "grass"
+ ],
+ [
+  "material.dirt",
+  "Dirt",
+  "Material",
+  "expose soil.",
+  [
+   "Material"
+  ],
+  "dirt"
+ ],
+ [
+  "material.rock",
+  "Rock",
+  "Material",
+  "blend exposed stone using slope-aware mapping.",
+  [
+   "Material"
+  ],
+  "rock"
+ ],
+ [
+  "material.asphalt",
+  "Asphalt",
+  "Material",
+  "hard surface with controllable wear.",
+  [
+   "Material"
+  ],
+  "asphalt"
+ ],
+ [
+  "material.mud",
+  "Mud",
+  "Material",
+  "darken saturated soils and vary roughness.",
+  [
+   "Material"
+  ],
+  "dirt %mud"
+ ],
+ [
+  "material.gravel",
+  "Gravel",
+  "Material",
+  "Scatter rock chips over a dirt base.",
+  [
+   "Material",
+   "Entities",
+   "Surface treatment"
+  ],
+  "dirt @chip"
+ ],
+ [
+  "material.sand",
+  "Sand",
+  "Material",
+  "Dry soil and sparse cover using the current terrain palette.",
+  [
+   "Material",
+   "Surface treatment"
+  ],
+  "dirt ~thin"
+ ],
+ [
+  "material.moss",
+  "Moss",
+  "Material",
+  "add damp, shaded surface coverage.",
+  [
+   "Material"
+  ],
+  "%moss"
+ ],
+ [
+  "material.snow",
+  "Snow",
+  "Material",
+  "Settle a snow layer on upward-facing ground, leaving steep rock visible.",
+  [
+   "Material"
+  ],
+  "%snow"
+ ],
+ [
+  "material.wetness",
+  "Wetness",
+  "Material",
+  "Layer mud and puddle markings.",
+  [
+   "Material"
+  ],
+  "%puddle %mud"
+ ],
+ [
+  "entity-placement.single-stamp",
+  "Single stamp",
+  "Entity placement",
+  "instantiate one pinned prefab at the cursor.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.weighted-scatter",
+  "Weighted scatter",
+  "Entity placement",
+  "choose packages by weight, clearance and slope.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.cluster",
+  "Cluster",
+  "Entity placement",
+  "group around deterministic centers.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.row",
+  "Row",
+  "Entity placement",
+  "place repeated entities between endpoints.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.grid",
+  "Grid",
+  "Entity placement",
+  "align rows and columns with optional jitter.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.spline-placement",
+  "Spline placement",
+  "Entity placement",
+  "space and orient entities along a curve.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.perimeter",
+  "Perimeter",
+  "Entity placement",
+  "distribute around a closed boundary and skip gates.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@choice"
+ ],
+ [
+  "entity-placement.surface-attach",
+  "Surface attach",
+  "Entity placement",
+  "Mount a selected small prop against a nearby wall or barrier.",
+  [
+   "Entity placement",
+   "Attachment",
+   "CC0"
+  ],
+  "^surface"
+ ],
+ [
+  "entity-placement.socket-fill",
+  "Socket fill",
+  "Entity placement",
+  "Fit a selected small prop into a free workbench or crate top socket.",
+  [
+   "Entity placement",
+   "Attachment",
+   "CC0"
+  ],
+  "^socket"
+ ],
+ [
+  "entity-placement.assembly",
+  "Assembly",
+  "Entity placement",
+  "instantiate a linked prefab group atomically.",
+  [
+   "Entity placement",
+   "Entities"
+  ],
+  "@crateWood @toolbox @can"
+ ],
+ [
+  "detail.debris",
+  "Debris",
+  "Detail",
+  "scatter small fragments around an anchor.",
+  [
+   "Detail",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@can @rim @bag"
+ ],
+ [
+  "detail.litter",
+  "Litter",
+  "Detail",
+  "bias discarded objects toward sheltered corners.",
+  [
+   "Detail",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@carton @milkcrate @trash"
+ ],
+ [
+  "detail.rubble",
+  "Rubble",
+  "Detail",
+  "grade fragments around damaged structures.",
+  [
+   "Detail",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@rubble @chip"
+ ],
+ [
+  "detail.abandoned-equipment",
+  "Abandoned equipment",
+  "Detail",
+  "place compatible context-specific prop groups.",
+  [
+   "Detail",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "@toolbox @vice @stool"
+ ],
+ [
+  "detail.leaf-litter",
+  "Leaf litter",
+  "Detail",
+  "accumulate below trees and at obstacles.",
+  [
+   "Detail",
+   "Ultra realistic",
+   "Entities"
+  ],
+  "+detail:forest @roots"
+ ],
+ [
+  "detail.tire-marks",
+  "Tire marks",
+  "Detail",
+  "project paired traces along a path.",
+  [
+   "Detail",
+   "Ultra realistic"
+  ],
+  "%tyres"
+ ],
+ [
+  "detail.surface-damage",
+  "Surface damage",
+  "Detail",
+  "Place hazard and oil markings.",
+  [
+   "Detail",
+   "Ultra realistic"
+  ],
+  "%hazard %oil"
+ ],
+ [
+  "detail.weathering",
+  "Weathering",
+  "Detail",
+  "vary staining by exposure and water flow.",
+  [
+   "Detail",
+   "Ultra realistic"
+  ],
+  "%moss %mud"
+ ],
+ [
+  "utility.clear",
+  "Clear",
+  "Utility",
+  "remove selected generated contributions.",
+  [
+   "Utility"
+  ],
+  "~erase clear_rocks"
+ ],
+ [
+  "utility.restore",
+  "Restore",
+  "Utility",
+  "reveal underlying contributions through a mask.",
+  [
+   "Utility"
+  ],
+  "~regrow restore_rocks"
+ ],
+ [
+  "utility.lock",
+  "Lock",
+  "Utility",
+  "protect a layer or area against future changes.",
+  [
+   "Utility"
+  ],
+  "~lock"
+ ],
+ [
+  "utility.unlock",
+  "Unlock",
+  "Utility",
+  "release a selected protection with author permission.",
+  [
+   "Utility"
+  ],
+  "~unlock"
+ ],
+ [
+  "utility.exclusion",
+  "Exclusion",
+  "Utility",
+  "prevent selected populations or assets in a region.",
+  [
+   "Utility"
+  ],
+  "~erase"
+ ],
+ [
+  "utility.density",
+  "Density",
+  "Utility",
+  "multiply eligible generation density.",
+  [
+   "Utility"
+  ],
+  "~paint"
+ ],
+ [
+  "utility.thin",
+  "Thin",
+  "Utility",
+  "deterministically remove a fraction of selected instances.",
+  [
+   "Utility"
+  ],
+  "~thin"
+ ],
+ [
+  "utility.route-protection",
+  "Route protection",
+  "Utility",
+  "Clear natural cover, rock generation and enemy spawns. Check route geometry separately.",
+  [
+   "Utility",
+   "Director"
+  ],
+  "~erase clear_rocks #excludeIdle #excludeReinforcements"
+ ]
+]

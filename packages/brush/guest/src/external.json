@@ -1,0 +1,35 @@
+[
+ [
+  "climate.desert",
+  "Desert",
+  "Climate",
+  "Dry the understory and blend arid soil into the surrounding forest.",
+  [
+   "Arid",
+   "Biome"
+  ],
+  "dirt +all:scree ~thin ~dry"
+ ],
+ [
+  "climate.oasis",
+  "Oasis",
+  "Climate",
+  "Carve a damp pocket fringed by wetland vegetation.",
+  [
+   "Wetland",
+   "Ultra realistic"
+  ],
+  "+all:wetland ~wet"
+ ],
+ [
+  "industry.spill",
+  "Industrial spill",
+  "Industry",
+  "Place a live fuel drum with an oil stain.",
+  [
+   "Entities",
+   "Hazard"
+  ],
+  "@fuel-drum %oil"
+ ]
+]

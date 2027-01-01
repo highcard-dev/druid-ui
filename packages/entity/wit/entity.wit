@@ -1,0 +1,53 @@
+package druid:entity@0.1.0;
+
+interface model {
+    type entity-id = string;
+    record reference { id: string, revision: string }
+    record vector { x: f32, y: f32, z: f32 }
+    record rotation { x: f32, y: f32, z: f32, w: f32 }
+    record transform { translation: vector, orientation: rotation, scale: vector }
+    variant value { flag(bool), number(f64), text(string), spatial(transform), link(entity-id), asset(reference) }
+    record property { key: string, data: value }
+    record component { type-id: string, version: u32, properties: list<property> }
+    record entity { id: entity-id, name: string, components: list<component>, tags: list<string> }
+    record descriptor { id: string, version: u32, schema: string, requires: list<string> }
+    record change { counter: u64, affected: list<entity-id>, warnings: list<string> }
+    record transaction { id: string, expected: u64, operations: list<edit> }
+    variant edit { create(entity), remove(entity-id), set(tuple<entity-id,component>), instantiate(tuple<reference,entity-id,list<property>>) }
+}
+interface authoring {
+    use model.{descriptor, entity, entity-id, transaction, change};
+    open: func(catalog: list<descriptor>, objects: list<entity>) -> result<_,string>;
+    redo: func(expected: u64) -> result<change,string>;
+    describe: func() -> list<descriptor>;
+    inspect: func(id: entity-id) -> result<entity,string>;
+    apply: func(batch: transaction, preview: bool) -> result<change,string>;
+    undo: func(expected: u64) -> result<change,string>;
+    validate: func() -> list<string>;
+    compile: func(expected: u64) -> result<list<u8>,string>;
+}
+interface viewport {
+    use model.{entity-id, entity, transaction};
+    update: func(counter: u64, changed: list<entity>, removed: list<entity-id>) -> result<_,string>;
+    read: func(id: entity-id) -> result<entity,string>;
+    propose: func(batch: transaction) -> result<_,string>;
+    proposals: func() -> list<transaction>;
+}
+interface workspace {
+    use model.{descriptor, entity, entity-id, transaction, change};
+    catalog: func() -> list<descriptor>;
+    submit: func(batch: transaction, preview: bool) -> result<change,string>;
+    refresh: func(counter: u64, ids: list<entity-id>) -> result<_,string>;
+    build: func(counter: u64) -> result<list<u8>,string>;
+}
+world studio { import authoring; import viewport; export workspace; }
+world game-authoring { export authoring; }
+world game-client { export viewport; }
+
+// Pure event reducer. The host owns per-entity state, snapshots and scheduling.
+// role = 1 simulation, 2 presentation. result low 32 bits are state,
+// bits 32..39 command, high 24 bits bounded command argument.
+world entity-behavior {
+    export describe: func() -> u32;
+    export process: func(state: u32, event: u32, amount: u32, setting: u32) -> u64;
+}
