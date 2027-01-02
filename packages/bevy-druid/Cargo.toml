@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Druid runtime and WebGPU backend for Bevy"
 repository = "https://github.com/highcard-dev/druid-ui"
+license = "MIT"
 publish = false
 
 [dependencies]
