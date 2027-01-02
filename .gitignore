@@ -47,3 +47,5 @@ examples/*/public/client
 examples/*/guest/target
 .verification
 templates/dist
+/packages/entity/registry/
+target/

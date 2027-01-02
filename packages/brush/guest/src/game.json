@@ -1,0 +1,169 @@
+[
+ [
+  "last-transit.zombie-population",
+  "Zombie population",
+  "Last Transit",
+  "set or multiply idle population per 100 m².",
+  [
+   "Last Transit",
+   "Director"
+  ],
+  "#set"
+ ],
+ [
+  "last-transit.hidden-reinforcement-entries",
+  "Hidden reinforcement entries",
+  "Last Transit",
+  "suggest concealed reachable lanes with distance bounds.",
+  [
+   "Last Transit",
+   "Director"
+  ],
+  "#hint"
+ ],
+ [
+  "last-transit.horde-ambush",
+  "Horde ambush",
+  "Last Transit",
+  "Link a timed horde to the nearest arrival objective within the stroke.",
+  [
+   "Last Transit",
+   "Director"
+  ],
+  "#ambush"
+ ],
+ [
+  "last-transit.safehouse",
+  "Safehouse",
+  "Last Transit",
+  "Turn a nearby arrival objective into a healing stop with exclusion masks and medical supplies.",
+  [
+   "Last Transit",
+   "Entities",
+   "Director"
+  ],
+  "#refuge #excludeIdle #excludeReinforcements @medkit"
+ ],
+ [
+  "last-transit.weapon-cache",
+  "Weapon cache",
+  "Last Transit",
+  "hand-picked weapons, ammo and interaction space.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@smg @ammo"
+ ],
+ [
+  "last-transit.medical-supply-area",
+  "Medical supply area",
+  "Last Transit",
+  "place kits respecting carry and access rules.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@medkit"
+ ],
+ [
+  "last-transit.explosive-hazards",
+  "Explosive hazards",
+  "Last Transit",
+  "place pinned fuel drums with validated settings and safe setbacks.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@fuel-drum"
+ ],
+ [
+  "last-transit.abandoned-checkpoint",
+  "Abandoned checkpoint",
+  "Last Transit",
+  "organize barriers, inspection lane and cover.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@barricade @barrierPost %hazard"
+ ],
+ [
+  "last-transit.overgrown-industrial-yard",
+  "Overgrown industrial yard",
+  "Last Transit",
+  "combine hardstand, equipment and reclaiming vegetation.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "asphalt +shrubs:overgrown @crateWood @tyre %oil"
+ ],
+ [
+  "last-transit.timber-logging-site",
+  "Timber logging site",
+  "Last Transit",
+  "arrange log stacks, work tracks and sightline breaks.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "logged @woodpile @stump @saw"
+ ],
+ [
+  "last-transit.electrical-substation",
+  "Electrical substation",
+  "Last Transit",
+  "Arrange electrical equipment and warning stripes. Link objectives in Logic.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@junction @breaker @cables %hazard"
+ ],
+ [
+  "last-transit.evacuation-convoy",
+  "Evacuation convoy",
+  "Last Transit",
+  "align disabled vehicles while preserving bypasses.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@truck @case %tyres"
+ ],
+ [
+  "last-transit.combat-arena",
+  "Combat arena",
+  "Last Transit",
+  "Thin cover, suppress idle spawns and place barricades.",
+  [
+   "Last Transit",
+   "Entities",
+   "Director"
+  ],
+  "~erase #excludeIdle @barricade"
+ ],
+ [
+  "last-transit.protected-travel-corridor",
+  "Protected travel corridor",
+  "Last Transit",
+  "Clear natural cover and block idle and reinforcement spawns.",
+  [
+   "Last Transit",
+   "Director"
+  ],
+  "~erase clear_rocks #excludeIdle #excludeReinforcements"
+ ],
+ [
+  "last-transit.environmental-storytelling",
+  "Environmental storytelling",
+  "Last Transit",
+  "compose authored prop groups around an event, with editable anchors.",
+  [
+   "Last Transit",
+   "Entities"
+  ],
+  "@seat @jug @bag @case"
+ ]
+]

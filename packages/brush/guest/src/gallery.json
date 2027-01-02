@@ -1,0 +1,5 @@
+[
+ ["winter.bank","Snow bank","Winter","Lift a windrow of snow over cleared soil.",["Winter","Terrain"],"raise ~thin %snow"],
+ ["winter.thaw","Thaw","Winter","Meltwater flowing into a muddy depression.",["Winter","Water"],"lower ~wet %mud %cascade"],
+ ["winter.cache","Snowbound cache","Winter","Supply crates with a lantern and a dusting of snow.",["Winter","Entities"],"@fieldbox @signal %snow"]
+]
