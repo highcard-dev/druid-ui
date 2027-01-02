@@ -24,7 +24,7 @@ pub fn run(surface: u32, configure: fn(&mut App)) {
     std::panic::set_hook(Box::new(|e| host::log(&format!("panic {e}"))));
     wit_bindgen::spawn_local(async move {
         let start = animation::now();
-        let instance = druid_wgpu_wasi::instance();
+        let instance = backend::instance();
         let adapter = instance
             .request_adapter(&Default::default())
             .await
@@ -127,5 +127,4 @@ macro_rules! game {
     };
 }
 
-#[cfg(feature="editor")]
-pub mod editor;
+mod backend;

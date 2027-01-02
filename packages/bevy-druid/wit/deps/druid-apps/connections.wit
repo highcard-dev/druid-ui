@@ -1,0 +1,14 @@
+package druid:apps@0.1.0;
+
+interface connections {
+    record provider {
+        app-id: string,
+        name: string,
+        revision: string,
+    }
+    discover: async func(interface-name: string) -> result<list<provider>, string>;
+    connect: async func(interface-name: string, app-id: string) -> result<_, string>;
+    disconnect: async func(interface-name: string) -> result<_, string>;
+    /// CSS pixels relative to the consumer canvas. Zero size hides the surface.
+    viewport: async func(interface-name: string, x: u32, y: u32, width: u32, height: u32, focus: bool) -> result<_, string>;
+}

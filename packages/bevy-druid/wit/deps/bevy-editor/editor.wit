@@ -1,0 +1,16 @@
+package druid:bevy-editor@0.1.0;
+
+interface editor {
+    enum mode { edit, play, paused }
+    record prefab {
+        id: string,
+        label: string,
+        category: string,
+    }
+    open: async func(scene: option<list<u8>>) -> result<_, string>;
+    request: async func(brp-json: string) -> result<string, string>;
+    list-prefabs: async func() -> result<list<prefab>, string>;
+    spawn-prefab: async func(id: string) -> result<string, string>;
+    set-mode: async func(target: mode) -> result<_, string>;
+    save: async func() -> result<list<u8>, string>;
+}

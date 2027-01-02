@@ -40,7 +40,7 @@ after editing Rust.
   a WebGPU device to Bevy. Cargo replaces two platform dependencies, web-time
   and web-task, for the clock and single-threaded executor. Keep those patches
   at the Cargo workspace root when reusing the example.
-- [druid-wgpu-wasi](../../packages/wgpu-wasi) implements wgpu 30's custom
+- [druid-wgpu-wasi](../../packages/bevy-druid/src/backend) implements wgpu 30's custom
   backend over the pinned WASI WebGPU proposal. Druid supplies the canvas ID.
   A GPU texture holds the frame across browser turns and presentation uses one
   GPU copy. There is no CPU pixel readback in the rendering path.

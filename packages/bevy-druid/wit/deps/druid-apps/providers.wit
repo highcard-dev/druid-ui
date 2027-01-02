@@ -1,0 +1,14 @@
+package druid:apps@0.1.0;
+
+/// One session-local handle per approved, pinned interface.
+interface providers {
+    enum access { artifact, canvas }
+    record identity { app-id: string, revision: string, digest: string }
+    variant payload { text(string), bytes(list<u8>), json(string), empty }
+    /// A UUID pins a revision. "latest" resolves once at connection time.
+    connect-at: async func(app-id: string, revision: string, interface-name: string, signature: string, mode: access) -> result<u32, string>;
+    inspect: async func(handle: u32) -> result<identity, string>;
+    /// Only callable for portable asynchronous exports of Canvas providers.
+    invoke: async func(handle: u32, method: string, args: list<payload>) -> result<payload, string>;
+    release: async func(handle: u32) -> result<_, string>;
+}

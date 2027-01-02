@@ -19,7 +19,7 @@ for (const file of [
   "verify.mjs",
   "sdk/bevy-druid/guest.wit",
   "sdk/bevy-druid/link.mjs",
-  "sdk/wgpu-wasi/backend.wit",
+  "sdk/bevy-druid/backend.wit",
   "sdk/client/wit/host.wit",
 ])
   assert.ok(read(file).length, file);
