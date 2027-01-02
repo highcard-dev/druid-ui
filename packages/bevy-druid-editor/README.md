@@ -64,7 +64,7 @@ with prefab id, and editor.select with a string authoring ID.
 Run `bash scripts/build-editor-garden.sh` from the SDK root with wasm-tools
 1.262.0, Node 24 and the wasm32-unknown-unknown target. This builds a debug
 game component under the editor target's wasm32-unknown-unknown/debug/examples.
-Use an explicit **trusted host** connections.maxProviderBytes of 67108864
+Use an explicit **trusted host** connections.maxProviderBytes of 83886080
 for this local example. The default 32 MiB cap remains unchanged. Never take
 the budget from a game or its manifest.
 
@@ -75,12 +75,16 @@ selected brush. Hold the left mouse button to sample the footprint. A release
 commits one stroke. Escape cancels. Points retain game heights and the WIT
 footprint encodes XZ in millimeters. Limit one stroke to 512 samples.
 
-Garden demonstrates an in-game procedural implementation with reversible
-layers and simple box geometry. It has no network connection. Its terrain
-tool places raised slabs. The separate sandbox provider exercises the
-versioned WASM protocol. Connecting a remote provider requires the game
-service to resolve pins, send the sampled footprint, validate returned
-placements and apply the result in its authoring transaction.
+Garden composes the reviewed Garden WASM provider at build time using
+wasm-tools 1.262.0. The game reads the provider catalog, sends each sampled
+point as a dab, validates the resulting tree, house or raised-ground data,
+and stores the generated layer in one undoable edit. Terrain uses raised slabs.
+Old garden-1 layers remain readable. Use the local preview instructions in
+[the handover](../../docs/bevy-editor-handover.md) to connect World Studio.
+
+Only compose code trusted to run inside your game. Run untrusted providers
+through the separate resource-limited Wasmtime host and validate their output
+before applying any changes. The example has no remote provider service.
 
 From the SDK root with default target directories:
 

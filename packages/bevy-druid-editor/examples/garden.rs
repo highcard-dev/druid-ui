@@ -6,6 +6,8 @@ use bevy::{
 use bevy_druid_editor::prelude::*;
 use serde_json::{Value, json};
 use std::cell::RefCell;
+#[path = "garden/provider.rs"]
+mod provider;
 
 #[derive(Default)]
 struct Garden;
@@ -87,9 +89,20 @@ impl Scene for Garden {
         let layers = &w.resource::<Layers>().0;
         if layers.len() > 64
             || layers.iter().any(|l| {
-                l["revision"] != "garden-1"
+                !matches!(l["revision"].as_str(), Some("garden-1" | "garden-2"))
                     || !matches!(l["id"].as_str(), Some("forest" | "terrain" | "settlement"))
-                    || l["points"].as_array().is_none_or(|a| a.len() > 512)
+                    || if l["revision"] == "garden-1" {
+                        l["points"].as_array().is_none_or(|a| a.len() > 512)
+                    } else {
+                        l["generated"].as_array().is_none_or(|a| {
+                            a.len() > 1024
+                                || a.iter().any(|entry| {
+                                    !matches!(entry[0].as_str(), Some("house" | "terrain" | "tree"))
+                                        || serde_json::from_value::<[f32; 3]>(entry[1].clone())
+                                            .map_or(true, |p| !Vec3::from_array(p).is_finite())
+                                })
+                        })
+                    }
             })
         {
             return Err("Invalid or oversized brush layer".into());
@@ -101,13 +114,11 @@ impl Scene for Garden {
 
 impl BrushScene for Garden {
     fn catalog() -> Vec<Value> {
-        ["forest", "terrain", "settlement"]
-            .map(|id| json!({"id":id,"label":id,"revision":"garden-1"}))
-            .to_vec()
+        provider::catalog()
     }
     fn paint(w: &mut World, s: Stroke) -> Result<(), String> {
-        let points = s.points.iter().map(|p| p.to_array()).collect::<Vec<_>>();
-        w.resource_mut::<Layers>().0.push(json!({"id":s.id,"revision":"garden-1","points":points,"seed":s.seed,"radius":s.radius,"strength":s.strength}));
+        let layer = provider::paint(s)?;
+        w.resource_mut::<Layers>().0.push(layer);
         Ok(())
     }
     fn layers(w: &World) -> Value {
@@ -149,7 +160,9 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut mats: ResMut<Assets<StandardMaterial>>,
 ) {
-    let cube = meshes.add(Cuboid::default());
+    // Like Sunwake, avoid generating texture sampling code for solid colors.
+    let cube =
+        meshes.add(Mesh::from(Cuboid::default()).with_removed_attribute(Mesh::ATTRIBUTE_UV_0));
     let colors = [
         (0.9, 0.66, 0.23),
         (0.14, 0.45, 0.24),
@@ -222,13 +235,24 @@ fn render(
         };
         let radius = layer["radius"].as_f64().unwrap_or(1.) as f32;
         let strength = layer["strength"].as_f64().unwrap_or(1.) as f32;
-        for p in layer["points"].as_array().into_iter().flatten() {
+        let composed = layer["revision"] == "garden-2";
+        for item in layer[if composed { "generated" } else { "points" }]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let (kind, p) = if composed {
+                (&item[0], &item[1])
+            } else {
+                (&layer["id"], item)
+            };
             let Ok(a) = serde_json::from_value::<[f32; 3]>(p.clone()) else {
                 continue;
             };
             let mut at = Vec3::from_array(a);
-            let (index, scale) = match layer["id"].as_str() {
+            let (index, scale) = match kind.as_str() {
                 Some("terrain") => (2, Vec3::new(radius * 2., strength.max(0.01), radius * 2.)),
+                Some("tree") => (1, Vec3::new(0.6, 1.5 + random() * 2., 0.6)),
                 Some("forest") => {
                     at += Vec3::new(random() - 0.5, 0., random() - 0.5) * radius;
                     (1, Vec3::new(0.6, 1.5 + random() * 2., 0.6))
