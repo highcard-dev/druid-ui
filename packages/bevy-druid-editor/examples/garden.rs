@@ -1,5 +1,8 @@
 //! Compact reference game. Brushes save pinned strokes alongside editable props.
-use bevy::prelude::*;
+use bevy::{
+    core_pipeline::tonemapping::{DebandDither, Tonemapping},
+    prelude::*,
+};
 use bevy_druid_editor::prelude::*;
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -162,9 +165,19 @@ fn setup(
     ));
     commands.insert_resource(Palette(cube, colors));
     let pose = Transform::from_xyz(11., 13., 17.).looking_at(Vec3::ZERO, Vec3::Y);
-    commands.spawn((Camera3d::default(), EditorCamera, pose));
     commands.spawn((
         Camera3d::default(),
+        Tonemapping::None,
+        DebandDither::Disabled,
+        Msaa::Off,
+        EditorCamera,
+        pose,
+    ));
+    commands.spawn((
+        Camera3d::default(),
+        Tonemapping::None,
+        DebandDither::Disabled,
+        Msaa::Off,
         PlayCamera,
         Camera {
             is_active: false,

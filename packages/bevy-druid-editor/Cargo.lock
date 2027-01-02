@@ -323,7 +323,6 @@ dependencies = [
  "bevy",
  "bevy-druid",
  "bevy_remote",
- "futures-channel",
  "serde_json",
 ]
 
