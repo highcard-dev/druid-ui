@@ -56,12 +56,15 @@ export function providerImports(
       signature: string,
     ) {
       signal.throwIfAborted();
+      const brush = api === "druid:world-brush/provider@0.1.0";
+      const latest = brush && revision === "latest";
       if (
         !host.providerBaseUrl ||
         !uuid.test(app) ||
-        !uuid.test(revision) ||
+        (!latest && !uuid.test(revision)) ||
         !/^[a-f0-9]{64}$/.test(signature) ||
-        !/^druid:content\/(level|entity|asset)-provider@0\.1\.0$/.test(api)
+        (!brush &&
+          !/^druid:content\/(level|entity|asset)-provider@0\.1\.0$/.test(api))
       )
         throw "Invalid provider reference";
       if (ancestors.includes(app) || ancestors.length >= 3)
@@ -86,14 +89,16 @@ export function providerImports(
       };
       slots.set(id, slot);
       const name = api.split("@")[0]!;
-      const methods = api.startsWith("druid:content/entity-provider@")
-        ? ["describe", "processBatch"]
-        : ["describe"];
+      const methods = brush
+        ? []
+        : api.startsWith("druid:content/entity-provider@")
+          ? ["describe", "processBatch"]
+          : ["describe"];
       const contract = { name: api, digest: signature, methods };
       let initial: Provider | undefined;
       const lookup = async (_contract: Contract, child: AbortSignal) => {
         const endpoint = new URL(
-          app + "/provider?revision=" + revision,
+          app + "/provider" + (latest ? "" : "?revision=" + revision),
           host.providerBaseUrl,
         );
         const response = await fetch(endpoint, {
@@ -106,7 +111,9 @@ export function providerImports(
         const p = (await response.json()) as RecordWithExports;
         if (
           p.appId !== app ||
-          p.revision !== revision ||
+          !uuid.test(p.revision) ||
+          (!latest && p.revision !== revision) ||
+          !/^[a-f0-9]{64}$/.test(p.digest) ||
           !p.exports.some(
             (c) =>
               c.name === api &&
@@ -117,7 +124,8 @@ export function providerImports(
           throw "Incompatible provider";
         if (
           initial &&
-          (initial.digest !== p.digest ||
+          (initial.revision !== p.revision ||
+            initial.digest !== p.digest ||
             initial.wasmUrl !== p.wasmUrl ||
             initial.bundleBaseUrl !== p.bundleBaseUrl)
         )
@@ -126,6 +134,21 @@ export function providerImports(
         return [p];
       };
       try {
+        if (brush) {
+          // The game's sandbox verifies and executes the component. Never mount it.
+          const [provider] = await lookup(contract, slot.controller.signal);
+          if (!provider || !(await host.confirm(provider, api)))
+            throw "Brush connection denied";
+          await lookup(contract, slot.controller.signal);
+          slot.controller.signal.throwIfAborted();
+          const pin = JSON.stringify({
+            appId: app,
+            revision: provider.revision,
+            pin: provider.digest,
+          });
+          slot.methods = { describe: () => pin };
+          return id;
+        }
         const bridge = connectionImports(
           {
             contracts: [contract],

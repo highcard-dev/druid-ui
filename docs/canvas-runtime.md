@@ -253,3 +253,10 @@ distinct providers and two dependency edges below the root. Repeated placements
 can share a handle. Every new edge requires confirmation. Closing the parent
 cancels the mounted children and pending calls. Connected Apps still receive
 only registered capability denials and a separate cache partition.
+
+For a synchronous `druid:world-brush/provider@0.1.0` App, pass an explicit
+revision or `latest` to `connect-at`. The bridge checks the revision again
+after confirmation. `describe` returns JSON with `appId`, `revision` and
+`pin` (component SHA-256). Release the handle after reading it. The game
+verifies this identity against its own approvals and executes the brush
+in its sandbox. No Canvas mounts for this connection.

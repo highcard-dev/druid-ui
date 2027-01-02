@@ -86,3 +86,35 @@ it("denies cycles, mismatched signatures, changed revisions and refused connecti
   ).rejects.toContain("denied");
   expect(prepareWasm).not.toHaveBeenCalled();
 });
+
+it("confirms raw brush identity without mounting a Canvas or exposing execution", async () => {
+  const { bridge, lookup, live, confirm } = fixture();
+  const name = "druid:world-brush/provider@0.1.0";
+  const meta = {
+    appId: first,
+    revision,
+    digest,
+    exports: [{ name, digest, methods: [] }],
+  };
+  lookup.mockImplementation(async () => Response.json(meta));
+  const handle = await bridge.connectAt(first, "latest", name, digest);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(live.size).toBe(0);
+  expect(JSON.parse(await bridge.describe(handle))).toEqual({
+    appId: first,
+    revision,
+    pin: digest,
+  });
+  await expect(
+    bridge.processBatch(handle, new Uint8Array()),
+  ).rejects.toBeTruthy();
+  await bridge.release(handle);
+  lookup
+    .mockImplementationOnce(async () => Response.json(meta))
+    .mockImplementationOnce(async () =>
+      Response.json({ ...meta, revision: second }),
+    );
+  await expect(bridge.connectAt(first, "latest", name, digest)).rejects.toBe(
+    "Provider changed",
+  );
+});
