@@ -10,7 +10,26 @@ import {
 export const providers = "druid:apps/providers";
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type RecordWithExports = Provider & { exports: Contract[] };
+type Mode = "artifact" | "canvas";
+type Payload =
+  | { tag: "bytes"; val: Uint8Array }
+  | { tag: "json" | "text"; val: string }
+  | { tag: "empty" };
+const limit = 1024 * 1024;
+function size(value: Payload) {
+  if (value.tag === "empty") return 0;
+  if (value.tag === "bytes" && value.val instanceof Uint8Array)
+    return value.val.byteLength;
+  if (
+    (value.tag === "text" || value.tag === "json") &&
+    typeof value.val === "string"
+  )
+    return new TextEncoder().encode(value.val).length;
+  throw "Invalid provider value";
+}
 type Slot = {
+  mode: Mode;
+  identity?: { appId: string; revision: string; digest: string };
   app: string;
   revision: string;
   api: string;
@@ -41,37 +60,35 @@ export function providerImports(
     },
     { once: true },
   );
-  async function invoke(id: number, method: string, args: unknown[]) {
-    signal.throwIfAborted();
-    const fn = slots.get(id)?.methods?.[method];
-    if (typeof fn !== "function")
-      throw "Disconnected or unsupported provider method";
-    return fn(...args);
-  }
   return {
     async connectAt(
       app: string,
       revision: string,
       api: string,
       signature: string,
+      mode: Mode,
     ) {
       signal.throwIfAborted();
-      const brush = api === "druid:world-brush/provider@0.1.0";
-      const latest = brush && revision === "latest";
+      const latest = revision === "latest";
       if (
         !host.providerBaseUrl ||
         !uuid.test(app) ||
         (!latest && !uuid.test(revision)) ||
         !/^[a-f0-9]{64}$/.test(signature) ||
-        (!brush &&
-          !/^druid:content\/(level|entity|asset)-provider@0\.1\.0$/.test(api))
+        (mode !== "artifact" && mode !== "canvas") ||
+        !api ||
+        api.length > 512 ||
+        /^(wasi:|druid:(apps|openui|platform|account|browser|internal)\/)/.test(
+          api,
+        )
       )
         throw "Invalid provider reference";
       if (ancestors.includes(app) || ancestors.length >= 3)
         throw "Provider cycle or depth exceeded";
       for (const [id, slot] of slots) {
-        if (slot.app !== app) continue;
-        if (slot.revision !== revision || slot.api !== api || !slot.methods)
+        if (slot.app !== app || slot.api !== api || slot.mode !== mode)
+          continue;
+        if (slot.revision !== revision || !slot.identity)
           throw "Provider already opening or conflicting";
         if (slot.signature !== signature) throw "Provider signature mismatch";
         slot.refs++;
@@ -81,6 +98,7 @@ export function providerImports(
       const id = next++;
       const slot: Slot = {
         app,
+        mode,
         revision,
         api,
         signature,
@@ -89,14 +107,8 @@ export function providerImports(
       };
       slots.set(id, slot);
       const name = api.split("@")[0]!;
-      const methods = brush
-        ? []
-        : api.startsWith("druid:content/entity-provider@")
-          ? ["describe", "processBatch"]
-          : ["describe"];
-      const contract = { name: api, digest: signature, methods };
-      let initial: Provider | undefined;
-      const lookup = async (_contract: Contract, child: AbortSignal) => {
+      let initial: RecordWithExports | undefined;
+      const lookup = async (child: AbortSignal) => {
         const endpoint = new URL(
           app + "/provider" + (latest ? "" : "?revision=" + revision),
           host.providerBaseUrl,
@@ -118,7 +130,7 @@ export function providerImports(
             (c) =>
               c.name === api &&
               c.digest === signature &&
-              methods.every((m) => c.methods.includes(m)),
+              Array.isArray(c.methods),
           )
         )
           throw "Incompatible provider";
@@ -131,28 +143,50 @@ export function providerImports(
         )
           throw "Provider changed";
         initial = p;
-        return [p];
+        return p;
       };
       try {
-        if (brush) {
-          // The game's sandbox verifies and executes the component. Never mount it.
-          const [provider] = await lookup(contract, slot.controller.signal);
-          if (!provider || !(await host.confirm(provider, api)))
-            throw "Brush connection denied";
-          await lookup(contract, slot.controller.signal);
-          slot.controller.signal.throwIfAborted();
-          const pin = JSON.stringify({
-            appId: app,
-            revision: provider.revision,
-            pin: provider.digest,
-          });
-          slot.methods = { describe: () => pin };
+        const child = slot.controller.signal;
+        const provider = await lookup(child);
+        child.throwIfAborted();
+        const contract = provider.exports.find(
+          (c) => c.name === api && c.digest === signature,
+        )!;
+        const identity = {
+          appId: app,
+          revision: provider.revision,
+          digest: provider.digest,
+        };
+        if (mode === "artifact") {
+          if (!(await host.confirm(provider, api))) throw "Connection denied";
+          await lookup(child);
+          child.throwIfAborted();
+          slot.identity = identity;
           return id;
         }
+        if (!contract.methods.length) throw "No portable Canvas methods";
+        let first = true;
         const bridge = connectionImports(
           {
             contracts: [contract],
-            discover: lookup,
+            discover: async (_, signal) => {
+              if (first) {
+                first = false;
+                return [provider];
+              }
+              const checked = await lookup(signal);
+              if (
+                !checked.exports.some(
+                  (c) =>
+                    c.name === api &&
+                    c.digest === signature &&
+                    JSON.stringify(c.methods) ===
+                      JSON.stringify(contract.methods),
+                )
+              )
+                throw "Provider changed";
+              return [checked];
+            },
             confirm: (p, n) => host.confirm(p, n),
           },
           slot.controller.signal,
@@ -169,32 +203,58 @@ export function providerImports(
         )(api, app);
         slot.controller.signal.throwIfAborted();
         slot.methods = bridge[name]!;
+        slot.identity = identity;
         return id;
       } catch (error) {
         drop(id);
         throw String(error);
       }
     },
-    async describe(id: number) {
-      const value = await invoke(id, "describe", []);
-      if (
-        typeof value !== "string" ||
-        new TextEncoder().encode(value).length > 65536
-      )
-        throw "Invalid provider descriptor";
-      return value;
+    async inspect(id: number) {
+      const identity = slots.get(id)?.identity;
+      if (!identity) throw "Disconnected";
+      return { ...identity };
     },
-    async processBatch(id: number, payload: Uint8Array) {
-      if (!(payload instanceof Uint8Array) || payload.length > 1048576)
-        throw "Invalid provider batch";
-      const value = await invoke(id, "processBatch", [payload]);
-      if (!(value instanceof Uint8Array) || value.length > 1048576)
-        throw "Invalid provider result";
-      return value;
+    async invoke(
+      id: number,
+      method: string,
+      args: Payload[],
+    ): Promise<Payload> {
+      const methods = slots.get(id)?.methods;
+      if (
+        !methods ||
+        !Object.hasOwn(methods, method) ||
+        typeof methods[method] !== "function"
+      )
+        throw "Disconnected or unsupported provider method";
+      if (
+        !Array.isArray(args) ||
+        args.length > 128 ||
+        args.reduce((n, a) => n + size(a), 0) > limit
+      )
+        throw "Provider arguments exceed limit";
+      const values = args.map((a) =>
+        a.tag === "empty"
+          ? undefined
+          : a.tag === "json"
+            ? JSON.parse(a.val)
+            : a.val,
+      );
+      const result = await methods[method](...values);
+      const payload: Payload =
+        result === undefined
+          ? { tag: "empty" }
+          : result instanceof Uint8Array
+            ? { tag: "bytes", val: result }
+            : typeof result === "string"
+              ? { tag: "text", val: result }
+              : { tag: "json", val: JSON.stringify(result) };
+      if (size(payload) > limit) throw "Provider result exceeds limit";
+      return payload;
     },
     async release(id: number) {
       const slot = slots.get(id);
-      if (!slot?.methods) throw "Disconnected";
+      if (!slot?.identity) throw "Disconnected";
       if (--slot.refs === 0) drop(id);
     },
   };

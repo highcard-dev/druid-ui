@@ -238,25 +238,21 @@ A failed standby can start fresh on selection. Without shared memory (or when
 the standby budget is full), the host prepares the component and defers guest
 execution until selection. The embedding document can supply its own background.
 
-## Pinned content providers
+## Pinned App connections
 
-The host sets `connections.providerBaseUrl` to the trusted Core Apps endpoint
-and `connections.consumerId` to the current App ID. A game imports
-`druid:apps/providers@0.1.0` and passes an approved App ID, published revision,
-qualified interface and signature digest to `connect-at`. The bridge checks
-the metadata again after consent, verifies the component hash and mounts its
-hidden Canvas. Use `describe` for the UTF-8 envelope and `process-batch` for
-a bounded entity request. Release each returned handle once.
+Set `connections.providerBaseUrl` to the trusted Core Apps endpoint and
+`connections.consumerId` to the calling App ID. Import `druid:apps/providers@0.1.0`.
+Pass the target App ID, a revision UUID or `latest`, qualified WIT interface,
+expected signature digest and access mode to `connect-at`. The bridge checks
+the metadata again after consent. Use `inspect` to read the pinned identity.
 
-The connection table belongs to a single session. It permits up to sixteen
-distinct providers and two dependency edges below the root. Repeated placements
-can share a handle. Every new edge requires confirmation. Closing the parent
-cancels the mounted children and pending calls. Connected Apps still receive
-only registered capability denials and a separate cache partition.
+* `artifact` gives the consumer the approved App ID, revision and SHA-256 digest.
+  The consumer verifies the bytes and enforces its own execution policy.
+* `canvas` verifies and mounts a Canvas component. Use `invoke` with a method
+  from its inspected interface, using the camelCase binding name. The arguments
+  and result use text, bytes, JSON or empty payloads. Each direction is limited
+  to 1 MiB. Only portable asynchronous methods can run through the bridge.
 
-For a synchronous `druid:world-brush/provider@0.1.0` App, pass an explicit
-revision or `latest` to `connect-at`. The bridge checks the revision again
-after confirmation. `describe` returns JSON with `appId`, `revision` and
-`pin` (component SHA-256). Release the handle after reading it. The game
-verifies this identity against its own approvals and executes the brush
-in its sandbox. No Canvas mounts for this connection.
+Release each handle once. A session supports sixteen connections and two
+dependency edges below the root. Closing the parent cancels child sessions.
+Connected Apps receive isolated cache partitions and limited capabilities.

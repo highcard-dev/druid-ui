@@ -124,13 +124,6 @@ export async function inspectComponent(bytes: Uint8Array) {
     )
       throw Error("Unsupported connections contract");
     if (
-      api.name === "druid:bevy-editor/editor" &&
-      (api.version !== "0.1.0" ||
-        api.digest !==
-          "7b0fa8ede735799d5e194829af17d79ce82a3defb8f30ae4c55498c922edcfbf")
-    )
-      throw Error("Unsupported editor contract");
-    if (
       api.name === "druid:openui/canvas-client" &&
       api.digest !==
         "2911ceb157a96a32fa17ed8cd397618544f1c6559c6e26890a7febede97bbfe7"
