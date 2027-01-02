@@ -11,6 +11,8 @@ React/TypeScript remains the host language, and TypeScript guests remain support
 Canvas-only guests draw their own UI and controls through the same browser WIT
 bindings. Each artifact implements exactly one lifecycle.
 
+**[Download the Bevy SDK and game starter](https://github.com/highcard-dev/druid-ui/releases/tag/bevy-v0.1.0)** from GitHub Releases. The starter includes the host, client, Rust SDK, Garden editor example and platform patches. See the [installation notes](docs/bevy-release.md).
+
 [Sunwake](examples/bevy) runs the stock Bevy 3D renderer and UI in a single
 Druid component through the experimental WASI WebGPU backend.
 
