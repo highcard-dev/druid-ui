@@ -7,10 +7,12 @@ use futures_channel::oneshot;
 use serde_json::{Value, json};
 use std::cell::RefCell;
 mod history;
+pub mod viewport;
 use history::History;
 #[derive(Resource, Default)]
 struct Session {
     history: History,
+    view: viewport::View,
 }
 
 fn restore<S: Scene>(w: &mut World, bytes: &[u8]) -> Result<(), String> {
@@ -52,10 +54,23 @@ fn replay<S: Scene>(w: &mut World, session: &mut Session, redo: bool) -> Result<
     let (bytes, cursor) = session.history.target(redo)?;
     restore::<S>(w, bytes)?;
     session.history.restored(cursor);
+    session.view.selected = None;
+    session.view.cancel = true;
     Ok(())
 }
 
 pub trait Scene: Default + Send + Sync + 'static {
+    fn set_transform(w: &mut World, id: Entity, pose: Transform) -> Result<(), String> {
+        if !pose.translation.is_finite()
+            || !pose.rotation.is_normalized()
+            || !pose.scale.is_finite()
+        {
+            return Err("Invalid transform".into());
+        }
+        *w.get_mut::<Transform>(id)
+            .ok_or("Missing editable transform")? = pose;
+        Ok(())
+    }
     fn history_limits() -> (usize, usize) {
         (100, 16 * 1024 * 1024)
     }
@@ -124,7 +139,11 @@ pub async fn open<S: Scene>(bytes: Option<Vec<u8>>) -> Result<(), String> {
         }
         S::apply(&mut next, Mode::Edit)?;
         *world = next;
+        let enabled = session.view.enabled;
         *session = Session::default();
+        session.view.enabled = enabled;
+        session.view.editing = true;
+        session.view.tool = "select".into();
         *mode = Some(Mode::Edit);
         Ok(())
     })
@@ -148,7 +167,6 @@ pub async fn spawn<S: Scene>(id: String) -> Result<String, String> {
 }
 pub async fn set_mode<S: Scene>(target: Mode) -> Result<(), String> {
     submit(move |w, m, session| {
-        let _ = session;
         match (*m, target) {
             (None, _) | (Some(Mode::Edit), Mode::Paused) => {
                 return Err("Invalid mode transition".into());
@@ -156,6 +174,8 @@ pub async fn set_mode<S: Scene>(target: Mode) -> Result<(), String> {
             _ => {}
         }
         S::apply(w, target)?;
+        session.view.editing = matches!(target, Mode::Edit);
+        session.view.cancel = true;
         *m = Some(target);
         Ok(())
     })
@@ -195,10 +215,19 @@ fn dispatch<S: Scene>(
     let method = req["method"].as_str().unwrap_or_default();
     let mut response = json!({"jsonrpc":"2.0","id":req["id"]});
     let result = match method {
-        "editor.capabilities" => Ok(json!({"history":true})),
+        "editor.capabilities" => Ok(json!({"history":true,"viewport3d":session.view.enabled})),
         "editor.history" | "editor.viewport_state" => Ok(
-            json!({"cursor":session.history.cursor(),"entries":session.history.labels(),"revision":session.history.revision}),
+            json!({"selected":session.view.selected.map(|e|e.to_bits().to_string()),"tool":session.view.tool,"error":session.view.error,"cursor":session.history.cursor(),"entries":session.history.labels(),"revision":session.history.revision}),
         ),
+        "editor.begin_placement" if session.view.enabled => {
+            let id = req["params"]["id"].as_str().ok_or("Missing prefab")?;
+            if !S::prefabs().iter().any(|p| p.id == id) {
+                return Err("Unknown prefab".into());
+            }
+            session.view.prefab = Some(id.into());
+            session.view.tool = "place".into();
+            Ok(Value::Null)
+        }
         "editor.undo" | "editor.redo" => {
             replay::<S>(w, session, method == "editor.redo").map(|_| Value::Null)
         }
@@ -236,6 +265,7 @@ fn dispatch<S: Scene>(
         "world.get_components" => {
             brp::process_remote_get_components_request(params, w).map_err(|e| json!(e).to_string())
         }
+        _ if session.view.enabled => session.view.command(w, method, &req["params"]),
         _ => return Err("Unsupported editor operation".into()),
     };
     match result {
@@ -274,5 +304,6 @@ macro_rules! editor {
 #[doc(hidden)]
 pub use bevy_druid as runtime;
 pub mod prelude {
+    pub use crate::viewport::{DruidViewport3dPlugin, Editable, EditorCamera, PlacementSurface};
     pub use crate::{DruidEditorPlugin, Mode, Prefab, Scene};
 }

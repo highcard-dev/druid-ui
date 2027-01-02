@@ -3,7 +3,7 @@ use bevy::{
     input::{
         ButtonState,
         keyboard::{Key, KeyboardFocusLost, KeyboardInput},
-        mouse::MouseButtonInput,
+        mouse::{MouseButtonInput, MouseScrollUnit, MouseWheel},
         touch::{TouchInput, TouchPhase},
     },
     prelude::*,
@@ -113,7 +113,18 @@ fn dispatch(world: &mut World) {
                             .get_mut::<Window>(window)
                             .unwrap()
                             .set_cursor_position((e.kind != Leave).then_some(position));
+                        if e.kind == Wheel {
+                            world.write_message(MouseWheel {
+                                phase: TouchPhase::Moved,
+                                unit: MouseScrollUnit::Pixel,
+                                x: -e.wheel_x,
+                                y: -e.wheel_y,
+                                window,
+                            });
+                            continue;
+                        }
                         if e.kind == Cancel {
+                            world.write_message(KeyboardFocusLost);
                             world
                                 .resource_mut::<ButtonInput<MouseButton>>()
                                 .release_all();
@@ -188,6 +199,10 @@ fn physical(code: &str) -> Option<KeyCode> {
         "Escape" => KeyCode::Escape,
         "ShiftLeft" => KeyCode::ShiftLeft,
         "ShiftRight" => KeyCode::ShiftRight,
+        "AltLeft" => KeyCode::AltLeft,
+        "AltRight" => KeyCode::AltRight,
+        "MetaLeft" => KeyCode::SuperLeft,
+        "MetaRight" => KeyCode::SuperRight,
         "ControlLeft" => KeyCode::ControlLeft,
         "ControlRight" => KeyCode::ControlRight,
         "Backspace" => KeyCode::Backspace,
