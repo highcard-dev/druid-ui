@@ -248,8 +248,7 @@ interface http {
     }
     /// Every HTTP(S) request asks for approval, including retries. Non-2xx responses fail.
     /// A plain GET for druid-asset:///path reads only an exact host-approved
-    /// package entry. A single Range: bytes=start-end (up to 15 MiB) returns
-    /// 206 and exactly the requested bytes. Missing entries or ranges fail.
+    /// package entry. Missing entries fail without a network fallback.
     /// GET/HEAD ignore body. Cancelled when the guest is disposed. No JSON transport.
     request: async func(options: request-options) -> result<response, string>;
 }
