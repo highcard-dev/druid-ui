@@ -24,3 +24,19 @@ Replace the two SDK dependency paths with version "0.1" in consumers only
 after both releases are available. The runtime snapshots the OpenUI definitions
 in wit/deps for standalone packaging. DRUID_WIT_PATH overrides these with the
 game's guest.wit, backend.wit and deps. Run the SDK sync script on WIT changes.
+
+## Automatic history
+
+Spawn, delete and reflected component writes share one undo cursor. The plugin
+uses Scene::save for before and after images. Include stable instance IDs,
+relationships and every editable value in this round trip. Scene::load must
+rebuild references, and Scene::apply must validate before publishing the new
+view. Runtime handles can change after restoration. Query the scene again.
+
+Use transaction::<MyScene>(label, change) for a grouped custom edit to the
+serialized world. The callback runs on the next editor frame. External effects
+outside that world need a game adapter. No-op images retain the redo stack.
+Override Scene::history_limits for a different entry count and byte budget.
+Open clears history. Play and pause suspend it. editor.history returns the
+labels, applied entry count and revision. editor.undo and editor.redo return
+a JSON-RPC error when unavailable.
