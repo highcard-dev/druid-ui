@@ -3,14 +3,18 @@
 use bevy::prelude::*;
 pub use bevy_druid::exports::druid::bevy_editor::editor::{Mode, Prefab};
 use bevy_remote::{builtin_methods as brp, schemas::SchemaTypesMetadata};
-use futures_channel::oneshot;
+
 use serde_json::{Value, json};
 use std::cell::RefCell;
+#[cfg(feature = "brush")]
+pub mod brush;
 mod history;
 pub mod viewport;
 use history::History;
 #[derive(Resource, Default)]
 struct Session {
+    #[cfg(feature = "brush")]
+    brush: Option<brush::Brush>,
     history: History,
     view: viewport::View,
 }
@@ -91,36 +95,61 @@ fn empty<S: Scene>() -> World {
 pub struct DruidEditorPlugin<S: Scene>(pub S);
 type Job = Box<dyn FnOnce(&mut World, &mut Option<Mode>, &mut Session)>;
 thread_local! { static QUEUE:RefCell<Vec<Job>>=const{RefCell::new(Vec::new())}; }
+// A connected component has one authoring scene. Keep it available between
+// frames so a WIT request never needs to race the app's animation callback.
+// First and Last lend the tool state to render systems for exactly one update.
+struct Authoring {
+    world: World,
+    mode: Option<Mode>,
+    session: Option<Session>,
+}
+thread_local! {static AUTHORING:RefCell<Option<Authoring>>=const{RefCell::new(None)};}
+impl Authoring {
+    fn drain(&mut self) {
+        if let Some(session) = self.session.as_mut() {
+            for job in QUEUE.take() {
+                job(&mut self.world, &mut self.mode, session);
+            }
+        }
+    }
+}
 impl<S: Scene> Plugin for DruidEditorPlugin<S> {
     fn build(&self, app: &mut App) {
-        let mut scene = empty::<S>();
-        let mut mode = None;
+        AUTHORING.set(Some(Authoring {
+            world: empty::<S>(),
+            mode: None,
+            session: None,
+        }));
         app.init_resource::<Session>();
-        app.add_systems(First, move |mut session: ResMut<Session>| {
-            let jobs = QUEUE.with(|q| std::mem::take(&mut *q.borrow_mut()));
-            for job in jobs {
-                job(&mut scene, &mut mode, &mut session);
-            }
+        app.add_systems(First, |mut tools: ResMut<Session>| {
+            AUTHORING.with_borrow_mut(|state| {
+                let a = state.as_mut().unwrap();
+                a.drain();
+                if let Some(s) = a.session.take() {
+                    *tools = s;
+                }
+            });
+        })
+        .add_systems(Last, |mut tools: ResMut<Session>| {
+            AUTHORING.with_borrow_mut(|state| {
+                let a = state.as_mut().unwrap();
+                a.session = Some(std::mem::take(&mut *tools));
+                a.drain();
+            });
         });
     }
 }
 async fn submit<T: 'static>(
     f: impl FnOnce(&mut World, &mut Option<Mode>, &mut Session) -> Result<T, String> + 'static,
 ) -> Result<T, String> {
-    let (tx, mut rx) = oneshot::channel();
-    QUEUE.with(|q| {
-        q.borrow_mut().push(Box::new(move |w, m, session| {
-            if !tx.is_canceled() {
-                let _ = tx.send(f(w, m, session));
-            }
-        }))
-    });
-    // A wit-bindgen task must wait on a host event while the Bevy app advances.
     for _ in 0..300 {
-        bevy_druid::druid::openui::animation::next_frame().await?;
-        if let Some(result) = rx.try_recv().map_err(|_| "Editor stopped")? {
-            return result;
+        if AUTHORING.with_borrow(|a| a.as_ref().is_some_and(|a| a.session.is_some())) {
+            return AUTHORING.with_borrow_mut(|a| {
+                let a = a.as_mut().unwrap();
+                f(&mut a.world, &mut a.mode, a.session.as_mut().unwrap())
+            });
         }
+        bevy_druid::druid::openui::animation::next_frame().await?;
     }
     Err("Editor did not start".into())
 }
@@ -140,7 +169,12 @@ pub async fn open<S: Scene>(bytes: Option<Vec<u8>>) -> Result<(), String> {
         S::apply(&mut next, Mode::Edit)?;
         *world = next;
         let enabled = session.view.enabled;
-        *session = Session::default();
+        session.history = History::default();
+        session.view = default();
+        #[cfg(feature = "brush")]
+        if let Some(b) = session.brush.as_mut() {
+            b.reset();
+        }
         session.view.enabled = enabled;
         session.view.editing = true;
         session.view.tool = "select".into();
@@ -214,8 +248,18 @@ fn dispatch<S: Scene>(
     let params = In(req.get("params").cloned());
     let method = req["method"].as_str().unwrap_or_default();
     let mut response = json!({"jsonrpc":"2.0","id":req["id"]});
+    #[cfg(feature = "brush")]
+    let brushes = session.brush.is_some();
+    #[cfg(not(feature = "brush"))]
+    let brushes = false;
     let result = match method {
-        "editor.capabilities" => Ok(json!({"history":true,"viewport3d":session.view.enabled})),
+        #[cfg(feature = "brush")]
+        name if name.starts_with("brush.") => {
+            brush::Brush::command::<S>(w, session, name, &req["params"])
+        }
+        "editor.capabilities" => {
+            Ok(json!({"history":true,"brush":brushes,"viewport3d":session.view.enabled}))
+        }
         "editor.history" | "editor.viewport_state" => Ok(
             json!({"selected":session.view.selected.map(|e|e.to_bits().to_string()),"tool":session.view.tool,"error":session.view.error,"cursor":session.history.cursor(),"entries":session.history.labels(),"revision":session.history.revision}),
         ),
@@ -304,6 +348,8 @@ macro_rules! editor {
 #[doc(hidden)]
 pub use bevy_druid as runtime;
 pub mod prelude {
+    #[cfg(feature = "brush")]
+    pub use crate::brush::{BrushScene, DruidBrushPlugin, Stroke};
     pub use crate::viewport::{DruidViewport3dPlugin, Editable, EditorCamera, PlacementSurface};
     pub use crate::{DruidEditorPlugin, Mode, Prefab, Scene};
 }

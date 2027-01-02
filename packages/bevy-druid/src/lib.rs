@@ -87,6 +87,11 @@ pub fn run(surface: u32, configure: fn(&mut App)) {
             }
             web_task::tick();
             app.update();
+            #[cfg(feature="editor-bindings")]
+            {
+                static READY:std::sync::Once=std::sync::Once::new();
+                READY.call_once(||host::log("Druid editor frame ready"));
+            }
         }
     });
 }
@@ -128,3 +133,16 @@ macro_rules! game {
 }
 
 mod backend;
+
+#[cfg(feature="entity")]
+pub mod entity {
+    // Definition metadata uses the exact Druid 0.2 WIT records.
+    wit_bindgen::generate!({
+        path:"content",
+        world:"definitions",
+        generate_all,
+    });
+    pub use druid::entity::model::*;
+}
+#[cfg(feature="brush")]
+pub mod brush;

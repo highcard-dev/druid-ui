@@ -11,15 +11,15 @@ beside guest.wit in the runtime package. Replace the old editor feature with
 a dependency on bevy-druid-editor. Import Scene, Mode, Prefab and
 DruidEditorPlugin from bevy_druid_editor::prelude. Retain the game macro and
 call bevy_druid_editor::editor!(DruidGame, MyScene) in the same module.
-Use a path dependency on ../sdk/bevy-druid-editor for the unreleased SDK.
+Use the starter’s path dependency on ../sdk/bevy-druid-editor for local builds.
 Update the lockfile and check the new guest export against your expected world.
 
 ## Registry release
 
 Both Druid crates use the [MIT License](LICENSE). Keep the upstream WebGPU
-and WIT notices in the runtime. Publication remains disabled until release
-approval. Recheck both names, verify both archives with the starter patches,
-then enable publishing and release the runtime before the editor.
+and WIT notices in the runtime. Both packages target crates.io. Verify the archives
+with the starter patches and publish the runtime first. Wait for its version
+to appear in the index before publishing the editor.
 Replace the two SDK dependency paths with version "0.1" in consumers only
 after both releases are available. The runtime snapshots the OpenUI definitions
 in wit/deps for standalone packaging. DRUID_WIT_PATH overrides these with the
@@ -58,3 +58,42 @@ The placement cursor is a unit wire cube. Tool changes go through editor.set_too
 with tool select, move, rotate or scale. Use editor.set_camera with mode orbit
 or fly, editor.set_snap with enabled and local flags, editor.begin_placement
 with prefab id, and editor.select with a string authoring ID.
+
+## Garden and the brush adapter
+
+Run `bash scripts/build-editor-garden.sh` from the SDK root with wasm-tools
+1.262.0, Node 24 and the wasm32-unknown-unknown target. This builds a debug
+game component under the editor target's wasm32-unknown-unknown/debug/examples.
+Use an explicit **trusted host** connections.maxProviderBytes of 83886080
+for this local example. The default 32 MiB cap remains unchanged. Never take
+the budget from a game or its manifest.
+
+Enable the brush feature and add DruidBrushPlugin::<MyScene>::default() after
+the viewport plugin. Implement BrushScene for the game's authoring adapter.
+Catalog IDs must resolve to approved immutable revisions. B paints using the
+selected brush. Hold the left mouse button to sample the footprint. A release
+commits one stroke. Escape cancels. Points retain game heights and the WIT
+footprint encodes XZ in millimeters. Limit one stroke to 512 samples.
+
+Garden uses the runtime’s `brush-provider` feature for the reviewed WASM
+provider and composes it at build time using
+wasm-tools 1.262.0. The game reads the provider catalog, sends each sampled
+point as a dab, validates the resulting tree, house or raised-ground data,
+and stores the generated layer in one undoable edit. Terrain deforms a pickable height field with smooth falloff.
+Old garden-1 layers remain readable. Use the local preview instructions in
+[the handover](../../docs/bevy-editor-handover.md) to connect World Studio.
+
+Only compose code trusted to run inside your game. Run untrusted providers
+through the separate resource-limited Wasmtime host and validate their output
+before applying any changes. The example has no remote provider service.
+
+From the SDK root with default target directories:
+
+```sh
+bash packages/brush/build-garden.sh
+cargo build --locked --manifest-path packages/brush/host/Cargo.toml --features content-v2
+python3 scripts/test-garden-provider.py packages/brush/host/target/debug/druid-brush-host packages/brush/guest/target/garden.wasm
+```
+
+The feature selects a 0.2 host build. Use the existing default host for 0.1
+providers. Keep both revisions pinned to their corresponding contracts.

@@ -5,15 +5,27 @@ edition = "2024"
 description = "World Studio editing for Bevy games on Druid"
 repository = "https://github.com/highcard-dev/druid-ui"
 license = "MIT"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 bevy-druid = { version = "0.1", path = "../bevy-druid", features = ["editor-bindings"] }
 bevy = { version = "=0.20.1", default-features = false, features = ["std","bevy_gizmos","bevy_gizmos_render","mesh_picking","bevy_pbr"] }
 bevy_remote = { version = "=0.20.1", default-features = false }
 serde_json = "1"
-futures-channel = "0.3"
 
 [patch.crates-io]
 web-time = { path = "../bevy-druid/web-time" }
 web-task = { path = "../bevy-druid/web-task" }
+
+[features]
+brush = ["bevy-druid/brush"]
+[[example]]
+name = "garden"
+crate-type = ["cdylib"]
+required-features = ["brush"]
+
+[profile.dev]
+debug = 0
+
+[dev-dependencies]
+bevy-druid = { version = "0.1", path = "../bevy-druid", features = ["brush-provider"] }
