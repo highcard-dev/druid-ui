@@ -1,0 +1,12 @@
+package druid:openui;
+
+/// SDK extension using Web Audio. No processing starts until explicitly opened.
+interface audio-capture {
+    use media-stream.{media-stream-track};
+    record pcm-block { sample-rate: u32, samples: list<f32> }
+    resource pcm-reader {
+        /// Returns none when the bounded mono sample queue is empty.
+        read: async func() -> result<option<pcm-block>, string>;
+    }
+    open: async func(track: borrow<media-stream-track>) -> result<pcm-reader, string>;
+}

@@ -1,0 +1,7 @@
+package druid:openui;
+
+/// A canvas application owns its state and starts background animation after init returns.
+interface canvas-client {
+    /// The host has mounted and measured this surface before initialization.
+    init: async func(surface: u32);
+}

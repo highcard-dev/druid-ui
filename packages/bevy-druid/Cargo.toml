@@ -2,17 +2,17 @@
 name = "bevy-druid"
 version = "0.1.0"
 edition = "2024"
+description = "Druid runtime and WebGPU backend for Bevy"
+repository = "https://github.com/highcard-dev/druid-ui"
+license = "MIT"
 publish = false
 
 [dependencies]
 bevy = { version = "=0.20.1", default-features=false, features=["std","async_executor","bevy_render","bevy_core_pipeline","bevy_asset","bevy_window"] }
 wgpu = {version = "=30.0.2",default-features=false,features=["custom","wgsl"]}
-druid-wgpu-wasi = {path="../wgpu-wasi"}
-wit-bindgen={version="=0.63.0",features=["async-spawn"]}
+futures = "0.3"
+wit-bindgen={version="=0.63.0",features=["async-spawn","futures-stream"]}
 web-task = "1.1.3"
 
-bevy_remote = {version="=0.20.1", default-features=false, optional=true}
-serde_json = {version="1", optional=true}
-futures-channel = {version="0.3", optional=true}
 [features]
-editor = ["dep:bevy_remote", "dep:serde_json", "dep:futures-channel"]
+editor-bindings = []

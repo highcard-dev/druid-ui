@@ -40,6 +40,6 @@ main thread instead of the default worker.
   limits. Check [Druid’s game guide](https://druid.gg/llm/games.md).
 
 The bundled SDK includes [bevy-druid](sdk/bevy-druid), the [wgpu
-backend](sdk/wgpu-wasi) and [WIT interfaces](sdk/client/wit). Keep the
+backend](sdk/bevy-druid/src/backend) and [WIT interfaces](sdk/client/wit). Keep the
 local Cargo patches for the Druid clock and task executor. The guest uses
 stock Bevy without guest JavaScript, an iframe or an engine fork.

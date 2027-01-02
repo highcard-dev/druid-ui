@@ -6,7 +6,7 @@ export DRUID_WIT_PATH="$PWD/game/target/wit"
 mkdir -p game/target/public
 rm -rf "$DRUID_WIT_PATH"
 mkdir -p "$DRUID_WIT_PATH/deps/openui"
-cp ../../packages/{bevy-druid/guest,wgpu-wasi/backend}.wit "$DRUID_WIT_PATH/"
+cp ../../packages/{bevy-druid/guest,bevy-druid/backend}.wit "$DRUID_WIT_PATH/"
 cp ../../packages/client/wit/*.wit "$DRUID_WIT_PATH/deps/openui/"
 cp -R ../../packages/client/wit/deps/. "$DRUID_WIT_PATH/deps/"
 cargo build --manifest-path game/Cargo.toml --release --locked --target wasm32-unknown-unknown

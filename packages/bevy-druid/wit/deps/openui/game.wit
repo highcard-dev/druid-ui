@@ -1,0 +1,44 @@
+package druid:openui;
+
+/// Optional checkpoint hook. The host waits at most 500 ms before disposal.
+interface game-session {
+    enum suspend-reason { inactive, hidden, reload, dispose }
+    suspend: async func(reason: suspend-reason);
+}
+
+/// Browser presentation remains separate from portable clocks, random and saves.
+interface fullscreen {
+    record status { supported: bool, active: bool }
+    state: func() -> status;
+    request: async func() -> result<_, string>;
+    exit: async func() -> result<_, string>;
+}
+
+interface gamepad {
+    record button { value: f32, pressed: bool, touched: bool }
+    record state {
+        index: u32,
+        id: string,
+        mapping: string,
+        timestamp: f64,
+        axes: list<f32>,
+        buttons: list<button>,
+    }
+    /// Empty when disconnected, inactive, or outside the host's focus region.
+    snapshot: func() -> list<state>;
+}
+
+/// Exclusive relative mouse input for a Pointer region in this guest.
+interface pointer-lock {
+    record status {
+        supported: bool,
+        active: bool,
+        region: option<string>,
+    }
+    /// Worker guests receive a snapshot each animation frame.
+    state: func() -> status;
+    /// Requires user activation. The built-in Canvas region is "canvas".
+    request: async func(region: string) -> result<_, string>;
+    /// Releases only this guest's lock. Escape can also release it.
+    exit: async func() -> result<_, string>;
+}

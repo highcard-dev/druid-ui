@@ -115,7 +115,7 @@ for (const name of [
       join(game, "README.md"),
     );
     const sdk = join(game, "sdk");
-    for (const pkg of ["bevy-druid", "wgpu-wasi"]) {
+    for (const pkg of ["bevy-druid", "bevy-druid-editor"]) {
       await cp(join(client, "..", pkg), join(sdk, pkg), {
         recursive: true,
         filter: (file) =>
@@ -125,9 +125,9 @@ for (const name of [
     await cp(join(client, "wit"), join(sdk, "client/wit"), { recursive: true });
     for (const [file, from, to] of [
       [
-        "sdk/wgpu-wasi/README.md",
-        "../../examples/bevy/build.sh",
-        "../../build.sh",
+        "sdk/bevy-druid/src/backend/README.md",
+        "../../../../examples/bevy/build.sh",
+        "../../../../build.sh",
       ],
       ["game/Cargo.toml", "../../../packages/", "../sdk/"],
       ["build.sh", "../../packages/", "./sdk/"],

@@ -288,7 +288,7 @@ name = "bevy-druid"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "druid-wgpu-wasi",
+ "futures",
  "web-task",
  "wgpu",
  "wit-bindgen",
@@ -1759,15 +1759,6 @@ name = "downcast-rs"
 version = "2.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
-
-[[package]]
-name = "druid-wgpu-wasi"
-version = "0.1.0"
-dependencies = [
- "futures",
- "wgpu",
- "wit-bindgen",
-]
 
 [[package]]
 name = "either"
