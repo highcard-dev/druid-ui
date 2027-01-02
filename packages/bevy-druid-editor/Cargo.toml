@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "World Studio editing for Bevy games on Druid"
 repository = "https://github.com/highcard-dev/druid-ui"
+license = "MIT"
 publish = false
 
 [dependencies]
@@ -27,4 +28,4 @@ required-features = ["brush"]
 debug = 0
 
 [dev-dependencies]
-wit-bindgen = "=0.63.0"
+bevy-druid = { version = "0.1", path = "../bevy-druid", features = ["brush-provider"] }

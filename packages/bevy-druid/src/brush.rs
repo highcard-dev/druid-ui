@@ -21,3 +21,19 @@ pub fn footprint(points: &[Vec3]) -> Result<Footprint, String> {
         Footprint::Line(line)
     })
 }
+
+/// Imports for games composed with a reviewed Brush WIT provider.
+#[cfg(feature = "brush-provider")]
+pub mod provider {
+    wit_bindgen::generate!({
+        path: "content",
+        inline: "package druid:brush-client; world brushes { import druid:world-brush/provider@0.2.0; }",
+        world: "brushes",
+        with: {
+            "druid:entity/model@0.2.0": crate::entity,
+            "druid:world-brush/types@0.2.0": crate::brush,
+        },
+        generate_all,
+    });
+    pub use druid::world_brush::provider::{catalog, generate};
+}

@@ -16,10 +16,10 @@ Update the lockfile and check the new guest export against your expected world.
 
 ## Registry release
 
-Publication is disabled until the owners confirm licensing and name availability.
-Retain the WebGPU attribution. After approval set the license metadata, enable
-publication, and package the runtime before the editor. Verify both archives
-with the starter's target and platform patches, then publish the runtime first.
+Both Druid crates use the [MIT License](LICENSE). Keep the upstream WebGPU
+and WIT notices in the runtime. Publication remains disabled until release
+approval. Recheck both names, verify both archives with the starter patches,
+then enable publishing and release the runtime before the editor.
 Replace the two SDK dependency paths with version "0.1" in consumers only
 after both releases are available. The runtime snapshots the OpenUI definitions
 in wit/deps for standalone packaging. DRUID_WIT_PATH overrides these with the
@@ -75,10 +75,11 @@ selected brush. Hold the left mouse button to sample the footprint. A release
 commits one stroke. Escape cancels. Points retain game heights and the WIT
 footprint encodes XZ in millimeters. Limit one stroke to 512 samples.
 
-Garden composes the reviewed Garden WASM provider at build time using
+Garden uses the runtime’s `brush-provider` feature for the reviewed WASM
+provider and composes it at build time using
 wasm-tools 1.262.0. The game reads the provider catalog, sends each sampled
 point as a dab, validates the resulting tree, house or raised-ground data,
-and stores the generated layer in one undoable edit. Terrain uses raised slabs.
+and stores the generated layer in one undoable edit. Terrain deforms a pickable height field with smooth falloff.
 Old garden-1 layers remain readable. Use the local preview instructions in
 [the handover](../../docs/bevy-editor-handover.md) to connect World Studio.
 

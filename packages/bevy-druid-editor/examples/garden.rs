@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use std::cell::RefCell;
 #[path = "garden/provider.rs"]
 mod provider;
+#[path = "garden/terrain.rs"]
+mod terrain;
 
 #[derive(Default)]
 struct Garden;
@@ -170,12 +172,6 @@ fn setup(
         (0.72, 0.32, 0.13),
     ]
     .map(|(r, g, b)| mats.add(Color::srgb(r, g, b)));
-    commands.spawn((
-        PlacementSurface,
-        Mesh3d(cube.clone()),
-        MeshMaterial3d(colors[2].clone()),
-        Transform::from_xyz(0., -0.1, 0.).with_scale(Vec3::new(60., 0.2, 60.)),
-    ));
     commands.insert_resource(Palette(cube, colors));
     let pose = Transform::from_xyz(11., 13., 17.).looking_at(Vec3::ZERO, Vec3::Y);
     commands.spawn((
@@ -206,6 +202,7 @@ fn setup(
 fn render(
     mut commands: Commands,
     old: Query<Entity, With<Preview>>,
+    mut meshes: ResMut<Assets<Mesh>>,
     mut play: Query<&mut Camera, With<PlayCamera>>,
     palette: Res<Palette>,
 ) {
@@ -227,6 +224,7 @@ fn render(
             t,
         ));
     }
+    let mut ground = terrain::Terrain::new();
     for layer in layers.iter().filter(|l| l["hidden"] != true) {
         let mut seed = layer["seed"].as_u64().unwrap_or(1) as u32;
         let mut random = || {
@@ -251,7 +249,10 @@ fn render(
             };
             let mut at = Vec3::from_array(a);
             let (index, scale) = match kind.as_str() {
-                Some("terrain") => (2, Vec3::new(radius * 2., strength.max(0.01), radius * 2.)),
+                Some("terrain") => {
+                    ground.dab(at, radius, strength);
+                    continue;
+                }
                 Some("tree") => (1, Vec3::new(0.6, 1.5 + random() * 2., 0.6)),
                 Some("forest") => {
                     at += Vec3::new(random() - 0.5, 0., random() - 0.5) * radius;
@@ -268,7 +269,16 @@ fn render(
                 Transform::from_translation(at).with_scale(scale),
             ));
         }
+        if layer["id"] == "terrain" {
+            ground.finish_stroke();
+        }
     }
+    commands.spawn((
+        Preview,
+        PlacementSurface,
+        Mesh3d(meshes.add(ground.mesh())),
+        MeshMaterial3d(palette.1[2].clone()),
+    ));
 }
 fn configure(app: &mut App) {
     app.add_plugins((

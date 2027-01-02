@@ -1,18 +1,8 @@
 //! This example statically composes one reviewed provider into the game.
-wit_bindgen::generate!({
-    path: "../bevy-druid/content",
-    inline: "package druid:garden; world brushes { import druid:world-brush/provider@0.2.0; }",
-    world: "brushes",
-    with: {
-        "druid:entity/model@0.2.0": bevy_druid::entity,
-        "druid:world-brush/types@0.2.0": bevy_druid::brush,
-    },
-    generate_all,
-});
 use super::Stroke;
 use bevy_druid::brush as b;
+use bevy_druid::brush::provider;
 use bevy_druid::entity::{Property, Reference, Value};
-use druid::world_brush::provider;
 pub fn catalog() -> Vec<serde_json::Value> {
     provider::catalog()
         .into_iter()

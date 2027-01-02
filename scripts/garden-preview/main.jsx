@@ -2,6 +2,9 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { DruidUIHost } from "@druid-ui/host";
 const base = location.origin + "/";
+// Scoped to this page. Exercise Studio's compare-and-swap contract without
+// touching account data or persisting content across preview sessions.
+let saved = { version: 0, data: "" };
 const connections = {
   maxProviderBytes: 80 * 1024 * 1024,
   appsApiBaseUrl: base,
@@ -41,8 +44,14 @@ createRoot(document.getElementById("root")).render(
         },
       },
       "druid:account/saves": {
-        read: async () => ({ tag: "stored", val: { version: 0, data: "" } }),
-        write: async () => ({ tag: "denied" }),
+        read: async () => ({ tag: "stored", val: saved }),
+        write: async (version, data) => {
+          if (version !== saved.version) return { tag: "conflict" };
+          if (new TextEncoder().encode(data).length > 65536)
+            return { tag: "too-large" };
+          saved = { version: version + 1, data };
+          return { tag: "stored", val: saved };
+        },
       },
     }}
     wasmUrl="/studio.wasm"

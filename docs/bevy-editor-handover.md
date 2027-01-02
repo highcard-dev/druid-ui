@@ -41,14 +41,14 @@ The local preview pins the exact game bytes with SHA-256, accepts only the confi
 ## Release gates
 
 - Run Studio tests from a clean checkout. The tests include a snapshot of the sample clearing and use a small fixture when the external catalog is absent. Repeat with a packaged catalog to test the full art library. A missing catalog is distinct from malformed catalog data, which must fail.
-- Review licensing with the rights holder, including WebGPU attribution. Both crates.io API lookups returned 404 during this check. This does not reserve names or establish publishing rights. Recheck both names at release. Keep publication disabled until approved.
+- Both crates use MIT for Druid code. Keep the waos MIT notice and vendored WIT notices in the runtime archive. The crates.io index returned 404 for both names. This does not reserve them. Recheck both names at release. Keep publication disabled until approved.
 - Package and verify the runtime first, then the editor. Test a fresh starter with both registry versions and the platform patches. Switch path dependencies only after both are available. No registry release or merge has been performed.
 
 ## Brush path and limitations
 
 Garden uses a build-time component composition. The game imports the 0.2 provider, reads its catalog and issues a dab for each accepted point. The provider receives pinned tree and house resources. The adapter checks output counts, prefab revisions and coordinates, then stores the generated results in one garden-2 layer. Redo restores those saved results without rerunning the generator. Legacy garden-1 layers still load.
 
-The demo renders boxes and raised slabs. It does not deform a terrain mesh. Static linking is for reviewed code only. A dynamic third-party provider service still needs a trust and revision resolver, resource-limited execution, validation and an authenticated return path to the authoring transaction. The sandbox smoke test exercises the provider independently.
+Garden rebuilds a pickable height field from visible terrain strokes. Each stroke uses the maximum falloff-weighted height per vertex, then adds it to the previous strokes. Static linking is for reviewed code only. A dynamic third-party provider service still needs a trust and revision resolver, resource-limited execution, validation and an authenticated return path to the authoring transaction. The sandbox smoke test exercises the provider independently.
 
 ```sh
 cargo build --manifest-path packages/brush/host/Cargo.toml --locked --features content-v2
@@ -72,12 +72,22 @@ These settings are for an isolated local test. Do not change production browser 
 
 The old request queue could leave Studio waiting for a future frame. Commit 5d1d62c makes the authoring world available between frames. The browser then loaded the catalog and inspector, placed a block and removed it with Undo. The inspector alone does not establish that mesh picking works, since placement falls back to the ground plane on a missed raycast.
 
-## Current blocker and next debugging steps
+## Garden viewport regression check
 
-The tested builds are druid-ui 69c2da3 and Studio 660360e. The 67,297,440-byte Garden component validated and opened. The WASM catalog supplied the capitalized Forest, Terrain and Settlement labels. Studio displayed a Transform and a Place prefab entry after clicking Block and then the canvas. Selecting Forest and dragging did not add a brush layer or history entry. Undo removed the block. The game canvas still showed a uniform gray clear color. Removing unused mesh UVs as in Sunwake did not restore geometry in this test.
+With the matching Studio build and the preview running, use the loopback URL printed by Vite.
 
-![Local Chromium run with a placed block in the inspector but an empty viewport](garden-placement-debug.png)
+```sh
+CHROME_CHANNEL=chrome node scripts/garden-preview/check.mjs http://127.0.0.1:4173/
+```
 
-1. Compare Garden with the runtime-only Sunwake example on the same WebGPU device. Log the active camera, physical viewport, view-projection and visible Mesh3d count after the edit-mode switch. Check camera visibility and AABB generation before debugging the Studio toolbar. Inspect shader compilation and GPU validation errors if geometry is visible to the camera.
-2. In the editor viewport interaction system, trace the cursor, the ray hit on PlacementSurface and the button press and release frames. The brush requires a mesh hit. A missed ray can explain a missing stroke even while Block works. Check focus-loss events when switching from a Studio toolbar button into the game.
-3. After the first successful stroke, verify the generated layer and history revision through brush.layers and editor.history. Verify one undo and one redo, then repeat after saving and reopening on a host with persistence. Keep the PRs in draft until this works on a supported desktop GPU.
+The check uses installed Chrome on macOS. Omit the environment variable for Playwright Chromium. It checks the initial toolbar before any resize, visible ground, Forest selection, a painted layer and tree pixels, then one undo and one redo. Finally it places a block, drags the Move gizmo along X, and checks that one undo restores the block and clears the axes.
+
+The gray frame reproduced on Apple M1 Pro Metal. Bevy's transform gizmo camera cleared the scene after the editor camera rendered it. The editor plugin now preserves the underlying color buffer and matches the editor camera’s MSAA setting so dragging leaves no trails. The unlit overlay uses no tonemapping to keep the axis colors distinct without optional lookup textures. Bevy 0.20 keeps the overlay marker private, so verify the gizmo render layer and camera order when upgrading Bevy.
+
+Studio used the play layout on first connection because it calculated the viewport before recording Edit mode. This covered the toolbar until another layout event. Studio now records the mode first. A visible layer without geometry is possible, so keep both the UI and pixel assertions.
+
+![Original gray frame before the overlay fix](garden-placement-debug.png)
+
+Focus loss cancels a drag but keeps the selected tool. This lets a Studio command survive a queued blur from the same toolbar click. Escape explicitly exits the tool. A mouse release followed by a cursor exit in the same frame now commits the sampled stroke even when the last cursor position is unavailable.
+
+The check also enters Play, returns to editing, saves and reopens a project in memory, and verifies terrain deformation with undo and redo. Reloading the preview page clears its temporary save. Test account persistence separately on an authorized host.
