@@ -29,7 +29,7 @@ function scene() {
       ...extra,
     } as unknown as Event);
   };
-  return { region, controller, active, paste, api, writeText, send };
+  return { region, controller, active, paste, api, writeText, send, listeners };
 }
 
 afterEach(() => {
@@ -89,4 +89,15 @@ it("rejects oversized clipboard payloads in both directions", async () => {
   send("pointerup");
   await expect(api.writeText(huge)).rejects.toThrow(/too long/);
   expect(writeText).not.toHaveBeenCalled();
+});
+
+it("observes copy gestures before BrowserPointer stops propagation", () => {
+  const { listeners } = scene();
+  for (const event of ["pointerdown", "pointerup"]) {
+    expect(listeners).toHaveBeenCalledWith(
+      event,
+      expect.any(Function),
+      expect.objectContaining({ capture: true }),
+    );
+  }
 });

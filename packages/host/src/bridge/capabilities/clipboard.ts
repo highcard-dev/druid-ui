@@ -20,8 +20,9 @@ export function createClipboard(
   const gesture = (event: Event) => {
     if (event.isTrusted && focused()) copyUntil = performance.now() + 1000;
   };
-  region?.addEventListener("pointerdown", gesture, { signal });
-  region?.addEventListener("pointerup", gesture, { signal });
+  // BrowserPointer stops bubbling before the enclosing keyboard region.
+  region?.addEventListener("pointerdown", gesture, { signal, capture: true });
+  region?.addEventListener("pointerup", gesture, { signal, capture: true });
   region?.addEventListener("keydown", gesture, { signal });
   region?.addEventListener(
     "blur",

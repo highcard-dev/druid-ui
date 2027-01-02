@@ -44,9 +44,11 @@ export function packageReader(signal: AbortSignal, bundleBaseUrl?: string) {
     let bytes = cache.get(name);
     if (!bytes) {
       bytes = load(name).catch((error) => {
-        cache.delete(name);
+        if (cache.get(name) === bytes) cache.delete(name);
         throw error;
       });
+      // Bound retained whole files across chapter changes.
+      if (cache.size >= 16) cache.delete(cache.keys().next().value!);
       cache.set(name, bytes);
     }
     const data = await bytes;

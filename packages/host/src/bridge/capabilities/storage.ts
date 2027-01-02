@@ -2,6 +2,8 @@
 import { Resources } from "../browser/resources";
 export interface SaveOptions {
   storageId?: string;
+  /** @internal Host-selected cache partition for a connected provider. */
+  connectedCacheId?: string;
   allowWrite?: () => boolean;
   maxFilesystemBytes?: number;
   restricted?: boolean;

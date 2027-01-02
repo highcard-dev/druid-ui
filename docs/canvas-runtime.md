@@ -81,10 +81,15 @@ import wasi:filesystem/preopens@0.2.8;
 
 Find `/cache` in `get-directories()`. Each browser origin and host-assigned
 `storageId` has a separate OPFS directory. Include both app and viewer identity
-in the scope. Without identity, in a connected guest, or without OPFS and Web
-Locks, the directory list is empty. Standby guests cannot write. This is
+in the scope. A connected provider receives a separate cache partition keyed
+by the embedding storage scope and the provider App ID. This partition is
+isolated from both standalone Apps and persists across provider revisions.
+Without a host storage scope, OPFS or Web Locks, the directory list is empty. Standby guests cannot write. This is
 device-local best-effort storage. Browser eviction, site data clearing and
 private browsing can remove it. Keep authoritative content on the server.
+
+Fetch each published file with a headerless GET to `druid-asset:///path` and
+verify its digest before storing it in the local cache.
 
 Use relative paths and handle short reads and writes (up to 4 MiB per transfer).
 Close descriptors, streams and iterators. The default logical quota is 4 GiB
@@ -232,3 +237,22 @@ standby. Selection wakes the original worker and enables normal capabilities.
 A failed standby can start fresh on selection. Without shared memory (or when
 the standby budget is full), the host prepares the component and defers guest
 execution until selection. The embedding document can supply its own background.
+
+## Pinned App connections
+
+Set `connections.appsApiBaseUrl` to the trusted Core Apps endpoint and
+`connections.consumerId` to the calling App ID. Import `druid:apps/providers@0.1.0`.
+Pass the target App ID, a revision UUID or `latest`, qualified WIT interface,
+expected signature digest and access mode to `connect-at`. The bridge checks
+the metadata again after consent. Use `inspect` to read the pinned identity.
+
+* `artifact` gives the consumer the approved App ID, revision and SHA-256 digest.
+  The consumer verifies the bytes and enforces its own execution policy.
+* `canvas` verifies and mounts a Canvas component. Use `invoke` with a method
+  from its inspected interface, using the camelCase binding name. The arguments
+  and result use text, bytes, JSON or empty payloads. Each direction is limited
+  to 1 MiB. Only portable asynchronous methods can run through the bridge.
+
+Release each handle once. A session supports sixteen connections and two
+dependency edges below the root. Closing the parent cancels child sessions.
+Connected Apps receive isolated cache partitions and limited capabilities.
