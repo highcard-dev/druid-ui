@@ -49,3 +49,4 @@ examples/*/guest/target
 templates/dist
 /packages/entity/registry/
 target/
+/dist-bevy/

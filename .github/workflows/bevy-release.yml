@@ -1,0 +1,80 @@
+name: Release Bevy SDK
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version in both Rust manifests
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: bevy-release
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/bevy-release.py check "$VERSION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build standalone starter with local host and client
+        run: |
+          npm ci
+          node_modules/.bin/turbo build --filter=@druid-ui/host
+          node scripts/build-templates.mjs
+          node scripts/verify-game-template.mjs
+          tar -czf "bevy-druid-starter-$VERSION.tar.gz" -C templates/dist/game/scroll/data/app .
+      - name: Check Garden and starter for WebAssembly
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/wasm
+          CARGO_PROFILE_DEV_DEBUG: "0"
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cd templates/dist/game/scroll/data/app
+          cargo check --locked --target wasm32-unknown-unknown --manifest-path game/Cargo.toml
+          cargo check --locked --target wasm32-unknown-unknown --manifest-path sdk/bevy-druid-editor/Cargo.toml --features brush --example garden
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter
+          path: bevy-druid-starter-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    environment: bevy-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: starter
+          path: dist-bevy
+      - name: Publish missing versions in dependency order and verify registry archives
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          test -n "$CARGO_REGISTRY_TOKEN"
+          python3 scripts/bevy-release.py publish "$VERSION"
+      - name: Release starter and Cargo archives on GitHub
+        working-directory: dist-bevy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.crate *.tar.gz > SHA256SUMS
+          gh release create "bevy-v$VERSION" --target "$GITHUB_SHA" --latest=false \
+            --title "Druid Bevy SDK $VERSION" --notes-file ../docs/bevy-release.md \
+            *.crate *.tar.gz SHA256SUMS

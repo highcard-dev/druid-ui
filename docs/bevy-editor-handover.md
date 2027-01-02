@@ -2,7 +2,7 @@
 
 ## Review order and ownership
 
-The five SDK pull requests form a stack. Review in order, then retarget each child to main when its parent lands. Test the tip with the matching Studio branch before merging.
+The SDK and Studio changes below have merged into main.
 
 | Pull request | Responsibility |
 | --- | --- |
@@ -10,8 +10,8 @@ The five SDK pull requests form a stack. Review in order, then retarget each chi
 | [#62](https://github.com/highcard-dev/druid-ui/pull/62) | Entity 0.2 describes definitions. Brush 0.2 owns spatial instructions and generated placements. Keep 0.1 for legacy consumers |
 | [#63](https://github.com/highcard-dev/druid-ui/pull/63) | Restricted BRP methods and snapshot history for serialized changes |
 | [#64](https://github.com/highcard-dev/druid-ui/pull/64) | Bevy picking, camera navigation, transform gizmos and placement |
-| [#65](https://github.com/highcard-dev/druid-ui/pull/65) | Brush integration, Garden and local preview. Check out codex/editor-brushes for the complete stack |
-| [druid-world-studio #3](https://github.com/highcard-dev/druid-world-studio/pull/3) | Check out codex/studio-3d for the toolbar, inspector, brush settings, layers and history |
+| [#65](https://github.com/highcard-dev/druid-ui/pull/65) | Brush integration, Garden and local preview |
+| [druid-world-studio #3](https://github.com/highcard-dev/druid-world-studio/pull/3) | Toolbar, inspector, brush settings, layers and history |
 
 The game owns its camera, canvas, scene, transforms, persistence and play mode. Studio discovers capabilities through the existing Bevy editor WIT and sends editor and BRP requests. The editor plugin snapshots Scene::save before and after each transaction, with defaults of 100 entries and 16 MiB. Games must round-trip editable state, stable IDs and references. Requery entity handles after restoring. External side effects require a game adapter.
 
@@ -41,8 +41,9 @@ The local preview pins the exact game bytes with SHA-256, accepts only the confi
 ## Release gates
 
 - Run Studio tests from a clean checkout. The tests include a snapshot of the sample clearing and use a small fixture when the external catalog is absent. Repeat with a packaged catalog to test the full art library. A missing catalog is distinct from malformed catalog data, which must fail.
-- Both crates use MIT for Druid code. Keep the waos MIT notice and vendored WIT notices in the runtime archive. The crates.io index returned 404 for both names. This does not reserve them. Recheck both names at release.
-- Package and verify the runtime first, then the editor. Test a fresh starter with both registry versions and the platform patches. Switch path dependencies only after both are available.
+- Both crates use MIT for Druid code. Keep the waos MIT notice and vendored WIT notices in the runtime archive.
+- Update both manifests and lockfiles together. Keep the starter link in README.md current. Run [Release Bevy SDK](https://github.com/highcard-dev/druid-ui/actions/workflows/bevy-release.yml) from main with the exact stable version. The bevy-release environment needs CRATES_IO_TOKEN with publish-update permission for these two crates.
+- The workflow checks the generated starter and Garden, publishes missing crates in dependency order and compares indexed archives with the checkout before creating a bevy-v tag and GitHub Release. Retry a partial upload at the same revision. A source mismatch requires a new version.
 
 ## Brush path and limitations
 
