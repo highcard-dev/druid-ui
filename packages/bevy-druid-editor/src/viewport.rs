@@ -1,9 +1,10 @@
 //! Mouse interaction stays on the render side. Only finished edits enter the
 //! authoring queue. Rendered objects carry an explicit link to the scene.
 use super::*;
-use bevy::{
-    input::{keyboard::KeyboardFocusLost, mouse::AccumulatedMouseScroll},
-};
+use bevy::camera::{ClearColorConfig, visibility::RenderLayers};
+use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
+use bevy::gizmos::transform_gizmo::TransformGizmoMeshMarker;
+use bevy::input::{keyboard::KeyboardFocusLost, mouse::AccumulatedMouseScroll};
 
 #[derive(Component)]
 pub struct Editable(pub Entity);
@@ -82,8 +83,36 @@ impl<S: Scene> Plugin for DruidViewport3dPlugin<S> {
         if !app.is_plugin_added::<TransformGizmoPlugin>() {
             app.add_plugins(TransformGizmoPlugin);
         }
-        app.add_systems(Update, (navigate, interact::<S>).chain())
+        app.add_systems(Update, preserve_scene_under_gizmos)
+            .add_systems(Update, (navigate, interact::<S>).chain())
             .add_systems(PostUpdate, commit_drag::<S>.after(TransformGizmoSystems));
+    }
+}
+
+// Bevy 0.20 spawns the overlay with the default clear color. Its camera
+// marker is private, so identify it by the gizmos' exclusive render layer.
+fn preserve_scene_under_gizmos(
+    mut commands: Commands,
+    editor: Query<&Msaa, (With<EditorCamera>, Or<(Added<EditorCamera>, Changed<Msaa>)>)>,
+    handles: Query<&RenderLayers, With<TransformGizmoMeshMarker>>,
+    mut cameras: Query<
+        (Entity, &RenderLayers, &mut Camera),
+        (With<Camera3d>, Without<EditorCamera>),
+    >,
+) {
+    let (Some(layer), Ok(msaa)) = (handles.iter().next(), editor.single()) else {
+        return;
+    };
+    for (entity, layers, mut camera) in &mut cameras {
+        if layers == layer && camera.order == 1 {
+            camera.clear_color = ClearColorConfig::None;
+            // Match the editor sample count to share its render target. A
+            // separate, uncleared target retains trails from previous frames.
+            // Keep the unlit axis colors intact without the optional Bevy LUTs.
+            commands
+                .entity(entity)
+                .insert((*msaa, Tonemapping::None, DebandDither::Disabled));
+        }
     }
 }
 
@@ -178,10 +207,11 @@ fn interact<S: Scene>(
     mut gizmos: Gizmos,
 ) {
     let v = &mut session.view;
-    let cancel = std::mem::take(&mut v.cancel)
-        || keys.just_pressed(KeyCode::Escape)
-        || blur.read().count() > 0
-        || !v.editing;
+    let exit_tool =
+        std::mem::take(&mut v.cancel) || keys.just_pressed(KeyCode::Escape) || !v.editing;
+    // Clicking Studio's toolbar blurs the game. The tool command can reach
+    // the session before that blur is processed on the next game frame.
+    let cancel = blur.read().count() > 0 || exit_tool;
     if cancel {
         if let Some(id) = state.entity
             && let Ok((_, _, mut t, _)) = objects.get_mut(id)
@@ -189,6 +219,8 @@ fn interact<S: Scene>(
             *t = state.start_transform;
         }
         *state = default();
+    }
+    if exit_tool {
         v.prefab = None;
         v.tool = "select".into();
     }
