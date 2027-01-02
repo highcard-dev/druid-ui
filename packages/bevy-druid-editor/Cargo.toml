@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "World Studio editing for Bevy games on Druid"
 repository = "https://github.com/highcard-dev/druid-ui"
+license = "MIT"
 publish = false
 
 [dependencies]
