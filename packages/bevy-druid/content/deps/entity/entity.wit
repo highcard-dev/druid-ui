@@ -1,0 +1,22 @@
+package druid:entity@0.2.0;
+
+/// Reusable definitions only. A game chooses how to instantiate each definition.
+interface model {
+    record reference { id: string, revision: string }
+    variant value { flag(bool), number(f64), text(string), asset(reference) }
+    record property { key: string, data: value }
+    record component { type-id: string, version: u32, properties: list<property> }
+    record descriptor { id: string, version: u32, schema: string, requires: list<string> }
+    record definition {
+        pin: reference, name: string, tags: list<string>,
+        components: list<component>, dependencies: list<reference>,
+        behaviors: list<reference>,
+    }
+}
+// Pure event reducer. The host owns per-entity state, snapshots and scheduling.
+// role = 1 simulation, 2 presentation. result low 32 bits are state,
+// bits 32..39 command, high 24 bits bounded command argument.
+world entity-behavior {
+    export describe: func() -> u32;
+    export process: func(state: u32, event: u32, amount: u32, setting: u32) -> u64;
+}

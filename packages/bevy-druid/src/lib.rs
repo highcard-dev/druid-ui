@@ -128,3 +128,16 @@ macro_rules! game {
 }
 
 mod backend;
+
+#[cfg(feature="entity")]
+pub mod entity {
+    /// Definition metadata uses the exact Druid 0.2 WIT records.
+    wit_bindgen::generate!({
+        path:"content",
+        world:"definitions",
+        generate_all,
+    });
+    pub use druid::entity::model::*;
+}
+#[cfg(feature="brush")]
+pub mod brush;

@@ -1,0 +1,5 @@
+[
+  ["forest","Forest","Garden","Scatter trees inside the footprint.",["Entities"],"@tree"],
+  ["terrain","Terrain","Garden","Raise a patch of ground.",["Terrain"],"raise"],
+  ["settlement","Settlement","Garden","Place a building and trees.",["Entities"],"@house @tree"]
+]

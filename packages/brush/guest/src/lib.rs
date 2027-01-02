@@ -1,11 +1,17 @@
+#[cfg(feature="garden")]
+wit_bindgen::generate!({generate_all,path:"../wit-v2",world:"procedural-brush"});
+#[cfg(feature="garden")]
+use druid::entity::model::Value;
+#[cfg(not(feature="garden"))]
 wit_bindgen::generate!({generate_all,path:"../wit",world:"procedural-brush"});
+#[cfg(not(feature="garden"))]
 use druid::entity::model::{Rotation, Value, Vector};
 use druid::world_brush::types::*;
 use exports::druid::world_brush::provider::Guest;
 struct Pack;
 type Recipe = (String, String, String, String, Vec<String>, String);
 fn recipes() -> Vec<Recipe> {
-    serde_json::from_str(if cfg!(feature="gallery"){include_str!("gallery.json")}else if cfg!(feature = "game") {
+    serde_json::from_str(if cfg!(feature="garden"){include_str!("garden.json")}else if cfg!(feature="gallery"){include_str!("gallery.json")}else if cfg!(feature = "game") {
         include_str!("game.json")
     } else if cfg!(feature = "external") {
         include_str!("external.json")

@@ -1,0 +1,9 @@
+[package]
+name = "wasm-import-order"
+edition = "2024"
+version = "0.0.0"
+publish = false
+
+[dependencies]
+wasm-encoder = {version = "=0.262.0", features=["wasmparser"]}
+wasmparser = "=0.262.0"

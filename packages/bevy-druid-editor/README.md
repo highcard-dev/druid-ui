@@ -58,3 +58,37 @@ The placement cursor is a unit wire cube. Tool changes go through editor.set_too
 with tool select, move, rotate or scale. Use editor.set_camera with mode orbit
 or fly, editor.set_snap with enabled and local flags, editor.begin_placement
 with prefab id, and editor.select with a string authoring ID.
+
+## Garden and the brush adapter
+
+Run `bash scripts/build-editor-garden.sh` from the SDK root with wasm-tools
+1.262.0, Node 24 and the wasm32-unknown-unknown target. This builds a debug
+game component under the editor target's wasm32-unknown-unknown/debug/examples.
+Use an explicit **trusted host** connections.maxProviderBytes of 67108864
+for this local example. The default 32 MiB cap remains unchanged. Never take
+the budget from a game or its manifest.
+
+Enable the brush feature and add DruidBrushPlugin::<MyScene>::default() after
+the viewport plugin. Implement BrushScene for the game's authoring adapter.
+Catalog IDs must resolve to approved immutable revisions. B paints using the
+selected brush. Hold the left mouse button to sample the footprint. A release
+commits one stroke. Escape cancels. Points retain game heights and the WIT
+footprint encodes XZ in millimeters. Limit one stroke to 512 samples.
+
+Garden demonstrates an in-game procedural implementation with reversible
+layers and simple box geometry. It has no network connection. Its terrain
+tool places raised slabs. The separate sandbox provider exercises the
+versioned WASM protocol. Connecting a remote provider requires the game
+service to resolve pins, send the sampled footprint, validate returned
+placements and apply the result in its authoring transaction.
+
+From the SDK root with default target directories:
+
+```sh
+bash packages/brush/build-garden.sh
+cargo build --locked --manifest-path packages/brush/host/Cargo.toml --features content-v2
+python3 scripts/test-garden-provider.py packages/brush/host/target/debug/druid-brush-host packages/brush/guest/target/garden.wasm
+```
+
+The feature selects a 0.2 host build. Use the existing default host for 0.1
+providers. Keep both revisions pinned to their corresponding contracts.

@@ -20,6 +20,8 @@ export interface ConnectionHost {
   /** Trusted Core Apps endpoint ending in / and the root consumer App. */
   appsApiBaseUrl?: string;
   consumerId?: string;
+  /** Optional trusted provider byte budget. Defaults to prepareWasm's 32 MiB. */
+  maxProviderBytes?: number;
   contracts: Contract[] | ((signal: AbortSignal) => Promise<Contract[]>);
   discover(contract: Contract, signal: AbortSignal): Promise<Provider[]>;
   confirm(provider: Provider, name: string): Promise<boolean>;
@@ -96,7 +98,12 @@ export function connectionImports(
           throw "Connection denied";
         if ((await lookup())?.revision !== provider.revision)
           throw "Provider changed";
-        const prepared = await prepareWasm(provider.wasmUrl, child);
+        const limit = host.maxProviderBytes;
+        if (limit !== undefined && (!Number.isSafeInteger(limit) || limit <= 0))
+          throw "Invalid provider byte limit";
+        const prepared = await prepareWasm(provider.wasmUrl, child, undefined, {
+          maxArtifactBytes: limit,
+        });
         const hash = new Uint8Array(
           await crypto.subtle.digest("SHA-256", new Uint8Array(prepared.bytes)),
         );

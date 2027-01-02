@@ -1,0 +1,67 @@
+package druid:world-brush@0.2.0;
+
+interface types {
+    use druid:entity/model@0.2.0.{reference, property};
+    record vector { x: f32, y: f32, z: f32 }
+    record rotation { x: f32, y: f32, z: f32, w: f32 }
+    record transform { translation: vector, orientation: rotation, scale: vector }
+    record neighbor { local-key: string, prefab: reference, pose: option<transform>, overrides: list<property> }
+    record point { x: s32, z: s32 }
+    record rect { min: point, max: point }
+    variant footprint {
+        dab(point), line(list<point>), spline(list<point>),
+        polygon(list<point>), area(rect),
+    }
+    enum blend { mix, replace, add, subtract, multiply, override, restore, lock }
+    record layer {
+        channel: string, operation: blend, weight: u16,
+        transition-mm: u32, edge-noise: u16,
+    }
+    record key { provider: reference, brush-id: string }
+    record descriptor {
+        id: string, label: string, category: string, summary: string, labels: list<string>,
+        thumbnail: option<reference>, schema: string, defaults: list<property>,
+        reads: list<string>, writes: list<string>, halo-mm: u32,
+        requires: list<string>, children: list<key>,
+    }
+    record instruction {
+        brush: key, shape: footprint, radius-mm: u32, falloff: u16,
+        seed: u64, parameters: list<property>, layers: list<layer>,
+    }
+    record grid {
+        origin: point, step-mm: u32, columns: u32, rows: u32,
+    }
+    record field { channel: string, samples: list<s32> }
+    record item {
+        pin: reference, tags: list<string>, bounds-mm: list<s32>,
+        schema: string,
+    }
+    record request {
+        stroke-id: string, command: instruction, tile: rect, lattice: grid,
+        fields: list<field>, nearby: list<neighbor>, resources: list<item>,
+        max-bytes: u32, max-candidates: u32,
+    }
+    record patch {
+        channel: string, values: list<s32>, coverage: list<u16>,
+    }
+    record placement {
+        local-key: string, prefab: reference, pose: option<transform>,
+        overrides: list<property>, coverage: u16,
+    }
+    record instance {
+        local-key: string, asset: reference, pose: transform, coverage: u16,
+    }
+    record child { local-key: string, command: instruction }
+    record diagnostic { code: string, message: string, at: option<point> }
+    record stamp { at: point, radius-mm: u32, strength: u16, channel: string, value: string, amount: s32 }
+    record output {
+        stamps: list<stamp>, patches: list<patch>, entities: list<placement>, instances: list<instance>,
+        calls: list<child>, warnings: list<diagnostic>,
+    }
+}
+interface provider {
+    use types.{descriptor, request, output, diagnostic};
+    catalog: func() -> list<descriptor>;
+    generate: func(input: request) -> result<output, diagnostic>;
+}
+world procedural-brush { export provider; }

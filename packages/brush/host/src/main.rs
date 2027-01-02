@@ -4,6 +4,12 @@ use wasmtime::{
     Config, Engine, Store, StoreLimitsBuilder,
     component::{Component, Linker},
 };
+#[cfg(feature = "content-v2")]
+wasmtime::component::bindgen!({
+ path:"../wit-v2", world:"procedural-brush",
+ additional_derives:[serde::Serialize,serde::Deserialize],
+});
+#[cfg(not(feature = "content-v2"))]
 wasmtime::component::bindgen!({
  path:"../wit", world:"procedural-brush",
  additional_derives:[serde::Serialize,serde::Deserialize],
@@ -26,10 +32,17 @@ fn main() -> Result<()> {
         component
             .component_type()
             .imports(&engine)
-            .all(|(k, _)| matches!(
-                k,
-                "druid:entity/model@0.1.0" | "druid:world-brush/types@0.1.0"
-            )),
+            .all(|(k, _)| if cfg!(feature = "content-v2") {
+                matches!(
+                    k,
+                    "druid:entity/model@0.2.0" | "druid:world-brush/types@0.2.0"
+                )
+            } else {
+                matches!(
+                    k,
+                    "druid:entity/model@0.1.0" | "druid:world-brush/types@0.1.0"
+                )
+            }),
         "guest imports forbidden"
     );
     loop {

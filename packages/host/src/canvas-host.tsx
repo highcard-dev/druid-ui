@@ -258,6 +258,7 @@ export function CanvasSession({
                     : undefined,
                   limits: {
                     maxResources: 8192,
+                    watchdogMs: runtime.limits?.watchdogMs,
                     maxFilesystemBytes: runtime.limits?.maxFilesystemBytes,
                   },
                   ...(runtime.execution

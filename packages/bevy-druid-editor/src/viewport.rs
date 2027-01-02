@@ -1,9 +1,7 @@
 //! Mouse interaction stays on the render side. Only finished edits enter the
 //! authoring queue. Rendered objects carry an explicit link to the scene.
 use super::*;
-use bevy::{
-    input::{keyboard::KeyboardFocusLost, mouse::AccumulatedMouseScroll},
-};
+use bevy::input::{keyboard::KeyboardFocusLost, mouse::AccumulatedMouseScroll};
 
 #[derive(Component)]
 pub struct Editable(pub Entity);
@@ -149,7 +147,9 @@ fn navigate(
     pose.translation += forward * (scroll.delta.y * 0.001).clamp(-0.75, 0.75) * dist;
 }
 
-fn queue<S: Scene>(f: impl FnOnce(&mut World, &mut Session) -> Result<(), String> + 'static) {
+pub(super) fn queue<S: Scene>(
+    f: impl FnOnce(&mut World, &mut Session) -> Result<(), String> + 'static,
+) {
     QUEUE.with_borrow_mut(|jobs| {
         jobs.push(Box::new(move |w, m, s| {
             if editing(m).is_ok() {
@@ -177,6 +177,7 @@ fn interact<S: Scene>(
     mut blur: MessageReader<KeyboardFocusLost>,
     mut gizmos: Gizmos,
 ) {
+    let session = &mut *session;
     let v = &mut session.view;
     let cancel = std::mem::take(&mut v.cancel)
         || keys.just_pressed(KeyCode::Escape)
@@ -245,6 +246,16 @@ fn interact<S: Scene>(
             commands.entity(entity).remove::<TransformGizmoFocus>();
         }
     }
+    #[cfg(feature = "brush")]
+    if let Some(b) = session.brush.as_mut() {
+        if v.editing && keys.just_pressed(KeyCode::KeyB) {
+            v.tool = "brush".into();
+            v.prefab = None;
+        }
+        if cancel || alt || v.tool != "brush" {
+            b.reset();
+        }
+    }
     if cancel || alt || state.active || (transform && state.hovered_axis.is_some()) {
         return;
     }
@@ -262,6 +273,13 @@ fn interact<S: Scene>(
     let hit = rays
         .cast_ray(ray, &MeshRayCastSettings::default().with_filter(&filter))
         .first();
+    #[cfg(feature = "brush")]
+    if v.tool == "brush"
+        && let Some(b) = session.brush.as_mut()
+    {
+        b.draw::<S>(hit.map(|(_, h)| h.point), &mouse, &mut gizmos);
+        return;
+    }
     if let Some(id) = v.prefab.clone() {
         let Some(mut point) = hit.map(|(_, h)| h.point).or_else(|| {
             ray.intersect_plane(Vec3::ZERO, InfinitePlane3d::new(Vec3::Y))

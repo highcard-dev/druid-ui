@@ -12,12 +12,12 @@ const provider = {
   digest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 };
 const contract = { name, digest: "abc", methods: ["read"] };
-function session(allowed = true) {
+function session(allowed = true, maxProviderBytes?: number) {
   const signal = new AbortController();
   const discover = vi.fn(async () => [provider]);
   const invoke = vi.fn(async () => 42);
   const imports = connectionImports(
-    { contracts: [contract], discover, confirm: async () => allowed },
+    { contracts: [contract], maxProviderBytes, discover, confirm: async () => allowed },
     signal.signal,
     (_, surface) => surface?.ready({ invoke } as never),
   );
@@ -69,4 +69,16 @@ it("rejects nested connections before mounting a provider", async () => {
   });
   const { api } = session();
   await expect(api.connect!(name, "app")).rejects.toBe("Invalid provider");
+});
+
+it("uses the trusted provider budget and rejects invalid limits", async () => {
+  vi.mocked(prepareWasm).mockResolvedValue({
+    mode: "canvas", files: [], bytes: new Uint8Array(),
+  });
+  const limit = 64 * 1024 * 1024;
+  await session(true, limit).api.connect!(name, "app");
+  expect(prepareWasm).toHaveBeenLastCalledWith(
+    provider.wasmUrl, expect.any(AbortSignal), undefined, {maxArtifactBytes: limit},
+  );
+  await expect(session(true, NaN).api.connect!(name, "app")).rejects.toBe("Invalid provider byte limit");
 });

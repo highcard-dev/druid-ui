@@ -16,3 +16,13 @@ futures-channel = "0.3"
 [patch.crates-io]
 web-time = { path = "../bevy-druid/web-time" }
 web-task = { path = "../bevy-druid/web-task" }
+
+[features]
+brush = ["bevy-druid/brush"]
+[[example]]
+name = "garden"
+crate-type = ["cdylib"]
+required-features = ["brush"]
+
+[profile.dev]
+debug = 0
