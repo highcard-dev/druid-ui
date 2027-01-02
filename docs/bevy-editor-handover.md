@@ -2,7 +2,7 @@
 
 ## Review order and ownership
 
-The five SDK pull requests form a stack. Review in order, then retarget each child to main when its parent lands. Test the tip with the matching Studio branch before merging. All are drafts.
+The five SDK pull requests form a stack. Review in order, then retarget each child to main when its parent lands. Test the tip with the matching Studio branch before merging.
 
 | Pull request | Responsibility |
 | --- | --- |
@@ -41,8 +41,8 @@ The local preview pins the exact game bytes with SHA-256, accepts only the confi
 ## Release gates
 
 - Run Studio tests from a clean checkout. The tests include a snapshot of the sample clearing and use a small fixture when the external catalog is absent. Repeat with a packaged catalog to test the full art library. A missing catalog is distinct from malformed catalog data, which must fail.
-- Both crates use MIT for Druid code. Keep the waos MIT notice and vendored WIT notices in the runtime archive. The crates.io index returned 404 for both names. This does not reserve them. Recheck both names at release. Keep publication disabled until approved.
-- Package and verify the runtime first, then the editor. Test a fresh starter with both registry versions and the platform patches. Switch path dependencies only after both are available. No registry release or merge has been performed.
+- Both crates use MIT for Druid code. Keep the waos MIT notice and vendored WIT notices in the runtime archive. The crates.io index returned 404 for both names. This does not reserve them. Recheck both names at release.
+- Package and verify the runtime first, then the editor. Test a fresh starter with both registry versions and the platform patches. Switch path dependencies only after both are available.
 
 ## Brush path and limitations
 

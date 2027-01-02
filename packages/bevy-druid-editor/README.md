@@ -11,15 +11,15 @@ beside guest.wit in the runtime package. Replace the old editor feature with
 a dependency on bevy-druid-editor. Import Scene, Mode, Prefab and
 DruidEditorPlugin from bevy_druid_editor::prelude. Retain the game macro and
 call bevy_druid_editor::editor!(DruidGame, MyScene) in the same module.
-Use a path dependency on ../sdk/bevy-druid-editor for the unreleased SDK.
+Use the starter’s path dependency on ../sdk/bevy-druid-editor for local builds.
 Update the lockfile and check the new guest export against your expected world.
 
 ## Registry release
 
 Both Druid crates use the [MIT License](LICENSE). Keep the upstream WebGPU
-and WIT notices in the runtime. Publication remains disabled until release
-approval. Recheck both names, verify both archives with the starter patches,
-then enable publishing and release the runtime before the editor.
+and WIT notices in the runtime. Both packages target crates.io. Verify the archives
+with the starter patches and publish the runtime first. Wait for its version
+to appear in the index before publishing the editor.
 Replace the two SDK dependency paths with version "0.1" in consumers only
 after both releases are available. The runtime snapshots the OpenUI definitions
 in wit/deps for standalone packaging. DRUID_WIT_PATH overrides these with the
