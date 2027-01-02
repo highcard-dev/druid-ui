@@ -16,10 +16,10 @@ Update the lockfile and check the new guest export against your expected world.
 
 ## Registry release
 
-Publication is disabled until the owners confirm licensing and name availability.
-Retain the WebGPU attribution. After approval set the license metadata, enable
-publication, and package the runtime before the editor. Verify both archives
-with the starter's target and platform patches, then publish the runtime first.
+Both Druid crates use the [MIT License](LICENSE). Keep the upstream WebGPU
+and WIT notices in the runtime. Publication remains disabled until release
+approval. Recheck both names, verify both archives with the starter patches,
+then enable publishing and release the runtime before the editor.
 Replace the two SDK dependency paths with version "0.1" in consumers only
 after both releases are available. The runtime snapshots the OpenUI definitions
 in wit/deps for standalone packaging. DRUID_WIT_PATH overrides these with the
