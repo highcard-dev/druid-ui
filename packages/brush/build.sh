@@ -10,3 +10,6 @@ for pack in shared game external;do
  wasm-tools component new target/wasm32-unknown-unknown/release/druid_brush.wasm -o target/$pack.wasm
  wasm-tools validate --features all target/$pack.wasm
 done
+RUSTFLAGS="-Clink-arg=--max-memory=16777216" cargo build --locked --release --target wasm32-unknown-unknown --features gallery
+wasm-tools component new target/wasm32-unknown-unknown/release/druid_brush.wasm -o target/gallery.wasm
+wasm-tools validate --features all target/gallery.wasm
