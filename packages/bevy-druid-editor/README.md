@@ -40,3 +40,21 @@ Override Scene::history_limits for a different entry count and byte budget.
 Open clears history. Play and pause suspend it. editor.history returns the
 labels, applied entry count and revision. editor.undo and editor.redo return
 a JSON-RPC error when unavailable.
+
+## Interactive viewport
+
+After DruidEditorPlugin(MyScene), register DruidViewport3dPlugin::<MyScene>::default().
+Mark a dedicated Camera3d with EditorCamera. The plugin toggles it in edit mode.
+Disable gameplay input and the play camera during editing in your game's mode
+handler. Mark pickable surfaces with PlacementSurface and rendered mesh roots
+with Editable(authoring_entity). Rebuild these links in Scene::apply whenever
+the game loads a new authoring world. Return validation errors for unsupported
+placements. Override set_transform when your editable pose uses custom fields.
+
+Alt + left drag orbits, middle drag pans and wheel zooms. In fly mode hold
+right and use WASD and Q/E. Select a mesh, then W/E/R to move, rotate or
+scale. F focuses. Escape cancels. Ctrl/Cmd+Z undoes and Shift modifies to redo.
+The placement cursor is a unit wire cube. Tool changes go through editor.set_tool
+with tool select, move, rotate or scale. Use editor.set_camera with mode orbit
+or fly, editor.set_snap with enabled and local flags, editor.begin_placement
+with prefab id, and editor.select with a string authoring ID.
