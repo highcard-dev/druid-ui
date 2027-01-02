@@ -240,7 +240,7 @@ execution until selection. The embedding document can supply its own background.
 
 ## Pinned App connections
 
-Set `connections.providerBaseUrl` to the trusted Core Apps endpoint and
+Set `connections.appsApiBaseUrl` to the trusted Core Apps endpoint and
 `connections.consumerId` to the calling App ID. Import `druid:apps/providers@0.1.0`.
 Pass the target App ID, a revision UUID or `latest`, qualified WIT interface,
 expected signature digest and access mode to `connect-at`. The bridge checks

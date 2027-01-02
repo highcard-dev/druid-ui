@@ -132,7 +132,7 @@ export function CanvasSession({
         const options = latest.current.runtime;
         const providerHost = options.connections;
         const path = options.providerPath ?? (providerHost?.consumerId ? [providerHost.consumerId] : []);
-        const withProviders = providerHost?.providerBaseUrl && prepared.imports?.includes(providers)
+        const withProviders = providerHost?.appsApiBaseUrl && prepared.imports?.includes(providers)
           ? { ...options, providerImports: (owner: AbortSignal) =>
             providerImports(providerHost, path, owner, (key, surface) => {
               if (signal.aborted) return;

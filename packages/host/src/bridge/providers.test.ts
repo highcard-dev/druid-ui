@@ -35,7 +35,7 @@ function fixture(allow = true, path: string[] = []) {
   vi.stubGlobal("fetch", lookup);
   const live = new Set<string>();
   const bridge = providerImports(
-    { providerBaseUrl: "https://test.invalid/apps/", confirm },
+    { appsApiBaseUrl: "https://test.invalid/apps/", confirm },
     path,
     signal.signal,
     (key, surface) => {

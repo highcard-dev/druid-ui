@@ -40,7 +40,7 @@ type Slot = {
 };
 
 export function providerImports(
-  host: Pick<ConnectionHost, "confirm" | "providerBaseUrl">,
+  host: Pick<ConnectionHost, "confirm" | "appsApiBaseUrl">,
   ancestors: readonly string[],
   signal: AbortSignal,
   render: (key: string, surface?: Surface) => void,
@@ -71,7 +71,7 @@ export function providerImports(
       signal.throwIfAborted();
       const latest = revision === "latest";
       if (
-        !host.providerBaseUrl ||
+        !host.appsApiBaseUrl ||
         !uuid.test(app) ||
         (!latest && !uuid.test(revision)) ||
         !/^[a-f0-9]{64}$/.test(signature) ||
@@ -111,7 +111,7 @@ export function providerImports(
       const lookup = async (child: AbortSignal) => {
         const endpoint = new URL(
           app + "/provider" + (latest ? "" : "?revision=" + revision),
-          host.providerBaseUrl,
+          host.appsApiBaseUrl,
         );
         const response = await fetch(endpoint, {
           signal: child,

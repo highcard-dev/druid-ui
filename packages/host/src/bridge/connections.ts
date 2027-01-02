@@ -18,7 +18,7 @@ export interface Provider {
 }
 export interface ConnectionHost {
   /** Trusted Core Apps endpoint ending in / and the root consumer App. */
-  providerBaseUrl?: string;
+  appsApiBaseUrl?: string;
   consumerId?: string;
   contracts: Contract[] | ((signal: AbortSignal) => Promise<Contract[]>);
   discover(contract: Contract, signal: AbortSignal): Promise<Provider[]>;
